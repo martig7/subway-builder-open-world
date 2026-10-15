@@ -4,6 +4,7 @@ import { createIncrementalNativeDemandProfileMerger } from './incremental-commut
 import { ACTIVE_DEMAND_DISK_CACHE_VERSION } from './active-demand-disk-cache.js';
 
 export const NATIVE_DEMAND_WORKER_MEMORY_VERSION = 'native-demand-worker-memory-v3-bounded';
+export const NATIVE_DEMAND_PREPARED_REUSE_VERSION = 'native-demand-prepared-allocation-v1';
 export const NATIVE_DEMAND_WORKER_CACHE_LIMITS = Object.freeze({
   maxSearchLabels: 8000, maxPaths: 1024, maxCatchments: 4096,
 });
@@ -20,20 +21,24 @@ async function decodeDemand(bytes, gzip) {
 
 // Called serially by the client. No raw demand, graph, assignments or search
 // labels survive a completed job. Only a small chunk is cloned to IDB at once.
-export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cacheMode = null }, {
+export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cacheMode = null, preparedCacheKey = null }, {
   store, emitAssignments = () => {}, resetAssignments = () => {},
   digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', value)), byte => byte.toString(16).padStart(2, '0')).join(''),
   evaluateBatches = nativeDemandEvaluationBatches,
 } = {}) {
   const routingCache = createBoundedCrossTileRoutingCache(NATIVE_DEMAND_WORKER_CACHE_LIMITS);
   let merge = createIncrementalNativeDemandProfileMerger();
-  let disk = Boolean(cacheMode && store), key = null, cacheError = null;
+  let disk = Boolean(cacheMode && store), key = null, contextKey = null, cacheError = null;
   try {
     if (disk) {
       try {
-        key = `${ACTIVE_DEMAND_DISK_CACHE_VERSION}:${await digest(bytes)}:${await digest(new TextEncoder().encode(JSON.stringify(input)))}`;
+        const demandHash = await digest(bytes);
+        key = `${ACTIVE_DEMAND_DISK_CACHE_VERSION}:${demandHash}:${await digest(new TextEncoder().encode(JSON.stringify(input)))}`;
+        const { capacityBudget, ...context } = input;
+        contextKey = `${NATIVE_DEMAND_PREPARED_REUSE_VERSION}:${demandHash}:${await digest(new TextEncoder().encode(JSON.stringify(context)))}`;
         const manifest = await store.read('manifest');
-        if (manifest?.key === key && Number.isInteger(manifest.chunks) && manifest.chunks > 0
+        const matches = manifest?.key === key || (preparedCacheKey && manifest?.key === preparedCacheKey && manifest.contextKey === contextKey);
+        if (matches && Number.isInteger(manifest.chunks) && manifest.chunks > 0
           && manifest.chunks <= MAX_CHUNKS && manifest.bytes <= MAX_DISK_BYTES) {
           let cachedProfile = null;
           for (let index = 0; index < manifest.chunks; index++) {
@@ -45,7 +50,7 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
             cachedProfile = merge(cachedProfile, value.profile);
             if (cacheMode === 'assignments') await emitAssignments(value.assignments);
           }
-          return { status: 'cached', profile: merge.finalize(cachedProfile), diskCache: 'hit', cacheBytes: manifest.bytes };
+          return { status: 'cached', profile: merge.finalize(cachedProfile), diskCache: 'hit', cacheBytes: manifest.bytes, cacheKey: manifest.key };
         }
         await store.clear();
       } catch (error) {
@@ -73,10 +78,10 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
       chunks++;
     }
     if (disk) {
-      try { await store.write('manifest', { key, chunks, bytes: cacheBytes }); }
+      try { await store.write('manifest', { key, contextKey, chunks, bytes: cacheBytes }); }
       catch (error) { disk = false; cacheError = String(error.message); }
     }
     return { status: 'evaluated', profile: merge.finalize(profile), diskCache: cacheMode ? disk ? 'written' : 'unavailable' : 'unused',
-      cacheBytes, cacheError, batchSize: input.batchSize ?? 128, batches: chunks };
+      cacheBytes, cacheError, cacheKey: disk ? key : null, batchSize: input.batchSize ?? 128, batches: chunks };
   } finally { merge.dispose(); routingCache.clear(); }
 }

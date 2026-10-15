@@ -22,7 +22,7 @@ test('an idle evaluator releases successful assignment results while its owner r
         queueMicrotask(() => {
           this.handler({ data: { id: message.id, assignments: [{ id: 'pop-1',
             commutes: { homeToWork: { transitPaths: [{ segments: [{ routeId: 'r', stationIds: ['s1', 's2'] }] }] } } }] } });
-          this.handler({ data: { id: message.id, ok: true, value: { profile: { evaluatedPops: 1 } } } });
+          this.handler({ data: { id: message.id, ok: true, value: { profile: { evaluatedPops: 1, capacityReservations: [] }, cacheKey: 'fixture' } } });
         });
       }
       terminate() {}
@@ -68,12 +68,12 @@ test('shared evaluator replaces the previous generation rather than retaining it
   const previous = globalThis[key];
   let disposed = 0;
   const oldEvaluator = { dispose() { disposed++; } };
-  globalThis[key] = { version: 4, workerSource: 'fixture-source', evaluator: oldEvaluator };
+  globalThis[key] = { version: 5, workerSource: 'fixture-source', evaluator: oldEvaluator };
   try {
     const current = sharedNativeDemandEvaluator('fixture-source');
     assert.notEqual(current, oldEvaluator);
     assert.equal(disposed, 1);
-    assert.equal(globalThis[key].version, 5);
+    assert.equal(globalThis[key].version, 6);
     assert.equal(sharedNativeDemandEvaluator('fixture-source'), current, 'current generation remains shared');
   } finally {
     if (globalThis[key]?.evaluator !== oldEvaluator) globalThis[key]?.evaluator?.dispose();

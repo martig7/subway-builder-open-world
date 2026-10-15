@@ -116,9 +116,12 @@ async function main() {
     handle({ id: 1, type: 'evaluate', input, quoteFares: request.quoteFares });
     if (fares) {
       const quotes = [];
+      const sharedStations = request.fareStations === 'manager-fare-stations-v1';
+      if (sharedStations) for (let start = 0; start < Math.max(1, fares.stations.length); start += 128)
+        await emit({ type: 'fare-stations', stations: fares.stations.slice(start, start + 128) });
       for (let start = 0; start < fares.requests.length; start += 64) {
         const sequence = start / 64;
-        await emit({ type: 'fare-requests', sequence, stations: fares.stations, requests: fares.requests.slice(start, start + 64) });
+        await emit({ type: 'fare-requests', sequence, ...(sharedStations ? {} : { stations: fares.stations }), requests: fares.requests.slice(start, start + 64) });
         const reply = await nextReply();
         if (reply.sequence !== sequence || !Array.isArray(reply.quotes) || reply.quotes.length !== Math.min(64, fares.requests.length - start))
           throw Error('Unexpected fare reply');

@@ -23,7 +23,7 @@ const profile = () => createNetworkProfile({tileId:'A',trains:[{id:'t',routeId:'
 const demand = {points:[{id:'h',location:[0,0]},{id:'w',location:[.1,0]}],
  pops:[{id:'p',size:100,residenceId:'h',jobId:'w',drivingSeconds:3600,drivingDistance:25000,homeDepartureTime:25000,workDepartureTime:64000}]};
 const input = () => ({tileId:'A',worldId:'test',includeAssignments:true,networkProfile:profile(),farePolicy:{fare:2}});
-async function helper(request, bytes, quoteFares, context) {
+async function helper(request, bytes, quoteFares, context, frames) {
  const root=await mkdtemp(path.join(os.tmpdir(),'ow-processing-'));
  let child;
  try {
@@ -31,12 +31,14 @@ async function helper(request, bytes, quoteFares, context) {
   await writeFile(path.join(root,'input.bin'),bytes ?? new Uint8Array());
   if(context)await writeFile(path.join(root,'context.json'),context);
   child=spawn(process.execPath,['--max-old-space-size=256',fileURLToPath(new URL('../scripts/manager-processing-helper.mjs',import.meta.url)),root,path.join(root,'cache')],{stdio:['pipe','pipe','pipe'],windowsHide:true});
+  let wire='';if(frames)child.stdout.on('data',bytes=>{wire+=bytes.toString()});
   let error=''; child.stderr.on('data',bytes=>{error=(error+bytes.toString()).slice(-4096)});
   const exited=once(child,'exit'), assignments=[];
   const value=await readManagerDemandResponse(new Response(Readable.toWeb(child.stdout)),{
    onAssignments:rows=>assignments.push(...rows),onReset:()=>{assignments.length=0},quoteFares,
    reply:async value=>{child.stdin.write(JSON.stringify(value,processingReplacer)+'\n')}});
   const [code]=await exited; assert.equal(code,0,error);
+  if(frames)frames.push(...wire.trim().split('\n').map(line=>JSON.parse(line)));
   return {...value,...(request.cacheMode==='assignments'?{assignments}:{})};
  } finally { if(child?.exitCode===null)child.kill(); await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100}); }
 }
@@ -47,6 +49,22 @@ test('separate demand helper preserves assignments, profile and finance',async()
  assert.deepEqual(actual.assignments,assignments);
  assert.deepEqual(actual.profile,direct.profile);
  assert.equal(actual.diskCache,'written');
+});
+
+test('cross-demand sends each fare station once across multiple native quote batches',async()=>{
+ const count=70,stations=[],routes=[],trains=[],points=[],pops=[];
+ for(let i=0;i<count;i++){
+  stations.push(...[0,1].map(j=>({id:`s${i}-${j}`,coords:[i*.2+j*.1,0],stNodeIds:[`n${i}-${j}`],nearbyStations:[],buildType:'constructed'})));
+  routes.push({id:`r${i}`,idealTrainCount:2,stNodes:[{id:`n${i}-0`},{id:`n${i}-1`}],stComboTimings:[{stNodeIndex:0,arrivalTime:0,departureTime:20},{stNodeIndex:1,arrivalTime:600,departureTime:620}]});
+  trains.push({id:`t${i}`,routeId:`r${i}`});points.push([`h${i}`,i*.2,0,'A'],[`w${i}`,i*.2+.1,0,'A']);pops.push([`p${i}`,1,i*2,i*2+1,0,3600,25000,25000,64000]);
+ }
+ const request={crossDemand:{schemaVersion:1,tileId:'A',points,pops,gateways:['local'],popFields:['id','mass','homeIndex','workIndex','gatewayIndex','drivingSeconds','drivingDistance','homeDepartureTime','workDepartureTime']},networkProfiles:{A:createNetworkProfile({tileId:'A',stations,routes,trains})},gatewayCatalog:{},fare:2};
+ const frames=[];let calls=0;const fare=(_routes,lookup)=>{assert.ok(lookup.size>=2);calls++;return{total:2,revenueByRoute:{}}};
+ await helper({kind:'cross-mode-share',inputFile:true,quoteFares:true,fareStations:'manager-fare-stations-v1'},new TextEncoder().encode(JSON.stringify(request,processingReplacer)),fare,null,frames);
+ const batches=frames.filter(f=>f.type==='fare-requests');assert.ok(batches.length>1);
+ const sent=frames.flatMap(f=>f.stations??[]).map(([id])=>id);
+ assert.equal(sent.length,new Set(sent).size,'station tables must not repeat with every quote batch');
+ assert.ok(calls>64);
 });
 test('separate cross-demand helper asks the game for authoritative fare attribution',async()=>{
  const request={crossDemand:{schemaVersion:1,tileId:'A',points:[['h',0,0,'A'],['w',.1,0,'A']],gateways:['local'],pops:[['p',100,0,1,0]]},

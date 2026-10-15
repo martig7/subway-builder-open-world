@@ -6,6 +6,7 @@ import { nativeDemandEvaluationBatches } from '../src/runtime/off-tile-native-de
 import { runNativeDemandWorkerJob } from '../src/runtime/native-demand-worker-job.js';
 import { createOffMainThreadNativeDemandEvaluator, assertNativeDemandMemoryBudget } from '../src/runtime/embedded-tile-package-adapter.js';
 import { createActiveDemandPreparation } from '../src/runtime/active-demand-preparation.js';
+import { beginCapacityEvaluation } from '../src/runtime/transit-capacity.js';
 import { Worker as NodeWorker } from 'node:worker_threads';
 
 function input() {
@@ -63,6 +64,51 @@ function diskFixture() {
   };
   return { records, store, execute, snapshot: () => ({ evaluations, maxChunkPops }) };
 }
+
+test('Ultra reuses the active allocation after other native and cross-demand sources reserve seats', async () => {
+  const disk = diskFixture(), request = input();
+  const state = { gameSessionId: 'prepared-allocation', cityCode: 'A', transitCost: 2.5, routes: [], fareGroups: [],
+    demandData: { points: new Map(request.demand.points.map(p => [p.id, p])), popsMap: new Map(request.demand.pops.map(p => [p.id, p])) } };
+  const evaluator = createOffMainThreadNativeDemandEvaluator({ managerProcessing: {
+    settings: async () => ({ demandEnabled: true }), evaluateNative: disk.execute,
+  } });
+  const service = createActiveDemandPreparation({ getState: () => state,
+    game: { captureCrossTileNetworkProfile: () => request.networkProfile }, evaluator });
+  try {
+    const prepared = await service.prepare();
+    beginCapacityEvaluation({ tileId: 'A', capacityScope: 'open-world:prepared-allocation', networkProfile: request.networkProfile }, 'cross')
+      .commit({ capacityReservations: [['r', 25000, 0, 1]] });
+    const loaded = await service.prepare({ assignments: true });
+    assert.equal(loaded.diskCache, 'hit', 'later seat reservations must not discard the still-owned prepared allocation');
+    assert.equal(disk.snapshot().evaluations, 1, 'Ultra must load assignments without a duplicate routing calculation');
+    assert.deepEqual(loaded.profile, prepared.profile);
+    assert.equal(loaded.assignments.length, request.demand.pops.length);
+  } finally { evaluator.dispose(); }
+});
+
+for (const change of ['fare', 'departure', 'network', 'session', 'allocation']) test(`prepared allocation reuse rejects changed ${change}`, async () => {
+  const disk = diskFixture(), request = input();
+  const state = { gameSessionId: 'reuse-invalidations', cityCode: 'A', transitCost: 2.5, routes: [], fareGroups: [],
+    demandData: { points: new Map(request.demand.points.map(p => [p.id, p])), popsMap: new Map(request.demand.pops.map(p => [p.id, p])) } };
+  const evaluator = createOffMainThreadNativeDemandEvaluator({ managerProcessing: {
+    settings: async () => ({ demandEnabled: true }), evaluateNative: disk.execute,
+  } });
+  const service = createActiveDemandPreparation({ getState: () => state,
+    game: { captureCrossTileNetworkProfile: () => request.networkProfile }, evaluator });
+  try {
+    await service.prepare();
+    const shared = { tileId: 'A', capacityScope: 'open-world:reuse-invalidations', networkProfile: request.networkProfile };
+    beginCapacityEvaluation(shared, 'cross').commit({ capacityReservations: [['r', 25000, 0, 1]] });
+    if (change === 'fare') state.transitCost++;
+    if (change === 'departure') state.demandData.popsMap.get('p0').homeDepartureTime++;
+    if (change === 'network') request.networkProfile.routes[0].configuredServiceCount++;
+    if (change === 'session') state.gameSessionId = 'different-native-session';
+    if (change === 'allocation') beginCapacityEvaluation(shared).commit({ capacityReservations: [] });
+    const loaded = await service.prepare({ assignments: true });
+    assert.equal(loaded.diskCache, 'written');
+    assert.equal(disk.snapshot().evaluations, 2, 'a changed context or replaced claim needs a fresh calculation');
+  } finally { evaluator.dispose(); }
+});
 
 test('disk chunks compress repeated routing data and replay exactly without rerouting', async () => {
   const { demand, ...request } = input(), records = new Map();

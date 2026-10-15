@@ -134,6 +134,12 @@ journeys and fare revenue. Native batches share one chronological allocation
 for both directions. A disposable session budget also shares seats across
 native tile and cross-demand jobs, replacing each source's previous allocation
 rather than adding it twice. Profile/disk caches include that budget context.
+The active preparation also retains a receipt for its committed allocation.
+Ultra may load that disk generation while the exact allocation remains owned:
+later sources reserve around its existing seats. The worker still validates the
+session, demand, network, and fares before reuse. Replacing the allocation or
+changing those inputs requires a new calculation; dormant assignments remain
+on disk until Ultra needs them.
 
 This remains an approximation: whole-person cohorts can split, native tile
 sources are admitted in calculation order, and signal delays, physical train

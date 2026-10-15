@@ -2,6 +2,7 @@ import { nativeSaveJsonChunks } from './prototype-tile-save-client.js';
 
 export const MANAGER_PROCESSING_VERSION = 'manager-processing-v1';
 export const MANAGER_NATIVE_INPUT_STREAM_VERSION = 'native-demand-input-stream-v1';
+export const MANAGER_FARE_STATIONS_VERSION = 'manager-fare-stations-v1';
 const disabled = Object.freeze({ version: MANAGER_PROCESSING_VERSION, demandEnabled: false, savesEnabled: false, stationNamingEnabled: false, supported: false });
 const replacer = (_, value) => value instanceof Map ? { __openWorldType: 'Map', entries: [...value] }
   : value instanceof Set ? { __openWorldType: 'Set', entries: [...value] } : value;
@@ -38,12 +39,21 @@ function assign(result, location, value) {
 export async function readManagerDemandResponse(response, { onAssignments = () => {}, onReset = () => {}, quoteFares = null, reply = async () => {} } = {}) {
   if (!response.body?.getReader) throw Error('Manager demand streaming is unavailable');
   const reader = response.body.getReader(), decoder = new TextDecoder();
-  let pending = '', result, complete = false, total = 0;
+  let pending = '', result, complete = false, total = 0, fareStations = null;
   const message = async data => {
     if (complete) throw Error('Unexpected processing data after completion');
     if (data.type === 'error') throw Error(data.message ?? 'Manager demand calculation failed');
     if (data.type === 'assignments') { onAssignments(data.assignments); return; }
     if (data.type === 'reset-assignments') { onReset(); return; }
+    if (data.type === 'fare-stations') {
+      if (!Array.isArray(data.stations)) throw Error('Invalid processing fare station table');
+      fareStations ??= new Map();
+      for (const entry of data.stations) {
+        if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string') throw Error('Invalid processing fare station');
+        fareStations.set(entry[0], entry[1]);
+      }
+      return;
+    }
     if (data.type === 'open') result = assign(result, data.path, data.collection === 'Map' ? new Map() : data.collection === 'Set' ? new Set() : data.array ? [] : {});
     else if (data.type === 'value') result = assign(result, data.path, data.value);
     else if (data.type === 'items') {
@@ -67,7 +77,8 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
       }
     } else if (data.type === 'fare-requests') {
       if (!quoteFares) throw Error('The manager requested unavailable native fare quotes');
-      const stations = new Map(data.stations);
+      const stations = data.stations ? new Map(data.stations) : fareStations;
+      if (!stations) throw Error('The manager did not supply fare stations');
       const quotes = data.requests.map(({ key, stationRoutes }) => {
         const quote = quoteFares(stationRoutes, stations);
         return [key, { total: quote?.total, revenueByRoute: quote?.revenueByRoute }];
@@ -175,10 +186,10 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
     origin: base.origin,
     settings, request: async (route, value, options) => (await request(route, value, options)).json(),
     snapshot: () => ({ ...last, activeJobs: active.size, version: MANAGER_PROCESSING_VERSION }),
-    async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null } = {}) {
+    async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null } = {}) {
       const assignments = [];
       const result = await run({ kind: 'native-demand', input: { tileId: input.tileId }, contextFile: true,
-        contextVersion: MANAGER_NATIVE_INPUT_STREAM_VERSION, gzip, cacheMode, ...(packagedTileId ? { packagedTileId } : {}) }, bytes, {
+        contextVersion: MANAGER_NATIVE_INPUT_STREAM_VERSION, gzip, cacheMode, ...(packagedTileId ? { packagedTileId } : {}), ...(preparedCacheKey ? { preparedCacheKey } : {}) }, bytes, {
         context: () => nativeSaveJsonChunks(input, { replacer }),
         onAssignments: batch => { for (const row of batch) assignments.push(row); }, onReset: () => { assignments.length = 0; },
       });
@@ -189,7 +200,7 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
       if (tileCatalog) compact.tileCatalog = { tiles: (tileCatalog.tiles ?? []).map(tile => ({
         id: tile.id, bounds: tile.bounds, neighbors: (tile.neighbors ?? []).map(neighbor => ({ tileId: neighbor.tileId })),
       })) };
-      return run({ kind: 'cross-mode-share', inputFile: true, quoteFares: typeof journeyFare === 'function' },
+      return run({ kind: 'cross-mode-share', inputFile: true, quoteFares: typeof journeyFare === 'function', fareStations: MANAGER_FARE_STATIONS_VERSION },
         () => nativeSaveJsonChunks(compact, { replacer }), { quoteFares: journeyFare });
     },
     streamJson: value => nativeSaveJsonChunks(value),

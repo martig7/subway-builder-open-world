@@ -104,10 +104,19 @@ export function beginCapacityEvaluation(input, source = `native:${input.tileId}`
     if (versions[row[0]] === data.versions[row[0]]) reservations.push(row);
   }
   const epoch = state.epoch;
+  let committed = null;
   const packet = { ...input, capacityBudget: { version: TRANSIT_CAPACITY_VERSION, reservations } };
-  return { input: packet, commit(result) {
+  return { input: packet,
+    // Later sources allocate around this claim. Their additional reservations
+    // cannot invalidate its prepared journeys while the exact claim is owned.
+    isCurrent: () => committed != null && globalThis[STATE] === state && state.scope === scope
+      && state.epoch === epoch && state.sources.get(source) === committed,
+    commit(result) {
     if (state.scope !== scope || state.epoch !== epoch) return;
     const data = result?.profile ?? result;
-    if (Array.isArray(data?.capacityReservations)) state.sources.set(source, { versions, reservations: data.capacityReservations });
+    if (Array.isArray(data?.capacityReservations)) {
+      committed = { versions, reservations: data.capacityReservations };
+      state.sources.set(source, committed);
+    }
   } };
 }

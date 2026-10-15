@@ -4,9 +4,9 @@ import { runRoutingJob } from './routing-job-queue.js';
 
 const DEMAND_JSON_DECODER_VERSION = 1;
 const DEMAND_JSON_DECODER_STATE = '__openWorldDemandJsonDecoder';
-const NATIVE_DEMAND_EVALUATOR_VERSION = 5;
+const NATIVE_DEMAND_EVALUATOR_VERSION = 6;
 const NATIVE_DEMAND_EVALUATOR_STATE = '__openWorldNativeDemandEvaluator';
-const NATIVE_DEMAND_EVALUATOR_WORKER_NAME = 'open-world-native-demand-worker-evaluator-v5-manager';
+const NATIVE_DEMAND_EVALUATOR_WORKER_NAME = 'open-world-native-demand-worker-evaluator-v6-prepared-allocation';
 
 export function assertNativeDemandMemoryBudget(sample, { cacheMode = null, now = Date.now() } = {}) {
   // Observed crashes clustered around 4 GiB of combined allocated pages. This
@@ -264,10 +264,11 @@ export function createOffMainThreadNativeDemandEvaluator({
     return worker;
   };
 
-  const run = async (bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null } = {}) => {
+  let preparedCache = null;
+  const run = async (bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null } = {}) => {
     if (managerProcessing && (await managerProcessing.settings({ fresh: true })).demandEnabled) {
       releaseWorker();
-      return managerProcessing.evaluateNative(bytes?.managerChunks ?? bytes, input, { gzip, cacheMode, packagedTileId });
+      return managerProcessing.evaluateNative(bytes?.managerChunks ?? bytes, input, { gzip, cacheMode, packagedTileId, preparedCacheKey });
     }
     try { assertNativeDemandMemoryBudget(readMemory(), { cacheMode }); }
     catch (error) { stats.deferred++; releaseWorker(); throw error; }
@@ -289,7 +290,7 @@ export function createOffMainThreadNativeDemandEvaluator({
       pending.set(id, { resolve, reject, assignments: [], includeAssignments: cacheMode === 'assignments' });
       try {
         activeWorker.postMessage(
-          { id, bytes: transferable.buffer, gzip: packagedTileId ? transferable[0] === 0x1f && transferable[1] === 0x8b : gzip, input: compactInput, cacheMode },
+          { id, bytes: transferable.buffer, gzip: packagedTileId ? transferable[0] === 0x1f && transferable[1] === 0x8b : gzip, input: compactInput, cacheMode, preparedCacheKey },
           [transferable.buffer],
         );
       } catch (error) {
@@ -315,8 +316,15 @@ export function createOffMainThreadNativeDemandEvaluator({
         activity('demand.worker.start');
         try {
           const transaction = compactInput.capacityBudget ? null : beginCapacityEvaluation(compactInput);
-          const value = await run(bytes, transaction?.input ?? compactInput, options);
-          if (token === generation) transaction?.commit(value);
+          const prepared = transaction && options.cacheMode === 'assignments' && preparedCache?.isCurrent() ? preparedCache : null;
+          const preparedCacheKey = prepared?.key ?? null;
+          const value = await run(bytes, transaction?.input ?? compactInput, { ...options, preparedCacheKey });
+          if (token === generation && transaction) {
+            if (prepared && !prepared.isCurrent()) throw new Error('Native demand prepared allocation was superseded');
+            transaction.commit(value);
+            if (['prepare', 'assignments'].includes(options.cacheMode)) preparedCache = value?.cacheKey
+              ? { key: value.cacheKey, isCurrent: transaction.isCurrent } : null;
+          }
           activity('demand.worker.end', { status: value?.diskCache ?? value?.status,
             rows: value?.profile?.evaluatedPops, bytes: value?.cacheBytes });
           return value;
@@ -334,6 +342,7 @@ export function createOffMainThreadNativeDemandEvaluator({
 
   const dispose = () => {
     generation++;
+    preparedCache = null;
     rejectPending(new Error('Native demand evaluator worker was disposed'));
     releaseWorker();
   };
