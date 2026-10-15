@@ -86,8 +86,10 @@ async function main() {
   if (request.version !== 'manager-processing-v1') throw Error('Unsupported processing protocol');
   await emit({ type: 'started', version: MANAGER_PROCESSING_HELPER_VERSION, pid: process.pid });
   if (request.kind === 'native-demand') {
+    const input = request.contextFile ? JSON.parse(await readFile(path.join(directory, 'context.json'), 'utf8'), processingReviver) : request.input;
+    if (input?.tileId !== request.input?.tileId) throw Error('Native demand context differs from its job tile');
     const bytes = await readFile(path.join(directory, 'input.bin'));
-    const value = await runNativeDemandWorkerJob({ ...request, bytes }, {
+    const value = await runNativeDemandWorkerJob({ ...request, input, bytes }, {
       store: diskStore(path.join(cacheRoot, 'native')),
       emitAssignments: assignments => emitProcessingAssignments(assignments),
       resetAssignments: () => emit({ type: 'reset-assignments' }),

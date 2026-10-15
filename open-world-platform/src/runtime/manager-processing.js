@@ -1,6 +1,7 @@
 import { nativeSaveJsonChunks } from './prototype-tile-save-client.js';
 
 export const MANAGER_PROCESSING_VERSION = 'manager-processing-v1';
+export const MANAGER_NATIVE_INPUT_STREAM_VERSION = 'native-demand-input-stream-v1';
 const disabled = Object.freeze({ version: MANAGER_PROCESSING_VERSION, demandEnabled: false, savesEnabled: false, stationNamingEnabled: false, supported: false });
 const replacer = (_, value) => value instanceof Map ? { __openWorldType: 'Map', entries: [...value] }
   : value instanceof Set ? { __openWorldType: 'Set', entries: [...value] } : value;
@@ -135,7 +136,7 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
     if (!response.ok) throw Error('Manager processing failed (' + response.status + '): ' + (await response.text()).slice(0, 160));
     return response;
   }
-  async function run(metadata, bytes, { onAssignments, onReset, quoteFares } = {}) {
+  async function run(metadata, bytes, { onAssignments, onReset, quoteFares, context } = {}) {
     const abort = new AbortController(); active.add(abort);
     const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(300000)]);
     let id;
@@ -143,18 +144,22 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
       const begin = await request('/_processing/demand/begin', { version: MANAGER_PROCESSING_VERSION, ...metadata }, { signal });
       id = (await begin.json()).id;
       if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid manager job identity');
-      let sequence = 0;
-      const source = metadata.packagedTileId ? null : typeof bytes === 'function' ? await bytes() : bytes;
-      if (source?.[Symbol.asyncIterator]) {
-        for await (const chunk of source) {
-          if (chunk.byteLength > 1024 * 1024) throw Error('Manager demand input chunk exceeds its bound');
-          await request('/_processing/demand/' + id + '/chunk/' + sequence++, chunk, { signal, binary: true });
+      async function upload(bytes, lane = '') {
+        let sequence = 0;
+        const source = typeof bytes === 'function' ? await bytes() : bytes;
+        if (source?.[Symbol.asyncIterator]) {
+          for await (const chunk of source) {
+            if (chunk.byteLength > 1024 * 1024) throw Error('Manager demand input chunk exceeds its bound');
+            await request('/_processing/demand/' + id + lane + '/chunk/' + sequence++, chunk, { signal, binary: true });
+          }
+        } else if (source) {
+          const data = source instanceof Uint8Array ? source : new Uint8Array(source);
+          for (let start = 0; start < data.length; start += 512 * 1024)
+            await request('/_processing/demand/' + id + lane + '/chunk/' + sequence++, data.subarray(start, start + 512 * 1024), { signal, binary: true });
         }
-      } else if (source) {
-        const data = source instanceof Uint8Array ? source : new Uint8Array(source);
-        for (let start = 0; start < data.length; start += 512 * 1024)
-          await request('/_processing/demand/' + id + '/chunk/' + sequence++, data.subarray(start, start + 512 * 1024), { signal, binary: true });
       }
+      if (context) await upload(context, '/context');
+      if (!metadata.packagedTileId) await upload(bytes);
       const response = await request('/_processing/demand/' + id + '/run', {}, { signal });
       return await readManagerDemandResponse(response, { onAssignments, onReset, quoteFares,
         reply: async value => { await request('/_processing/demand/' + id + '/reply', value, { signal }); } });
@@ -172,7 +177,9 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
     snapshot: () => ({ ...last, activeJobs: active.size, version: MANAGER_PROCESSING_VERSION }),
     async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null } = {}) {
       const assignments = [];
-      const result = await run({ kind: 'native-demand', input, gzip, cacheMode, ...(packagedTileId ? { packagedTileId } : {}) }, bytes, {
+      const result = await run({ kind: 'native-demand', input: { tileId: input.tileId }, contextFile: true,
+        contextVersion: MANAGER_NATIVE_INPUT_STREAM_VERSION, gzip, cacheMode, ...(packagedTileId ? { packagedTileId } : {}) }, bytes, {
+        context: () => nativeSaveJsonChunks(input, { replacer }),
         onAssignments: batch => { for (const row of batch) assignments.push(row); }, onReset: () => { assignments.length = 0; },
       });
       return cacheMode === 'assignments' ? { ...result, assignments, processing: 'manager' } : { ...result, processing: 'manager' };

@@ -15,12 +15,14 @@ public sealed class DemandProcessingService : IDisposable
     private Job? job;
     private readonly Timer reaper;
 
-    private sealed class Job(string id, string directory)
+    private sealed class Job(string id, string directory, bool contextFile)
     {
         public string Id { get; } = id;
         public string Directory { get; } = directory;
         public DateTimeOffset Updated { get; set; } = DateTimeOffset.UtcNow;
         public int Chunks { get; set; }
+        public bool ContextFile { get; } = contextFile;
+        public int ContextChunks { get; set; }
         public long Bytes { get; set; }
         public Process? Process { get; set; }
         public CancellationTokenSource Cancellation { get; } = new();
@@ -50,6 +52,9 @@ public sealed class DemandProcessingService : IDisposable
             var kind = metadata.GetProperty("kind").GetString();
             if (metadata.GetProperty("version").GetString() != ProcessingSettingsStore.Version || kind is not ("native-demand" or "cross-mode-share"))
                 throw new InvalidDataException("Unsupported processing job.");
+            var contextFile = metadata.TryGetProperty("contextFile", out var context) && context.GetBoolean();
+            if (contextFile && (kind != "native-demand" || metadata.GetProperty("contextVersion").GetString() != "native-demand-input-stream-v1"))
+                throw new InvalidDataException("Unsupported native demand input stream.");
             string? packagedFile = null;
             if (metadata.TryGetProperty("packagedTileId", out var packaged))
             {
@@ -67,11 +72,12 @@ public sealed class DemandProcessingService : IDisposable
             try
             {
                 File.WriteAllText(Path.Combine(directory, "request.json"), metadata.GetRawText());
+                if (contextFile) File.WriteAllBytes(Path.Combine(directory, "context.json"), []);
                 if (packagedFile is null) File.WriteAllBytes(Path.Combine(directory, "input.bin"), []);
                 else File.Copy(packagedFile, Path.Combine(directory, "input.bin"));
             }
             catch { Directory.Delete(directory, recursive: true); throw; }
-            job = new Job(id, directory) { Bytes = packagedFile is null ? 0 : new FileInfo(packagedFile).Length, Chunks = packagedFile is null ? 0 : -1 };
+            job = new Job(id, directory, contextFile) { Bytes = packagedFile is null ? 0 : new FileInfo(packagedFile).Length, Chunks = packagedFile is null ? 0 : -1 };
             return id;
         }
     }
@@ -82,12 +88,13 @@ public sealed class DemandProcessingService : IDisposable
         return job;
     }
 
-    public async Task Append(string id, int sequence, HttpContext context)
+    public async Task Append(string id, int sequence, HttpContext context, bool contextFile = false)
     {
         lock (gate)
         {
             var active = Current(id);
-            if (active.Process is not null || active.Chunks != sequence) throw new InvalidDataException("Unexpected demand chunk.");
+            if (active.Process is not null || (contextFile ? !active.ContextFile || active.ContextChunks != sequence : active.Chunks != sequence))
+                throw new InvalidDataException("Unexpected demand chunk.");
         }
         // Requests are bounded before opening the destination; one game upload is serial.
         using var buffer = new MemoryStream();
@@ -101,11 +108,12 @@ public sealed class DemandProcessingService : IDisposable
         lock (gate)
         {
             var active = Current(id);
-            if (active.Process is not null || active.Chunks != sequence || active.Bytes + buffer.Length > MaximumInputBytes)
+            if (active.Process is not null || (contextFile ? !active.ContextFile || active.ContextChunks != sequence : active.Chunks != sequence) || active.Bytes + buffer.Length > MaximumInputBytes)
                 throw new InvalidDataException("Demand upload exceeds its limit or sequence.");
-            using var file = new FileStream(Path.Combine(active.Directory, "input.bin"), FileMode.Append, FileAccess.Write);
+            using var file = new FileStream(Path.Combine(active.Directory, contextFile ? "context.json" : "input.bin"), FileMode.Append, FileAccess.Write);
             buffer.Position = 0; buffer.CopyTo(file);
-            active.Chunks++; active.Bytes += buffer.Length; active.Updated = DateTimeOffset.UtcNow;
+            if (contextFile) active.ContextChunks++; else active.Chunks++;
+            active.Bytes += buffer.Length; active.Updated = DateTimeOffset.UtcNow;
         }
     }
 
@@ -131,6 +139,7 @@ public sealed class DemandProcessingService : IDisposable
             active = Current(id);
             if (!settings.Snapshot().DemandEnabled || active.Process is not null)
                 throw new InvalidOperationException("Manager demand processing is disabled or already running.");
+            if (active.ContextFile && active.ContextChunks == 0) throw new InvalidDataException("Native demand context was not uploaded.");
             var start = new ProcessStartInfo(node) { UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
             start.ArgumentList.Add("--max-old-space-size=2048");
@@ -221,6 +230,8 @@ public static class DemandProcessingEndpoints
                 }
                 else if (route.Length == 3 && route[1] == "chunk" && int.TryParse(route[2], out var sequence))
                 { await service.Append(route[0], sequence, context); result = "{\"accepted\":true}"; }
+                else if (route.Length == 4 && route[1] == "context" && route[2] == "chunk" && int.TryParse(route[3], out var contextSequence))
+                { await service.Append(route[0], contextSequence, context, contextFile: true); result = "{\"accepted\":true}"; }
                 else if (route is [var id, "reply"])
                 { using var reply = await ProcessingAccess.ReadJson(context, 4 * 1024 * 1024); await service.Reply(id, reply.RootElement, context.RequestAborted); result = "{\"accepted\":true}"; }
                 else if (route is [var runId, "run"]) { await service.Run(runId, context); return; }

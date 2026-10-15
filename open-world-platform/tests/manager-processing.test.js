@@ -23,12 +23,13 @@ const profile = () => createNetworkProfile({tileId:'A',trains:[{id:'t',routeId:'
 const demand = {points:[{id:'h',location:[0,0]},{id:'w',location:[.1,0]}],
  pops:[{id:'p',size:100,residenceId:'h',jobId:'w',drivingSeconds:3600,drivingDistance:25000,homeDepartureTime:25000,workDepartureTime:64000}]};
 const input = () => ({tileId:'A',worldId:'test',includeAssignments:true,networkProfile:profile(),farePolicy:{fare:2}});
-async function helper(request, bytes, quoteFares) {
+async function helper(request, bytes, quoteFares, context) {
  const root=await mkdtemp(path.join(os.tmpdir(),'ow-processing-'));
  let child;
  try {
   await writeFile(path.join(root,'request.json'),JSON.stringify({version:'manager-processing-v1',...request},processingReplacer));
   await writeFile(path.join(root,'input.bin'),bytes ?? new Uint8Array());
+  if(context)await writeFile(path.join(root,'context.json'),context);
   child=spawn(process.execPath,['--max-old-space-size=256',fileURLToPath(new URL('../scripts/manager-processing-helper.mjs',import.meta.url)),root,path.join(root,'cache')],{stdio:['pipe','pipe','pipe'],windowsHide:true});
   let error=''; child.stderr.on('data',bytes=>{error=(error+bytes.toString()).slice(-4096)});
   const exited=once(child,'exit'), assignments=[];
@@ -98,8 +99,39 @@ test('settings default off, retain explicit choice during outage and packaged de
  enabled=true;await client.settings({fresh:true});offline=true;
  assert.equal((await client.settings({fresh:true})).demandEnabled,true);
  await client.evaluateNative(()=>{sourceCalls++;throw Error('unused')},input(),{packagedTileId:'A'});
- assert.equal(sourceCalls,0);assert.ok(!routes.some(route=>route.includes('/chunk/')));
+ assert.equal(sourceCalls,0);assert.ok(!routes.some(route=>/\/chunk\/\d+$/.test(route) && !route.includes('/context/')));
  client.dispose();await assert.rejects(client.settings(),/disposed/);
+});
+
+for(const packaged of [false,true])test(`native demand streams oversized calculation input separately from demand (packaged=${packaged})`,async()=>{
+ let begin;const context=[],data=[];
+ const request={...input(),capacityBudget:{reservations:Array.from({length:160000},(_,i)=>['41a94ca5-d356-4bf5-9305-5392708347ee',20497.778,i,70])},
+  collection:new Map([['routes',new Set(['r'])]])};
+ assert.ok(Buffer.byteLength(JSON.stringify(request,processingReplacer))>8*1024*1024);
+ const expected=await helper({kind:'native-demand',input:request,cacheMode:'assignments'},new TextEncoder().encode(JSON.stringify(demand)));
+ const client=createManagerProcessing({baseUrl:'http://127.0.0.1:8799',fetchFn:async(url,options)=>{
+  if(url.pathname.endsWith('/begin')){
+   assert.ok(Buffer.byteLength(options.body)<1024,'the begin request must contain only bounded job metadata');
+   begin=JSON.parse(options.body);return Response.json({id:'c'.repeat(32)});
+  }
+  if(url.pathname.includes('/chunk/')){
+   assert.ok(options.body.byteLength<=1024*1024);
+   (url.pathname.includes('/context/')?context:data).push(new TextDecoder().decode(options.body));
+  }
+  if(url.pathname.endsWith('/run')){
+   assert.deepEqual(JSON.parse(context.join('')),JSON.parse(JSON.stringify(request,processingReplacer)));
+   assert.equal(begin.input.tileId,request.tileId);assert.equal(begin.contextFile,true);
+   if(packaged)assert.equal(data.length,0);else assert.deepEqual(JSON.parse(data.join('')),demand);
+   const actual=await helper(begin,new TextEncoder().encode(JSON.stringify(demand)),null,context.join(''));
+   return new Response(JSON.stringify({type:'assignments',assignments:actual.assignments})+'\n'+JSON.stringify({type:'value',path:[],value:actual},processingReplacer)+'\n'+JSON.stringify({type:'complete',version:'manager-processing-helper-v1'})+'\n');
+  }
+  return Response.json({});
+ }});
+ try{
+  const actual=await client.evaluateNative(()=>{assert.equal(packaged,false);return nativeSaveJsonChunks(demand)},request,{packagedTileId:packaged?'A':null});
+  assert.deepEqual(actual.profile,expected.profile);assert.deepEqual(actual.assignments,expected.assignments);
+  assert.ok(context.length>8);
+ }finally{client.dispose()}
 });
 
 

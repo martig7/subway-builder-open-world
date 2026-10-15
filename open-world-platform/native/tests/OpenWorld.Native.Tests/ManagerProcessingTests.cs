@@ -19,6 +19,10 @@ public static class ManagerProcessingTests
         var tile = Path.Combine(root, "tiles", "TEST_A");
         Directory.CreateDirectory(tile);
         await File.WriteAllBytesAsync(Path.Combine(tile, "tiles.pmtiles"), archive);
+        const string demand="""{"points":[{"id":"h","location":[0,0]},{"id":"w","location":[0.1,0]}],"pops":[{"id":"p","size":100,"residenceId":"h","jobId":"w","drivingSeconds":3600,"drivingDistance":25000}]}""";
+        using (var file = File.Create(Path.Combine(tile, "demand_data.json.gz")))
+        using (var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionLevel.Fastest))
+            await gzip.WriteAsync(Encoding.UTF8.GetBytes(demand));
         var settings = new ProcessingSettingsStore(state);
         Check(!settings.Snapshot().DemandEnabled && !settings.Snapshot().SavesEnabled && !settings.Snapshot().StationNamingEnabled, "Default choices must all be off.");
         settings.Set(new(true, true, true));
@@ -66,7 +70,6 @@ public static class ManagerProcessingTests
             using(var bad=await Post($"/_processing/demand/{id}/chunk/1","{}","null"))Check(bad.StatusCode==HttpStatusCode.BadRequest,"Out-of-order upload was accepted.");
             using(var begun=await Post("/_processing/demand/begin",requestBody,"null"))
             {using var json=JsonDocument.Parse(await begun.Content.ReadAsStringAsync());id=json.RootElement.GetProperty("id").GetString()!;}
-            const string demand="""{"points":[{"id":"h","location":[0,0]},{"id":"w","location":[0.1,0]}],"pops":[{"id":"p","size":100,"residenceId":"h","jobId":"w","drivingSeconds":3600,"drivingDistance":25000}]}""";
             using(var upload=await Post($"/_processing/demand/{id}/chunk/0",demand,"null"))Check(upload.IsSuccessStatusCode,"Upload failed.");
             using(var run=await Post($"/_processing/demand/{id}/run","{}","null"))
             {
@@ -78,6 +81,27 @@ public static class ManagerProcessingTests
                 Check(output.Contains("\"assignments\":[{"),"Assignments were not streamed.");
             }
             Check(Directory.GetDirectories(Path.Combine(state,"processing-jobs")).All(path=>Path.GetFileName(path)=="cache"),"Completed job files survived.");
+            var largeContext = requestBody.Replace("\"input\":{", "\"input\":{\"padding\":\"" + new string('x', 9 * 1024 * 1024) + "\",");
+            using (var oversized = await Post("/_processing/demand/begin", largeContext, "null"))
+                Check(oversized.StatusCode == HttpStatusCode.BadRequest && (await oversized.Content.ReadAsStringAsync()).Contains("Processing request is too large"), "The metadata limit was not enforced.");
+            using var contextDocument = JsonDocument.Parse(largeContext);
+            var contextBytes = contextDocument.RootElement.GetProperty("input").GetRawText();
+            foreach (var packaged in new[] { false, true })
+            {
+                var streamed = """{"version":"manager-processing-v1","kind":"native-demand","cacheMode":"assignments","contextFile":true,"contextVersion":"native-demand-input-stream-v1","input":{"tileId":"TEST_A"}"""
+                    + (packaged ? ",\"packagedTileId\":\"TEST_A\",\"gzip\":true}" : "}");
+                using (var begun = await Post("/_processing/demand/begin", streamed, "null"))
+                { Check(begun.IsSuccessStatusCode, await begun.Content.ReadAsStringAsync()); using var json = JsonDocument.Parse(await begun.Content.ReadAsStringAsync()); id = json.RootElement.GetProperty("id").GetString()!; }
+                for (int offset = 0, sequence = 0; offset < contextBytes.Length; offset += 512 * 1024, sequence++)
+                    using (var upload = await Post($"/_processing/demand/{id}/context/chunk/{sequence}", contextBytes.Substring(offset, Math.Min(512 * 1024, contextBytes.Length - offset)), "null"))
+                        Check(upload.IsSuccessStatusCode, await upload.Content.ReadAsStringAsync());
+                if (!packaged) using (var upload = await Post($"/_processing/demand/{id}/chunk/0", demand, "null")) Check(upload.IsSuccessStatusCode, "Demand upload failed.");
+                using (var run = await Post($"/_processing/demand/{id}/run", "{}", "null"))
+                {
+                    var output = await run.Content.ReadAsStringAsync();
+                    Check(run.IsSuccessStatusCode && output.Contains("\"type\":\"complete\"") && output.Contains("\"assignments\":[{"), output);
+                }
+            }
             using(var begun=await Post("/_processing/demand/begin",requestBody,"null"))
             {using var json=JsonDocument.Parse(await begun.Content.ReadAsStringAsync());id=json.RootElement.GetProperty("id").GetString()!;}
             using(var aborted=await Post($"/_processing/demand/{id}/abort","{}","null"))Check(aborted.IsSuccessStatusCode,"Cancellation failed.");
