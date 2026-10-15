@@ -752,7 +752,8 @@ function routeLeg(router, origin, destination, preferredTileId, requestedDepartu
     if (cached) { router.routingStats.exactPathHits++; return cached; }
   }
   if (router.searchKernel) {
-    const searched = router.searchKernel.search(router, { starts, ends, rules, requestedDepartureSeconds,
+    const searched = router.searchKernel.search(router.kernelRouter ?? router, { starts, ends, rules, requestedDepartureSeconds,
+      excludedRouteId: router.excludedRouteId,
       bound: incumbent?.available ? incumbent.totalSeconds : Infinity });
     if (searched) {
       router.routingStats.wasmSearches++;
@@ -811,6 +812,7 @@ function routeLeg(router, origin, destination, preferredTileId, requestedDepartu
     router.routingStats.settledStates++;
     consider(currentLabel);
     for (const edge of router.adjacency.get(currentLabel.stationId) ?? []) {
+      if (router.excludedRouteId != null && edge.route?.id === router.excludedRouteId) continue;
       const chain = router.cacheEnabled ? router.graphIndex.corridors.get(edge) ?? [edge] : [edge];
       let previousLabel = currentLabel;
       for (let index = 0; index < chain.length; index++) {
@@ -921,6 +923,7 @@ function routeLegAcrossNetworks(router, origin, destination, preferredTileId, { 
   if (leg.available && (!requireNetworkConnection || leg.usesNetworkConnection)) {
     const result = { ...leg, attemptedNetworkTiles: router.tileIds };
     Object.defineProperty(result, '_nativeSegments', { value: leg._nativeSegments });
+    Object.defineProperty(result, '_topology', { value: leg._topology });
     return result;
   }
   if (requireNetworkConnection && leg.available) {
@@ -1218,7 +1221,7 @@ function stationRoutesForTransitPath(path) {
     );
 }
 
-function preparePopModeChoice({ pop, popIndex, points, gateways, routers, gatewayCatalog, tileCatalog, fare, journeyFare, requestedDepartureSeconds, popFields, drivingModel }) {
+function preparePopModeChoice({ pop, popIndex, points, gateways, routers, gatewayCatalog, tileCatalog, fare, journeyFare, requestedDepartureSeconds, popFields, drivingModel, reusedTransitPath = null }) {
   if (!pop) throw new RangeError(`Unknown cross-demand pop index: ${popIndex}`);
   const [popId, mass, homeIndex, workIndex, gatewayIndex] = pop;
   const home = points[homeIndex]; const work = points[workIndex]; const gatewayId = gateways[gatewayIndex];
@@ -1228,7 +1231,7 @@ function preparePopModeChoice({ pop, popIndex, points, gateways, routers, gatewa
   const departureSeconds = popDepartureSeconds(pop, fields, requestedDepartureSeconds);
   const drivingTimeMultiplier = drivingMultiplierAt(departureSeconds, rules);
   const driving = packagedDrivingInputs(pop, direct, fields, drivingModel);
-  const transitPath = inspectPopTransitPath({ pop, popIndex, points, gateways, routers, gatewayCatalog, tileCatalog, requestedDepartureSeconds: departureSeconds,
+  const transitPath = reusedTransitPath ?? inspectPopTransitPath({ pop, popIndex, points, gateways, routers, gatewayCatalog, tileCatalog, requestedDepartureSeconds: departureSeconds,
     driveAccessSpeedMps: driveAccessSpeed(pop, fields, rules, departureSeconds) });
   const transitTime = transitPath.available ? transitPath.totalSeconds : Infinity;
   const stationRoutes = stationRoutesForTransitPath(transitPath);
@@ -1327,23 +1330,23 @@ function alternateContext(context, routeId) {
   root.capacityAlternatives ??= new RoutingLRU(4);
   let routers = root.capacityAlternatives.get(routeId);
   if (!routers) {
-    routers = { ...root, cacheEnabled: false, searchKernel: null,
+    routers = { ...root, cacheEnabled: false, kernelRouter: root, excludedRouteId: routeId,
       networkSignature: `${root.networkSignature}:without:${routeId}`,
       routeById: new Map([...root.routeById].filter(([id]) => id !== routeId)),
-      adjacency: new Map([...root.adjacency].map(([id, edges]) => [id, edges.filter(e => e.route?.id !== routeId)])),
       gatewayPathCache: new RoutingLRU(128), endpointPathCache: new RoutingLRU(128),
       gatewayChains: new RoutingLRU(128), exactPaths: new RoutingLRU(128), capacityAlternatives: null,
     };
     root.capacityAlternatives.set(routeId, routers);
   }
+  routers.routingStats = root.routingStats;
   return { ...context, routers };
 }
-function alternativesFor(context, pop, popIndex) {
+function alternativesFor(context, pop, popIndex, prepare = preparePopModeChoice) {
   const cache = new Map();
   return routeId => {
     if (!routeId || context.routers.routeById.size < 2) return null;
     if (!cache.has(routeId)) {
-      const alt = preparePopModeChoice({ ...alternateContext(context, routeId), pop, popIndex });
+      const alt = prepare({ ...alternateContext(context, routeId), pop, popIndex });
       alt.excludedRouteId = routeId; cache.set(routeId, alt);
     }
     return cache.get(routeId);
@@ -1432,6 +1435,32 @@ function addPreparedModeChoice(result, prepared, fareQuote = prepared.fareQuote,
 /** Bulk computation reserves scheduled seats in chronological departure order. */
 export function calculateCrossTileModeShares(input) {
   const context = batchContext(input);
+  const prepare = args => {
+    const id = `${input.routingIntermediatePrefix ?? ''}${args.pop[0]}`;
+    const route = args.routers.excludedRouteId;
+    const receipt = input.routingIntermediates?.get(id, route);
+    let reusedTransitPath = null;
+    if (receipt) {
+      reusedTransitPath = { ...receipt, popId: args.pop[0] };
+      if (receipt.available) {
+        const leg = receipt.continuousLeg;
+        const tile = args.points[args.pop[2]].tileId;
+        const rules = args.routers.rulesByTile[tile] ?? args.routers.defaultRules;
+        const requested = popDepartureSeconds(args.pop, args.popFields, args.requestedDepartureSeconds);
+        const seconds = leg.accessDriveSeconds || leg.accessWalkSeconds;
+        let label = { stationId: leg.sourceStationId, currentRouteId: null, sourceStationId: leg.sourceStationId,
+          actualTime: requested + seconds, perceivedSeconds: seconds * (leg.accessDriveSeconds > 0 ? 1 : rules.PERCEIVED_TIME.WALK_MULTIPLIER),
+          accessWalkSeconds: leg.accessWalkSeconds, accessDriveSeconds: leg.accessDriveSeconds,
+          transferWalkSeconds: 0, waitSeconds: 0, departureShiftSeconds: 0, inVehicleSeconds: 0,
+          boarded: false, networkTileIds: [], parent: null, incomingEdge: null };
+        for (const edge of leg.edges) label = advanceRouteLabel(label, edge, rules);
+        reusedTransitPath.continuousLeg = finishRouteLeg(args.routers, label, leg.egressWalkSeconds, tile, requested, rules);
+      }
+    }
+    const prepared = preparePopModeChoice({ ...args, reusedTransitPath });
+    if (input.capacityOnly) input.routingIntermediates?.set(id, route, prepared.transitPath);
+    return prepared;
+  };
   const ledger = input.capacityLedger ?? (input.capacityOutcomes ? null : createTransitCapacityLedger({
     networkProfiles: input.networkProfiles, reservations: input.capacityBudget?.reservations }));
   const result = emptyModeShareResult();
@@ -1441,8 +1470,8 @@ export function calculateCrossTileModeShares(input) {
     departure: popDepartureSeconds(pop, context.popFields, context.requestedDepartureSeconds) }));
   pops.sort((a,b) => a.departure - b.departure || String(a.pop[0]).localeCompare(String(b.pop[0])));
   for (const { popIndex, pop } of pops) {
-    const prepared = preparePopModeChoice({ ...context, pop, popIndex });
-    const alternative = alternativesFor(context, pop, popIndex);
+    const prepared = prepare({ ...context, pop, popIndex });
+    const alternative = alternativesFor(context, pop, popIndex, prepare);
     const outcome = input.capacityOutcomes?.[prepared.popId]
       ?? allocatePrepared(prepared, prepared.fareQuote, ledger, context.routers.modeChooser, alternative);
     if (input.capacityOnly) { result.capacityOutcomes[prepared.popId] = outcome; continue; }

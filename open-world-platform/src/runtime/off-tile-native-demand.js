@@ -4,6 +4,7 @@ import { aggregateCompletedCommutes } from './completed-commute-aggregation.js';
 import { fareSegmentsFromStationRoutes, quoteJourneyFare, createJourneyFareQuote } from './journey-fare.js';
 import { createIncrementalNativeDemandProfileMerger } from './incremental-commute-aggregation.js';
 import { mergeDemandExtensions } from './demand-extension-state.js';
+import { createNativeRoutingIntermediates } from './native-routing-intermediates.js';
 import {
   calculateNativeRevenueProfile,
   createNativeTopologyFinancePolicy,
@@ -271,6 +272,7 @@ function evaluateBatch({
 
   const normalized = normalizeDemand(tileId, demand, includeAssignments, pointData);
   const evaluateDirection = (crossDemand, direction) => calculateCrossTileModeShares({
+    routingIntermediates: prepared?.routingIntermediates, routingIntermediatePrefix: `${direction}:`,
     capacityLedger: prepared?.capacityLedger,
     capacityOutcomes: prepared?.capacityOutcomes ? Object.fromEntries(crossDemand.pops.map(p => [p[0], prepared.capacityOutcomes[`${direction}:${p[0]}`]])) : null,
     worldId, routingCache,
@@ -399,10 +401,11 @@ export function* nativeDemandEvaluationBatches(input) {
   const size = Math.max(1, Math.min(4096, Math.floor(input.batchSize ?? NATIVE_DEMAND_BATCH_SIZE)));
   const pointById = new Map(demand.points.map(point => [String(point.id), point]));
   const routingCache = input.routingCache ?? createBoundedCrossTileRoutingCache();
+  const routingIntermediates = createNativeRoutingIntermediates(input.routingIntermediateOptions);
   try {
     const contextKey = offTileNativeDemandContextKey(input);
     const evaluationKey = hashText(JSON.stringify(stableValue({ contextKey, demand: demandFingerprint(demand), capacityBudget: input.capacityBudget ?? null })));
-    const prepared = { contextKey, evaluationKey,
+    const prepared = { contextKey, evaluationKey, routingIntermediates,
       network: input.networkProfile ? deterministicNetworkProfile(input.networkProfile) : null };
     if (prepared.network) prepared.routingSnapshot = createRoutingSnapshot({ [tileId]: prepared.network });
     const routes = input.globalNativeState?.routes ?? [];
@@ -430,6 +433,7 @@ export function* nativeDemandEvaluationBatches(input) {
       const allocations = calculateCrossTileModeShares({ worldId: input.worldId, routingCache,
         crossDemand: { ...normalized.demand, pops: events }, networkProfiles: prepared.routingSnapshot.profiles,
         routingSnapshot: prepared.routingSnapshot, capacityLedger: prepared.capacityLedger, capacityOnly: true,
+        routingIntermediates,
         fare: legacyFare, journeyFare: (stationRoutes, stationById) => prepared.routingFareQuote({
           segments: fareSegmentsFromStationRoutes(stationRoutes, stationById) }), gatewayCatalog: {} });
       prepared.capacityOutcomes = allocations.capacityOutcomes;
@@ -451,6 +455,7 @@ export function* nativeDemandEvaluationBatches(input) {
       yield result;
     }
   } finally {
+    routingIntermediates.clear();
     if (!input.routingCache) routingCache.clear();
   }
 }

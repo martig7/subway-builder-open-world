@@ -91,6 +91,15 @@ release their heaps after jobs, preserving routing caches only within a job.
 Their routing caches retain at most 8000 source-search labels, 1024 paths and
 4096 catchments. Smaller caches may require more searches, but do not approximate
 journeys. Worker failures do not retry full demand inside the main renderer.
+Within one native-demand job, the chronological capacity pass retains bounded
+path receipts for the assignment pass. Receipts contain graph-edge references
+and exact access/egress scalars, including driving access and excluded routes.
+Replaying them evaluates the same schedule and constructs the same native
+segments without another graph search. They never cross jobs, sessions, or
+network snapshots. Conservative retained-byte accounting is capped at 32 MiB
+and 262144 records; excess journeys route normally. Every receipt is released
+when the generator finishes or is cancelled. This bound is additional to the
+search caches and does not claim to cap total worker heap usage.
 Fresh diagnostics defer new work at 3.25 GiB of combined allocated heap pages or
 less than 512 MiB of main-isolate limit margin. This is a conservative admission
 policy based on observed crashes, not a V8 limit or a guarantee against OOM.

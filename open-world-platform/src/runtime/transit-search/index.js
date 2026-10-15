@@ -1,7 +1,7 @@
 import { transitSearchBytes, TRANSIT_SEARCH_WASM_SHA256 } from './kernel-bytes.js';
 import { createBoundedPartitionIndex } from './partition-index.js';
 
-export const BOUNDED_TRANSIT_SEARCH_VERSION = 'bounded-commute-routing-v1';
+export const BOUNDED_TRANSIT_SEARCH_VERSION = 'bounded-commute-routing-v2-route-exclusions';
 export { TRANSIT_SEARCH_WASM_SHA256 };
 const PAGE_BYTES = 65_536;
 const unsupported = reason => { const error = new Error(reason); error.fallbackReason = reason; throw error; };
@@ -55,7 +55,7 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
     }
     const stationOrdinals = new Map(router.stations.map((station, index) => [station.id, index]));
     const states = new Map(router.stations.map((station, index) => [`${station.id}\0`, index]));
-    const routes = new Map(), originalEdges = [];
+    const routes = new Map(), routeIds = new Map(), originalEdges = [];
     const offsets = new Int32Array(n + 1);
     let periodCount = 0, phaseCount = 0, chainCount = 0;
     for (let index = 0; index < n; index++) {
@@ -68,6 +68,7 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
         if (ride && (!Number.isFinite(edge.dwellSeconds) || edge.dwellSeconds < 0
           || !Number.isFinite(edge.departureOffsetSeconds))) unsupported('unsupported-schedule');
         if (ride && !routes.has(edge.routeStateId)) routes.set(edge.routeStateId, routes.size + 1);
+        if (ride && !routeIds.has(route.id)) routeIds.set(route.id, routeIds.size + 1);
         if (!states.has(edge.toStateKey)) states.set(edge.toStateKey, states.size);
         if (states.size > maxStates) unsupported('state-limit');
         originalEdges.push(edge);
@@ -76,7 +77,7 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
         chainCount += router.cacheEnabled ? (router.graphIndex.corridors.get(edge)?.length ?? 1) : 1;
         // Reject unreasonable packed schedules/corridor expansion before making
         // any proportional arrays or requesting Wasm linear-memory growth.
-        if ((edgeCount * 12 + periodCount * 3 + phaseCount) * 8 + chainCount * 4 > maxMemoryBytes) unsupported('packed-graph-memory-limit');
+        if ((edgeCount * 13 + periodCount * 3 + phaseCount) * 8 + chainCount * 4 > maxMemoryBytes) unsupported('packed-graph-memory-limit');
       }
       offsets[index + 1] = originalEdges.length;
     }
@@ -91,7 +92,7 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
       return block;
     };
     const p = {
-      offsets: allocate(Int32Array, n + 1), edges: allocate(Float64Array, edgeCount * 12),
+      offsets: allocate(Int32Array, n + 1), edges: allocate(Float64Array, edgeCount * 13),
       chainOffsets: allocate(Int32Array, edgeCount + 1), chains: allocate(Int32Array, chainCount),
       periods: allocate(Float64Array, periodCount * 3), phases: allocate(Float64Array, phaseCount),
       starts: allocate(Float64Array, n * 3), ends: allocate(Float64Array, n),
@@ -120,7 +121,7 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
       p.edges.view.set([stationOrdinals.get(edge.to), states.get(edge.toStateKey), ride ? routes.get(edge.routeStateId) : 0,
         ride ? edge.inVehicleSeconds : edge.seconds, edge.dwellSeconds ?? 0, edge.departureOffsetSeconds ?? 0,
         route?.cycleTimeSeconds ?? 0, route?.serviceCount ?? 0, periodOffset, timetable ? periods.length : -1,
-        phaseOffset, phases.length], index * 12);
+        phaseOffset, phases.length, ride ? routeIds.get(route.id) : 0], index * 13);
       for (const period of periods) {
         p.periods.view.set([Number.isFinite(period.startHour) ? period.startHour : 0,
           Number.isFinite(period.endHour) ? period.endHour : 24,
@@ -140,13 +141,13 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
     Object.assign(stats, { linearMemoryBytes: api.memory.buffer.byteLength, retainedEdges: edgeCount,
       retainedStates: states.size, labelCapacity: capacity });
     stats.peakLinearMemoryBytes = Math.max(stats.peakLinearMemoryBytes, stats.linearMemoryBytes); stats.builds++;
-    return { router, p, stationOrdinals, originalEdges, stateCount: states.size, capacity };
+    return { router, p, stationOrdinals, originalEdges, routeIds, stateCount: states.size, capacity };
   }
   return {
     stats, clear, dispose: clear,
     search(router, query) {
       if (rejected.has(router)) return fallback('previous-build-failed');
-      const { starts, ends, rules, requestedDepartureSeconds, bound = Infinity } = query;
+      const { starts, ends, rules, requestedDepartureSeconds, bound = Infinity, excludedRouteId = null } = query;
       const weights = rules.PERCEIVED_TIME;
       if (![requestedDepartureSeconds, weights.WALK_MULTIPLIER, weights.WAIT_MULTIPLIER,
         weights.DEPARTURE_SHIFT_MULTIPLIER, rules.ARRIVAL_GAP].every(Number.isFinite)
@@ -177,7 +178,8 @@ export function createBoundedTransitSearch({ maxMemoryBytes = 32 * 1024 * 1024,
           p.periods.pointer, p.phases.pointer, p.starts.pointer, starts.length, p.ends.pointer,
           requestedDepartureSeconds, weights.WALK_MULTIPLIER, weights.WAIT_MULTIPLIER,
           weights.DEPARTURE_SHIFT_MULTIPLIER, rules.ARRIVAL_GAP, bound,
-          p.labels.pointer, p.best.pointer, p.heap.pointer, p.path.pointer, p.result.pointer);
+          p.labels.pointer, p.best.pointer, p.heap.pointer, p.path.pointer, p.result.pointer,
+          graph.routeIds.get(excludedRouteId) ?? 0, excludedRouteId == null ? 0 : 1);
         stats.searches++; partitionIndex?.record(api.partition_pruned());
         if (status < 0) return fallback('label-capacity');
         const result = p.result.view;

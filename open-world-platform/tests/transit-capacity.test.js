@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTransitCapacityLedger, beginCapacityEvaluation } from '../src/runtime/transit-capacity.js';
 import { serviceHeadway } from '../src/runtime/scheduled-transit-service.js';
-import { calculateCrossTileModeShares, prepareCrossTileModeShares, finishCrossTileModeShares, createNetworkProfile } from '../src/runtime/cross-tile-mode-choice.js';
+import { calculateCrossTileModeShares, prepareCrossTileModeShares, finishCrossTileModeShares, createNetworkProfile, createBoundedCrossTileRoutingCache, createCrossTileRoutingCache } from '../src/runtime/cross-tile-mode-choice.js';
+import { createBoundedTransitSearch } from '../src/runtime/transit-search/index.js';
 import { evaluateOffTileNativeDemand } from '../src/runtime/off-tile-native-demand.js';
 
 export function fixture({ cars = 1, departure = 28800, schedule = null, count = 160, batchSize = 128,
@@ -26,6 +27,21 @@ export function fixture({ cars = 1, departure = 28800, schedule = null, count = 
     farePolicy: { fare: 2 }, demand, batchSize };
 }
 const outward = r => r.assignments.reduce((n, p) => n + p.commutes.homeToWork.modeChoice.transit, 0);
+test('native materialization replays bounded intermediates without repeating searches or changing outputs', () => {
+  const request = fixture({ count: 24, batchSize: 3 });
+  request.networkProfile.routes.push({ ...structuredClone(request.networkProfile.routes[0]), id: 'alternative' });
+  for (const [i, pop] of request.demand.pops.entries()) { pop.homeDepartureTime += i * 13; pop.workDepartureTime += i * 11; }
+  const referenceCache = createBoundedCrossTileRoutingCache({ maxPaths: 0 }), reusedCache = createBoundedCrossTileRoutingCache({ maxPaths: 0 });
+  const reference = evaluateOffTileNativeDemand({ ...request, routingCache: referenceCache, routingIntermediateOptions: { maxBytes: 0 } });
+  const reused = evaluateOffTileNativeDemand({ ...request, routingCache: reusedCache });
+  assert.deepEqual(reused.assignments, reference.assignments);
+  assert.deepEqual({ ...reused.profile, routingStats: null }, { ...reference.profile, routingStats: null });
+  assert.ok(reusedCache.diagnostics().kernel.searches < referenceCache.diagnostics().kernel.searches,
+    'the second pass must reuse the first pass rather than searching again');
+  const capped = evaluateOffTileNativeDemand({ ...request, routingIntermediateOptions: { maxBytes: 1024, maxRecords: 2 } });
+  assert.deepEqual(capped.assignments, reference.assignments, 'bounded misses must recompute exactly');
+  referenceCache.clear(); reusedCache.clear();
+});
 for (const [shape, trainTypes] of [
   ['native dictionary', { fixture: { stats: { capacityPerCar: 50, carsPerCarSet: 1 } } }],
   ['Map', new Map([['fixture', { stats: { capacityPerCar: 50, carsPerCarSet: 1 } }]])],
@@ -160,6 +176,17 @@ test('congested passengers can use an alternative route; quoted worker path matc
   assert.deepEqual(staged.popModeChoices,direct.popModeChoices);
   assert.deepEqual(staged.transitJourneys,direct.transitJourneys);
   assert.deepEqual(staged.capacityReservations,direct.capacityReservations);
+  for (const options of [{}, { webAssembly: null }, { labelCapacity: 1 }]) {
+    const kernel = createBoundedTransitSearch(options);
+    const accelerated = calculateCrossTileModeShares({ ...input, routingCache: createCrossTileRoutingCache({ searchKernel: kernel }) });
+    assert.deepEqual({ ...accelerated, routingStats: null }, { ...direct, routingStats: null }, 'exclusions preserve exact results through Wasm and fallback');
+    assert.equal(kernel.stats.builds, options.webAssembly === null ? 0 : 1, 'alternative routes must share the packed graph');
+    if (!Object.keys(options).length) {
+      assert.equal(accelerated.routingStats.wasmFallbacks, 0);
+      assert.equal(accelerated.routingStats.wasmSearches, accelerated.routingStats.searches);
+    }
+    kernel.dispose();
+  }
 });
 
 test('capacity allocation is invariant to pop input order and batch size', () => {

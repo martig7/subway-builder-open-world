@@ -36,11 +36,25 @@ const rules = { PERCEIVED_TIME: { WALK_MULTIPLIER: 2, WAIT_MULTIPLIER: 1, DEPART
 const query = (overrides = {}) => ({ starts: [['a', { seconds: 0, mode: 'walk' }]], ends: new Map([['b', 20]]),
   requestedDepartureSeconds: 0, bound: Infinity, rules, ...overrides });
 
+test('route exclusions share the packed graph and exclude every state of the route', () => {
+  const router = smallGraph();
+  const ride = (id, state, seconds) => ({ to: 'b', type: 'ride', routeStateId: state,
+    toStateKey: `b\0${state}`, inVehicleSeconds: seconds, dwellSeconds: 0, departureOffsetSeconds: 0,
+    route: { id, cycleTimeSeconds: 1, serviceCount: 1 } });
+  router.adjacency.set('a', [ride('fast', 'fast:out', 1), ride('fast', 'fast:return', 2), ride('slow', 'slow:out', 3)]);
+  const kernel = createBoundedTransitSearch();
+  assert.equal(kernel.search(router, query()).edges[0].route.id, 'fast');
+  assert.equal(kernel.search(router, query({ excludedRouteId: 'fast' })).edges[0].route.id, 'slow');
+  assert.equal(kernel.search(router, query()).edges[0].route.id, 'fast');
+  assert.equal(kernel.stats.builds, 1);
+  assert.equal(kernel.stats.fallbacks, 0);
+});
+
 test('embedded browser-compatible bytes retain the measured kernel hash and no imports', () => {
   const bytes = transitSearchBytes();
-  assert.equal(bytes.length, 3449);
+  assert.equal(bytes.length, 3508);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), TRANSIT_SEARCH_WASM_SHA256);
-  assert.equal(TRANSIT_SEARCH_WASM_SHA256, '254c44bf178834301556f40c850a9c9128f1157a7ba1368b372d30a375ea15db');
+  assert.equal(TRANSIT_SEARCH_WASM_SHA256, 'b479a4225cb9474dad6a2881f793aae4b0ea68ffbb1d2267c7ee2a1f3f3257db');
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(bytes)), []);
 });
 

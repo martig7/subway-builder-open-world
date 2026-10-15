@@ -13,6 +13,13 @@ Default resource limits:
 
 These limits cover this accelerator, not the total game process or JavaScript fallback. Partition construction and graph packing also use temporary JavaScript collections within the graph dimension caps. `clear()` drops retained graph, partition, instance and buffer references; actual garbage collection and OS memory reclamation remain runtime decisions. Diagnostics distinguish current retained storage from historical peaks.
 
-`kernel-bytes.js` embeds the same 3,449-byte kernel used by the saved-network experiment, with SHA-256 `254c44bf178834301556f40c850a9c9128f1157a7ba1368b372d30a375ea15db`. Its import-free decoding works in Node and browser workers without a fetch or special bundler loader. No runtime imports point into the experiments directory.
+`search(router, query)` accepts an optional `excludedRouteId`. All directional
+states of that route are skipped in the existing packed graph. Exclusion
+searches use individual edges to preserve the original filtered JavaScript
+router's queue/tie order. Partition bounds from the complete graph remain
+optimistic after removing edges. The JavaScript fallback applies the same
+exclusion without copying adjacency lists.
+
+`kernel-bytes.js` embeds the 3,508-byte kernel, with SHA-256 `b479a4225cb9474dad6a2881f793aae4b0ea68ffbb1d2267c7ee2a1f3f3257db`. Its import-free decoding works in Node and browser workers without a fetch or special bundler loader. No runtime imports point into the experiments directory.
 
 To rebuild, set `WASM_CLANG` to the WASI SDK clang executable and run `node build.mjs` from this directory. To regenerate only the embedded module from the checked-in binary, run `node build.mjs --embed-only`. The binary's linker maximum is intentionally unchanged from the measured artifact; the wrapper applies the smaller configured allocation limit before every growth request.

@@ -82,14 +82,16 @@ extern "C" int label_size() { return sizeof(Label); }
 extern "C" int heap_entry_size() { return sizeof(HeapEntry); }
 
 // Edge layout: destination, state, route-state (0 = walk), seconds, dwell,
-// offset, cycle, service-count, period-offset/count, departure-phase-offset/count.
+// offset, cycle, service-count, period-offset/count, departure-phase-offset/count,
+// route identity (all directions/states of one excluded route).
 // Result: status (-1 = capacity fallback), source-index, egress, edge-count,
 // relaxed-edges, settled-states, created-labels, contracted-edges.
 extern "C" int search(int states, int capacity, const int* offsets, const double* edges,
   const int* chainOffsets, const int* chains, const double* periods, const double* phases,
   const double* starts, int startCount, const double* ends,
   double requested, double walkWeight, double waitWeight, double shiftWeight, double gap, double bound,
-  Label* labels, int* bestLabel, HeapEntry* heap, int* path, double* result) {
+  Label* labels, int* bestLabel, HeapEntry* heap, int* path, double* result,
+  int excludedRoute, int uncontracted) {
   for (int i = 0; i < states; ++i) bestLabel[i] = -1;
   for (int i = 0; i < 8; ++i) result[i] = 0;
   int count = 0, heapSize = 0, winner = -1;
@@ -120,9 +122,12 @@ extern "C" int search(int states, int capacity, const int* offsets, const double
     }
     for (int first = offsets[currentLabel.station]; first < offsets[currentLabel.station + 1]; ++first) {
       int previousIndex = currentIndex;
-      for (int ci = chainOffsets[first]; ci < chainOffsets[first + 1]; ++ci) {
-        int edgeId = chains[ci];
-        const double* edge = edges + edgeId * 12;
+      int begin = uncontracted ? 0 : chainOffsets[first];
+      int end = uncontracted ? 1 : chainOffsets[first + 1];
+      for (int ci = begin; ci < end; ++ci) {
+        int edgeId = uncontracted ? first : chains[ci];
+        const double* edge = edges + edgeId * 13;
+        if (excludedRoute && (int)edge[12] == excludedRoute) break;
         const Label& previous = labels[previousIndex];
         int station = (int)edge[0], state = (int)edge[1], route = (int)edge[2];
         double actual, cost;
@@ -151,7 +156,7 @@ extern "C" int search(int states, int capacity, const int* offsets, const double
         if (count >= capacity) { result[0] = -1; return -1; }
         labels[count] = {actual, cost, station, state, route, boarded, previousIndex, edgeId, previous.source, previous.driving};
         bestLabel[state] = count++;
-        if (ci == chainOffsets[first + 1] - 1 || ends[station] != infinity()) {
+        if (ci == end - 1 || ends[station] != infinity()) {
           push(heap, heapSize, {SEARCH_PRIORITY(cost, station), state, 0}); break;
         }
         result[7] += 1;
