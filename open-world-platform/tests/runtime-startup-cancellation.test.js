@@ -110,6 +110,52 @@ test('cold native load resolves the saved demand checkpoint World despite a stal
   }, { storage });
 });
 
+for (const ended of [false, true]) for (const checkpoint of [false, true])
+for (const tileId of ['JP_TOKYO_MAINLAND', 'JP_KANAGAWA_MAINLAND'])
+test(`selected save waits for native loading (ended=${ended}, checkpoint=${checkpoint}, tile=${tileId})`, async t => {
+  const finish = deferred();
+  const originalReload = WorldTileRuntime.prototype.reloadFromSave;
+  const originalBoot = WorldTileRuntime.prototype.boot;
+  let reloads = 0, boots = 0;
+  t.mock.method(WorldTileRuntime.prototype, 'boot', function (...args) { boots++; return originalBoot.apply(this, args); });
+  t.mock.method(WorldTileRuntime.prototype, 'reloadFromSave', async function (...args) {
+    reloads++; await finish.promise;
+    return originalReload.apply(this, args);
+  });
+  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => ({ status: 'cached' }));
+  const storage = new Map(), savedWorldId = 'earlier-saved-world';
+  const store = new DemandExtensionStore({ storage, createId: () => 'earlier-checkpoint' });
+  const saved = await store.commit(await store.readCheckpoint(null, savedWorldId), tileId, 'induced-demand',
+    { ledger: '{"pressure":4}', points: [], pops: [] }, 'saved-day');
+  await harness(async ({ controller, state, hooks, idle, errors }) => {
+    await controller.lifecycle.gameLoaded('save-A');
+    idle.shift()(); await new Promise(setImmediate);
+    if (ended) hooks.get('onGameEnd')();
+    state.cityCode = tileId; state.gameSessionId = 'temporary-city-session';
+    state.financialHistory = { entries: [] };
+    const cityLoad = controller.lifecycle.cityLoad(state.cityCode);
+    // Let any incorrectly admitted city reload reach its first native boundary.
+    await new Promise(setImmediate);
+    const prematureReloads = reloads, prematureBoots = boots;
+    state.gameSessionId = 'earlier-native-session'; state.saveName = 'earlier-save';
+    state.financialHistory.openWorldAuthoritativeWorldId = savedWorldId;
+    if (checkpoint) state.financialHistory[DEMAND_CHECKPOINT_FIELD] = structuredClone(saved.marker);
+    const loaded = controller.lifecycle.gameLoaded(state.saveName);
+    finish.resolve(); await Promise.all([cityLoad, loaded]);
+    assert.equal(controller.diagnostics.demandExtensions().error, null);
+    assert.equal(prematureReloads, 0, 'city discovery is not proof that the selected Native Save has loaded');
+    assert.equal(prematureBoots, 1, 'game end must invalidate the preceding native-load observation');
+    assert.equal(controller.diagnostics.currentWorld.worldId, savedWorldId);
+    assert.deepEqual(state.financialHistory[DEMAND_CHECKPOINT_FIELD], checkpoint ? saved.marker : undefined);
+    while (idle.length) { idle.shift()(); await new Promise(setImmediate); }
+    const demand = globalThis.SubwayBuilderOpenWorldDemand;
+    assert.equal(demand.getContext().demandReady, true);
+    assert.equal(demand.getContext().resolvedWorldId, savedWorldId, 'the retained runtime must adopt the selected World');
+    assert.equal(await demand.readState('induced-demand', demand.getContext()), checkpoint ? '{"pressure":4}' : null);
+    assert.deepEqual(errors, []);
+  }, { storage });
+});
+
 test('dormant city discovery waits for the selected native save before choosing its demand checkpoint World', async t => {
   let boots = 0, nativeLoaded = false;
   const gate = deferred(), originalBoot = WorldTileRuntime.prototype.boot;
@@ -137,7 +183,7 @@ test('dormant city discovery waits for the selected native save before choosing 
     assert.equal(active.diagnostics.demandExtensions().error, null);
     assert.equal(earlyBoots, 0, 'city discovery must not authorize native save adoption');
     assert.equal(boots, 1); assert.equal(active.diagnostics.currentWorld.worldId, savedWorldId);
-    assert.equal(active.diagnostics.nativeStartupReadinessVersion, 'native-load-before-world-startup-v1');
+    assert.equal(active.diagnostics.nativeStartupReadinessVersion, 'native-load-before-world-startup-v2-session');
     assert.deepEqual(state.financialHistory[DEMAND_CHECKPOINT_FIELD], saved.marker);
     idle.shift()(); await new Promise(setImmediate);
     const demand = globalThis.SubwayBuilderOpenWorldDemand;

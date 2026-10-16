@@ -81,7 +81,7 @@ export const INDUCED_CROSS_DEMAND_VERSION = 'open-world-induced-cross-demand-v1-
 
 export const OPEN_WORLD_PLATFORM_RELEASE = 'open-world-platform-v1';
 export const STARTUP_MAP_RECOVERY_VERSION = 'startup-map-recovery-v1';
-export const NATIVE_STARTUP_READINESS_VERSION = 'native-load-before-world-startup-v1';
+export const NATIVE_STARTUP_READINESS_VERSION = 'native-load-before-world-startup-v2-session';
 export const TILE_SWITCH_PRESENTATION_VERSION = 'tile-switch-paint-before-handoff-v2';
 export const OPEN_WORLD_MAX_TRACK_LENGTH_METERS = 100_000;
 
@@ -728,6 +728,16 @@ export function startOpenWorld({
   let startPromise = null;
   let startupTail = Promise.resolve();
   let gameLoadObserved = false;
+  let loadedNativeSessionId = null;
+  let loadedNativeCityCode = null;
+  const observeNativeLoad = () => {
+    gameLoadObserved = true;
+    loadedNativeSessionId = api.gameState.getGameSessionId?.() ?? null;
+    loadedNativeCityCode = currentCityCode();
+  };
+  const hasLoadedNativeSession = () => gameLoadObserved
+    && loadedNativeSessionId === (api.gameState.getGameSessionId?.() ?? null)
+    && loadedNativeCityCode === currentCityCode();
   let loadedSaveName = null;
   let requestedSessionReload = null;
   let sessionReloadPromise = null;
@@ -1417,7 +1427,10 @@ export function startOpenWorld({
         };
         await ensureOwnership();
         if (!ownsSession(startingSession)) return;
-        if (replaceWorld) {
+        // Game end retires the session while retaining this runtime object.
+        // boot() is idempotent, so a subsequent selected save must explicitly
+        // replace the retained World, even when its native city is unchanged.
+        if (replaceWorld || runtime.getWorldId() != null) {
           await runtime.reloadFromSave(
             identity.worldId,
             loadedCityCode,
@@ -1598,7 +1611,7 @@ export function startOpenWorld({
       // route, gameLoadObserved remains false, onMapReady waits forever, and
       // inactive-tile demand/revenue profiles are never rebuilt.
       if (!started && registration.cities.includes(loadedCityCode)) {
-        gameLoadObserved = true;
+        observeNativeLoad();
         loadedSaveName = null;
         loadTrace('hook.game-loaded.route', {
           route: 'hot-reload-startup',
@@ -1628,7 +1641,7 @@ export function startOpenWorld({
     nativeReloadRecovery.resetForLoad?.({ bootstrap: bootstrapLoad });
     // New-game creation resets gameSessionId during the native load; this hook
     // is the first lifecycle point at which that new identity is authoritative.
-    gameLoadObserved = true;
+    observeNativeLoad();
     loadedSaveName = typeof saveName === 'string' && saveName ? saveName : null;
     if (!registration.cities.includes(loadedCityCode)) return;
     if (!started) {
@@ -1650,7 +1663,7 @@ export function startOpenWorld({
     if (!isCurrent() || !ownsCurrentCity()) return;
     // New games call loadInitialData(), which creates a new native
     // gameSessionId, then emit onGameInit rather than onGameLoaded.
-    gameLoadObserved = true;
+    observeNativeLoad();
     loadedSaveName = null;
     const loadedCityCode = currentCityCode();
     if (!registration.cities.includes(loadedCityCode)) return;
@@ -1799,8 +1812,11 @@ export function startOpenWorld({
       game.restoreNativeCommuteRules();
       return;
     }
-    if (authoritative) gameLoadObserved = true;
-    if (!gameLoadObserved) return;
+    if (authoritative) observeNativeLoad();
+    // StoreInitializer announces the city before applying the selected save.
+    // A previous session's load event cannot authorize this temporary store.
+    // Tracked tile navigation has its own native-load verification below.
+    if (!pendingForLoadedCity && !hasLoadedNativeSession()) return;
     if (!started) return start(loadedCityCode, api.gameState.getSaveName?.() ?? loadedSaveName);
     const cityLoadSession = session;
     const cityLoadEpoch = loadEpoch;
@@ -1999,7 +2015,7 @@ export function startOpenWorld({
     attachNativeZoomRefreshGuard();
     const loadedCityCode = currentCityCode();
     if (!registration.cities.includes(loadedCityCode)) return;
-    if (!gameLoadObserved) {
+    if (!hasLoadedNativeSession()) {
       diagnostics.lifecycle = {
         status: 'waiting-for-native-game-load',
         cityId: loadedCityCode,
@@ -2156,6 +2172,9 @@ export function startOpenWorld({
     startPromise = null;
     requestedSessionReload = null;
     sessionReloadPromise = null;
+    gameLoadObserved = false;
+    loadedNativeSessionId = null;
+    loadedNativeCityCode = null;
     ready = false;
     schematicContext?.refresh();
     settlementReady = false;
