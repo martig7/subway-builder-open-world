@@ -644,6 +644,42 @@ export class WorldTileRuntime {
     ]);
   }
   getWorldId() { return (this.world ?? this.viewWorldFallback)?.worldId ?? null; }
+  compactForecastContext() {
+    this.#requireBooted();
+    const network = this.game.captureCrossTileNetworkProfile?.('forecast-world');
+    return { worldId: this.world.worldId,
+      network: network ? cacheNetworkProfile(network, true) : this.world.globalNetwork?.hash,
+      routingVersion: CROSS_ROUTING_CACHE_VERSION, evaluatorVersion: OFF_TILE_NATIVE_DEMAND_SCHEMA_VERSION,
+      farePolicy: this.world.farePolicy, routingRules: this.game.capturePathfindingRules?.(),
+      artifacts: this.tilePackages.crossDemandCacheIdentity?.(),
+      nativeArtifacts: this.tileIds.map(id => [id, this.tilePackages.nativeDemandCacheIdentity?.(id)]),
+      demandRevisions: this.tileIds.map(id => [id, this.demandExtensions?.cacheKeyFor(id) ?? null]),
+      crossRevision: this.demandExtensions?.crossKeyFor?.() ?? null };
+  }
+  async compactForecastSnapshot() {
+    this.#requireBooted();
+    const world = this.world;
+    const tiles = world.backgroundNativeFinance?.tileRevenueProfiles;
+    if (this.nativeRevenueCompilation || !tiles || this.tileIds.some(id => !tiles[id]?.hourly)
+      || !world.crossModeShare) return null;
+    // Replay only the calculated flow templates, never the player's ledger.
+    const draft = { wallet: 0, gatewayLedger: deepCopy(world.gatewayLedger),
+      gatewayCatalog: deepCopy(world.gatewayCatalog), farePolicy: deepCopy(world.farePolicy),
+      crossPopModeChoices: {}, commuteLedgerSchemaVersion: world.commuteLedgerSchemaVersion };
+    rebaseCommutesTo(draft, 48);
+    const hourly = Array.from({ length: 24 }, () => ({ revenue: 0, revenueByRoute: {}, completedCommutes: [] }));
+    const checkpoint = createFrameBudget();
+    for (let hour = 49; hour <= 72; hour++) {
+      draft.crossTileFinancials.pendingNativeRevenue = 0;
+      draft.pendingCrossTileAttribution = { revenueByRoute: {}, completedCommutes: [] };
+      advanceCommutesTo(draft, hour);
+      hourly[hour % 24] = { revenue: draft.crossTileFinancials.pendingNativeRevenue,
+        revenueByRoute: draft.pendingCrossTileAttribution.revenueByRoute,
+        completedCommutes: draft.pendingCrossTileAttribution.completedCommutes };
+      await checkpoint();
+    }
+    return { tiles, cross: { hourly } };
+  }
   view({ includeDemandDetails = true } = {}) {
     const world = this.world ?? this.viewWorldFallback;
     if (!world) throw new Error('WorldTileRuntime.boot must complete first');
@@ -2126,6 +2162,11 @@ export class WorldTileRuntime {
     });
   }
   async #syncCrossTileFinance(world) {
+    if (this.forecastAccounting?.()) {
+      world.crossTileFinancials.pendingNativeRevenue = 0;
+      world.pendingCrossTileAttribution = { revenueByRoute: {}, completedCommutes: [] };
+      return false;
+    }
     const amount = world.crossTileFinancials?.pendingNativeRevenue ?? 0;
     const attribution = deepCopy(world.pendingCrossTileAttribution ?? { revenueByRoute: {}, completedCommutes: [] });
     const hasAttribution = Object.keys(attribution.revenueByRoute ?? {}).length > 0
@@ -2431,6 +2472,7 @@ export class WorldTileRuntime {
     return deepCopy(recoveredFinance.profileRecovery);
   }
   async #postNativeRevenueHour(world, targetHour) {
+    if (this.forecastAccounting?.()) return { persisted: false, status: 'forecast-owned', revenue: 0, expenses: 0 };
     const finance = this.#ensureBackgroundFinanceClock(world, targetHour);
     if (finance.networkHash && Object.keys(finance.tileRevenueProfiles ?? {}).length) {
       this.revenueAccrual.replaceProfiles({
@@ -2458,6 +2500,7 @@ export class WorldTileRuntime {
     };
   }
   async #syncBackgroundNativeFinance(world, targetHour = Math.floor(world.elapsedSeconds / 3600)) {
+    if (this.forecastAccounting?.()) return { persisted: false, status: 'forecast-owned', revenue: 0, expenses: 0 };
     if (!Number.isSafeInteger(targetHour) || targetHour < 0) throw new Error('Invalid background finance hour');
     const finance = this.#ensureBackgroundFinanceClock(world, targetHour);
     const ownershipProjection = this.#committedFinanceOwnership(world);

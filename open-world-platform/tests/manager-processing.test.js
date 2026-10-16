@@ -89,6 +89,32 @@ test('large results stream in bounded pieces and revive collections',async()=>{
  await assert.rejects(readManagerDemandResponse(new Response(body.slice(0,body.lastIndexOf('{"type":"complete"')))),/before completion/);
  await assert.rejects(readManagerDemandResponse(new Response('{"type":"open","path":[]}\n{"type":"value","path":["__proto__"],"value":{}}\n')),/Invalid/);
 });
+
+test('receiving a buffered demand stream gives gameplay tasks time before completion',async()=>{
+ const frames=[{type:'open',path:[],array:true}];
+ for(let i=0;i<4000;i++)frames.push({type:'items',path:[],start:i*64,items:Array.from({length:64},(_,j)=>({id:i*64+j,text:'x'.repeat(80)}))});
+ frames.push({type:'complete',version:'manager-processing-helper-v1'});
+ const response=new Response(frames.map(frame=>JSON.stringify(frame)+'\n').join(''));
+ let advanced=false;setTimeout(()=>{advanced=true},0);
+ const result=await readManagerDemandResponse(response);
+ assert.equal(advanced,true,'an already-buffered stream must not monopolize the renderer');
+ assert.equal(result.length,256000);
+});
+
+test('renderer pipelines four fare replies and propagates asynchronous reply failures',async()=>{
+ const frames=[{type:'fare-stations',stations:[['s',{id:'s',coords:[0,0]}]]},
+  ...Array.from({length:12},(_,sequence)=>({type:'fare-requests',sequence,requests:[{key:String(sequence),stationRoutes:[]}]})),
+  {type:'value',path:[],value:{ok:true}},{type:'complete',version:'manager-processing-helper-v1'}];
+ const response=()=>new Response(frames.map(frame=>JSON.stringify(frame)+'\n').join(''));
+ let active=0,peak=0,release=[];
+ const result=await readManagerDemandResponse(response(),{quoteFares:()=>({total:2,revenueByRoute:{}}),reply:async()=>{
+  active++;peak=Math.max(peak,active);
+  await new Promise(resolve=>{release.push(resolve);if(release.length===4){const group=release;release=[];for(const done of group)done();}});
+  active--;
+ }});
+ assert.deepEqual(result,{ok:true});assert.equal(peak,4);assert.equal(active,0);
+ await assert.rejects(readManagerDemandResponse(response(),{quoteFares:()=>({total:2}),reply:async()=>{throw Error('quote channel failed')}}),/quote channel failed/);
+});
 test('manager selection precedes renderer memory admission and never falls back on failure',async()=>{
  let local=0,external=0;
  const service=createOffMainThreadNativeDemandEvaluator({workerSource:'x',WorkerClass:class{constructor(){local++}},

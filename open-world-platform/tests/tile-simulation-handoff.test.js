@@ -9,7 +9,7 @@ const deferred = () => {
 };
 const turn = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({ enabled = true } = {}) {
+function harness({ enabled = true, allowBackground = () => false } = {}) {
   const calls = []; const scheduled = []; const listeners = new Set();
   let status = enabled ? 'ready' : 'off'; let hold; let owner = true;
   let enable = async () => { status = 'ready'; };
@@ -28,7 +28,7 @@ function harness({ enabled = true } = {}) {
       return simulation.snapshot();
     },
   };
-  const handoff = createTileSimulationHandoff({ simulation, schedule: task => scheduled.push(task) });
+  const handoff = createTileSimulationHandoff({ simulation, schedule: task => scheduled.push(task), allowBackground });
   const transition = { tileId: 'B', transitionId: 'one' };
   const begin = async () => {
     await handoff.begin({ fromTileId: 'A', toTileId: 'B', nativeSessionId: 'session', isCurrent: () => owner });
@@ -43,6 +43,17 @@ function harness({ enabled = true } = {}) {
     ready: finance => handoff.mapReady({ transition, isCurrent: () => owner, prepareFinance: finance }),
   };
 }
+
+test('a validated destination forecast releases the clock while finance replacement is pending', async () => {
+  const h=harness({allowBackground:()=>true}),finance=deferred();
+  await h.begin();
+  const preparation=h.ready(()=>finance.promise);
+  h.scheduled.shift()();await turn();
+  assert.equal(h.isHeld(),false);
+  assert.equal(h.handoff.mode.snapshot().status,'ready');
+  finance.resolve({status:'recalculated'});await preparation;
+  assert.equal(h.handoff.snapshot().status,'ready');
+});
 
 test('transition holds the clock before disabling and drains native work before snapshot staging', async () => {
   const h = harness(); const drained = deferred(); h.setDrain(() => drained.promise);

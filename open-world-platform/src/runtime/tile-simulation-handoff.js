@@ -1,9 +1,9 @@
-export const TILE_SIMULATION_HANDOFF_VERSION = 'tile-simulation-handoff-v1';
+export const TILE_SIMULATION_HANDOFF_VERSION = 'tile-simulation-handoff-v2-background-forecast';
 
 // A Tile View change keeps the same player's mode intent, but has two readiness
 // boundaries. The map can be used before assignment/finance preparation finishes;
 // the clock cannot. This lease owns only compact lifecycle state, never results.
-export function createTileSimulationHandoff({ simulation, schedule, now = Date.now, onChange = () => {} }) {
+export function createTileSimulationHandoff({ simulation, schedule, now = Date.now, onChange = () => {}, allowBackground = () => false }) {
   let active = null;
   let last = null;
   const listeners = new Set();
@@ -20,7 +20,7 @@ export function createTileSimulationHandoff({ simulation, schedule, now = Date.n
   const modeSnapshot = () => {
     const value = simulation.snapshot();
     return active ? { ...value, enabled: active.requested,
-      status: active.status === 'error' ? 'error' : 'calculating', error: active.error } : value;
+      status: active.status === 'error' ? 'error' : active.backgroundRunning ? value.status : 'calculating', error: active.error } : value;
   };
   const notify = () => {
     onChange(snapshot());
@@ -99,6 +99,10 @@ export function createTileSimulationHandoff({ simulation, schedule, now = Date.n
               if (token.requested && prepared.status !== 'ready') {
                 throw new Error(prepared.error || 'Destination assignments are not ready.');
               }
+            }
+            if (allowBackground()) {
+              token.backgroundRunning = true;
+              simulation.setSuspended(false); notify();
             }
             const finance = await token.prepareFinance();
             if (!current(token)) return null;

@@ -4,6 +4,9 @@ import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { runNativeDemandWorkerJob } from '../src/runtime/native-demand-worker-job.js';
 import { createCrossModeShareWorkerHandler } from '../src/workers/cross-mode-share-worker.js';
+import { finishCrossTileModeShares } from '../src/runtime/cross-tile-mode-choice.js';
+import { prepareManagerRoutes } from './manager-routing-pool.mjs';
+import { pipelineManagerFares } from './manager-fare-pipeline.mjs';
 
 export const MANAGER_PROCESSING_HELPER_VERSION = 'manager-processing-helper-v1';
 export const processingReplacer = (_, value) => value instanceof Map
@@ -103,7 +106,7 @@ async function main() {
       if (text.length > 4 * 1024 * 1024) throw Error('Fare reply exceeds its bound');
       const value = JSON.parse(text, processingReviver);
       if (replyResolve) { const resolve = replyResolve; replyResolve = null; resolve(value); }
-      else { if (pendingReplies.length >= 1) throw Error('Unexpected fare reply'); pendingReplies.push(value); }
+      else { if (pendingReplies.length >= 4) throw Error('Unexpected fare reply'); pendingReplies.push(value); }
     });
     const nextReply = () => pendingReplies.length ? Promise.resolve(pendingReplies.shift()) : new Promise(resolve => { replyResolve = resolve; });
     let result, failure, fares;
@@ -113,21 +116,17 @@ async function main() {
       else result = message.value;
     });
     const input = request.inputFile ? JSON.parse(await readFile(path.join(directory, 'input.bin'), 'utf8'), processingReviver) : request.input;
-    handle({ id: 1, type: 'evaluate', input, quoteFares: request.quoteFares });
+    let prepared;
+    if (request.quoteFares) {
+      prepared = await prepareManagerRoutes(input, { workers: request.routingWorkers ?? 2 });
+      fares = { requests: prepared.fareRequests, stations: prepared.stations };
+    } else handle({ id: 1, type: 'evaluate', input, quoteFares: false });
     if (fares) {
-      const quotes = [];
       const sharedStations = request.fareStations === 'manager-fare-stations-v1';
       if (sharedStations) for (let start = 0; start < Math.max(1, fares.stations.length); start += 128)
         await emit({ type: 'fare-stations', stations: fares.stations.slice(start, start + 128) });
-      for (let start = 0; start < fares.requests.length; start += 64) {
-        const sequence = start / 64;
-        await emit({ type: 'fare-requests', sequence, ...(sharedStations ? {} : { stations: fares.stations }), requests: fares.requests.slice(start, start + 64) });
-        const reply = await nextReply();
-        if (reply.sequence !== sequence || !Array.isArray(reply.quotes) || reply.quotes.length !== Math.min(64, fares.requests.length - start))
-          throw Error('Unexpected fare reply');
-        quotes.push(...reply.quotes);
-      }
-      handle({ id: 1, type: 'fare-quotes', quotes });
+      const quotes = await pipelineManagerFares({ ...fares, sharedStations, send: emit, nextReply });
+      result = finishCrossTileModeShares(prepared, quotes);
     }
     replies.close();
     if (failure) throw failure;

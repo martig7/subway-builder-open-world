@@ -60,6 +60,7 @@ import { storedRouteLoader } from './stored-route-paths.js';
 import { createCrossModeShareEvaluator } from './cross-mode-share-evaluator.js';
 import { monitorSharedTileServerHealth } from './tile-server-health.js';
 import { createCachedSimulation } from './cached-simulation.js';
+import { createCompactDemandForecast } from './compact-demand-forecast.js';
 import { NATIVE_EXPENSE_LENGTH_VERSION } from './native-finance-model.js';
 import { createTileSimulationHandoff, TILE_SIMULATION_HANDOFF_VERSION } from './tile-simulation-handoff.js';
 import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
@@ -712,6 +713,18 @@ export function startOpenWorld({
   let startupModeSharePromise = null;
   let startupDemandSettlement = null;
   const simulationControlListeners = new Set();
+  const demandForecast = createCompactDemandForecast({ cache: derivedDemandCache,
+    context: () => runtime.compactForecastContext(), worldId: () => runtime.getWorldId(),
+    getState: () => game.callbacks.getState(),
+    post: posting => game.postBackgroundNativeFinanceNow(posting, { includeFinancialHistory: false }),
+    onReplace: () => {
+      const profile = demandForecast.profileForTile(currentCityCode());
+      if (profile) cachedSimulation.replaceForecast(profile);
+    },
+  });
+  runtime.forecastAccounting = () => demandForecast.snapshot().owned;
+  diagnostics.compactDemandForecast = demandForecast.snapshot;
+  let commuteRevision = 0;
   let startPromise = null;
   let startupTail = Promise.resolve();
   let gameLoadObserved = false;
@@ -724,10 +737,21 @@ export function startOpenWorld({
   });
   const ownsSession = owner => owner != null && session === owner && isCurrent();
   async function recalculateCrossModeShare(reason, day = null, force = false, owner = session, isValid = () => true) {
+    const epoch = loadEpoch, tileId = currentCityCode();
+    let revision, result;
+    do {
+      revision = commuteRevision;
+      result = await runCrossModeShareGeneration(reason, day, force, owner, isValid);
+    } while (revision !== commuteRevision && ownsSession(owner) && epoch === loadEpoch
+      && currentCityCode() === tileId && isValid());
+    return result;
+  }
+  async function runCrossModeShareGeneration(reason, day, force, owner, isValid) {
     const epoch = loadEpoch;
+    const revision = commuteRevision;
     const nativeSessionId = api.gameState.getGameSessionId?.();
     const contextTileId = currentCityCode();
-    const current = () => ownsSession(owner) && loadEpoch === epoch && isValid()
+    const current = () => ownsSession(owner) && loadEpoch === epoch && commuteRevision === revision && isValid()
       && api.gameState.getGameSessionId?.() === nativeSessionId && currentCityCode() === contextTileId;
     if (!ready || !current()) return null;
     const loadedCity = currentCityCode();
@@ -744,6 +768,13 @@ export function startOpenWorld({
         },
       });
       if (!current()) return null;
+      if (result && !['pending', 'cancelled', 'error'].includes(result.status)
+        && result.nativeFinanceProfile?.status !== 'pending') {
+        const snapshot = await runtime.compactForecastSnapshot();
+        if (!current()) return null;
+        if (snapshot) await demandForecast.replace(snapshot, { isCurrent: current });
+        if (!current()) return null;
+      }
       diagnostics.latestCrossModeShare = { reason, milliseconds: performance.now() - startedAt, ...result };
       console.info(`${logLabel} cross-mode-share performance`, diagnostics.latestCrossModeShare);
       return result;
@@ -809,6 +840,10 @@ export function startOpenWorld({
     if (!ready || !ownsSession(owner)) return null;
     const loadedCity = currentCityCode();
     if (!registration.cities.includes(loadedCity) || runtime.getActiveTileId() !== loadedCity) return null;
+    if (demandForecast.snapshot().owned) {
+      const result = demandForecast.flush();
+      return { status: 'forecast-settled', result };
+    }
     try {
       const result = await runtime.settleCrossTileCommutes(reason);
       if (!ownsSession(owner)) return null;
@@ -826,6 +861,7 @@ export function startOpenWorld({
   // widen this policy when construction or rendering replaces store arrays.
   const queueCommuteRefresh = (reason, networkChanged) => {
     if (!ready || !isCurrent() || !ownsCurrentCity()) return;
+    commuteRevision++;
     if (networkChanged) { runtime.markDerivedNetworkDirty(reason); schematicContext?.refresh(true); demandContext?.refresh(); }
     revenueAccrual.invalidate();
     session?.modeShareInvalidation.markDirty(reason);
@@ -846,15 +882,23 @@ export function startOpenWorld({
     admitDemand: () => demandExtensions.admit(),
     postingWorkerSource: workerSources.hourlyFinance,
     managerProcessing,
+    backgroundRecalculation: true,
+    forecastProfile: tileId => demandForecast.profileForTile(tileId),
+    onFlush: demandForecast.flush,
     isReady: () => ready && isCurrent() && ownsCurrentCity(),
     onHour: () => settleCrossTileCommutes('cached-simulation'),
     onDay: async day => {
       const expected = demandRegistry.getContext();
-      await flushMidnightCommutes();
-      // Cached ticks bypass native handleIncrementGameState and its public
-      // day hook. Notify extensions only after midnight commutes settle;
-      // retain the pre-await operation so a load cannot adopt this old day.
-      diagnostics.demandDayEvents.latest = await demandContext.publishDayChange(day, expected);
+      const refresh = flushMidnightCommutes();
+      const publish = async () => {
+        await refresh;
+        diagnostics.demandDayEvents.latest = await demandContext.publishDayChange(day, expected);
+        for (const listener of simulationControlListeners) listener(simulationControls.snapshot());
+      };
+      // Keep subscriber ordering and cancellation without making routing a tick barrier.
+      if (session?.modeShareInvalidation.snapshot().running) {
+        void publish().catch(error => console.warn(`${logLabel} background commute refresh failed`, error));
+      } else await publish();
     },
     beforeGenerateSave: () => demandExtensions.beginNativeSave(),
     onSavePhase: (stage, details) => {
@@ -868,6 +912,7 @@ export function startOpenWorld({
   }));
   const tileSimulationHandoff = createTileSimulationHandoff({
     simulation: cachedSimulation,
+    allowBackground: () => demandForecast.snapshot().ready,
     schedule: scheduleSimulationPreparation,
     onChange: value => {
       diagnostics.tileSimulationHandoff = value;
@@ -904,6 +949,9 @@ export function startOpenWorld({
         return { ...state, enabled: requested, status: 'error', error: startup.error };
       }
       return { ...state, enabled: requested,
+        backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && demandForecast.snapshot().ready
+          && (startup?.status === 'preparing' || session?.modeShareInvalidation.snapshot().running))),
+        nativeFallback: !state.enabled && demandForecast.snapshot().owned,
         status: requested && !state.enabled && !state.error && state.status !== 'error' ? 'restoring' : state.status };
     },
     subscribe(listener) {
@@ -922,10 +970,10 @@ export function startOpenWorld({
       return simulationControls.snapshot();
     },
   };
-  async function restoreSavedSimulationChoice(owner, epoch) {
+  async function restoreSavedSimulationChoice(owner, epoch, { deferAssignments = false } = {}) {
     if (!ownsSession(owner) || loadEpoch !== epoch || !ready || tileSimulationHandoff.isPending()
       || !modePreferences.snapshot().ultraHighSpeed) return;
-    await cachedSimulation.setEnabled(true);
+    await cachedSimulation.setEnabled(true, { deferAssignments });
   }
   diagnostics.modePreferences = modePreferences.snapshot;
   if (activeDemandPreparation) tilePackages.prepareActiveNativeDemand = args => {
@@ -1263,11 +1311,13 @@ export function startOpenWorld({
           ready = true;
           schematicContext?.refresh();
           const epoch = loadEpoch;
-          const modeShare = await recalculateCrossModeShare(request.reason, api.gameState.getCurrentDay?.() ?? null, false, owner);
+          await demandForecast.restore();
           if (!ownsSession(owner) || loadEpoch !== epoch) continue;
-          settlementReady = modeShare != null;
-          demandContext?.refresh();
-          if (settlementReady) await restoreSavedSimulationChoice(owner, epoch);
+          if (demandForecast.snapshot().ready) {
+            settlementReady = true;
+            await restoreSavedSimulationChoice(owner, epoch, { deferAssignments: true });
+          }
+          trackSimulationPreparation(deferStartupModeShare(request.reason, api.gameState.getCurrentDay?.() ?? null, owner));
           if (!ownsSession(owner) || loadEpoch !== epoch) continue;
           ensurePanel();
         } catch (error) {
@@ -1456,6 +1506,14 @@ export function startOpenWorld({
         const mapReadyAt = Date.now();
         recordAuthoritativeLoad({ phase: 'authoritative-load', loadTraceId,
           segment: 'startup-map-ready', version: TILE_SIMULATION_HANDOFF_VERSION, mapReadyAt });
+        await demandForecast.restore();
+        if (!ownsSession(startingSession)) return;
+        if (demandForecast.snapshot().ready) {
+          settlementReady = true;
+          await restoreSavedSimulationChoice(startingSession, loadEpoch, { deferAssignments: true });
+          recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-forecast-ready',
+            version: demandForecast.snapshot().version, simulationReadyAt: Date.now() });
+        }
         trackSimulationPreparation(deferStartupModeShare('startup', api.gameState.getCurrentDay?.() ?? null, startingSession));
         diagnostics.startup = {
           tileId: loadedCityCode,
@@ -2155,6 +2213,7 @@ export function startOpenWorld({
     }),
     dispose() {
       if (moduleDisposed) return;
+      demandForecast.flush(); demandForecast.reset();
       loadEpoch++;
       startupDemandSettlement?.cancel();
       runtime.abandonStagedTransition({ transitionId: tileSimulationHandoff.snapshot()?.transitionId });

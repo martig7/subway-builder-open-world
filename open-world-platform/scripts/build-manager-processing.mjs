@@ -9,7 +9,10 @@ const rid = process.argv[3] ?? (process.platform === 'win32' ? 'win-' : process.
 if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Manager helper packaging requires Node 22 or later');
 const esbuild = createRequire(path.join(root, 'package.json'))('esbuild');
 await mkdir(output, { recursive: true });
-await esbuild.build({ entryPoints: [path.join(root, 'scripts', 'manager-processing-helper.mjs')], outfile: path.join(output, 'manager-processing.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'node22', legalComments: 'none' });
+await esbuild.build({ entryPoints: [path.join(root, 'scripts', 'manager-processing-helper.mjs')], outfile: path.join(output, 'manager-processing.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'node22', legalComments: 'none',
+  define: { 'import.meta.url': '__openWorldProcessingModuleUrl' },
+  banner: { js: 'const __openWorldProcessingModuleUrl = require("node:url").pathToFileURL(__filename).href;' } });
+await esbuild.build({ entryPoints: [path.join(root, 'scripts', 'manager-routing-worker.mjs')], outfile: path.join(output, 'manager-routing-worker.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'node22', legalComments: 'none' });
 const currentRid = (process.platform === 'win32' ? 'win-' : process.platform === 'darwin' ? 'osx-' : 'linux-') + process.arch;
 if (rid !== currentRid) throw Error('Cross-platform demand helper packaging requires the matching Node runtime; package on the target host');
 await copyFile(process.execPath, path.join(output, process.platform === 'win32' ? 'node.exe' : 'node'));

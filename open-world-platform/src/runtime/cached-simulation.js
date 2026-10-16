@@ -6,8 +6,9 @@ import { createBoundedCrossTileRoutingCache } from './cross-tile-mode-choice.js'
 import { createHourlyPostingPreparation } from './hourly-posting-preparation.js';
 import { shareNativeSaveReferences, NATIVE_SAVE_REFERENCE_SHARING_VERSION } from './native-save-reference-sharing.js';
 import { DEMAND_DEFERRED_CODE } from './demand-context.js';
+import { runFrameBudgeted } from './frame-budget.js';
 
-export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v25-manager';
+export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v26-background-forecast';
 const OWNER = Symbol.for('open-world.cached-simulation');
 const NATIVE_ACTIONS = ['handleIncrementGameState', 'simulateCommutes', 'calculatePaths'];
 const modes = () => ({ walking: 0, driving: 0, transit: 0, unknown: 0 });
@@ -35,12 +36,14 @@ export function rebaseCachedTrain(train, delta, elapsedSeconds, billingDelta = d
   };
 }
 
-export function publishCachedDemand(state, assignments) {
-  const byId = new Map(assignments.map(pop => [String(pop.id), pop]));
+function* cachedDemandPublicationSteps(state, assignments) {
+  const byId = new Map();
+  for (const pop of assignments) { byId.set(String(pop.id), pop); yield; }
   const popsMap = new Map();
-  const points = new Map(values(state.demandData.points).map(point => [point.id, {
-    ...point, residentModeShare: modes(), workerModeShare: modes(),
-  }]));
+  const points = new Map();
+  for (const point of values(state.demandData.points)) {
+    points.set(point.id, { ...point, residentModeShare: modes(), workerModeShare: modes() }); yield;
+  }
   for (const [id, pop] of state.demandData.popsMap) {
     const assigned = byId.get(String(id));
     const next = assigned ? { ...pop, ...assigned,
@@ -55,15 +58,23 @@ export function publishCachedDemand(state, assignments) {
         point[field][mode] += Number(next.commutes?.[direction]?.modeChoice?.[mode]) || 0;
       }
     }
+    yield;
   }
-  state.setDemandData({ ...state.demandData, popsMap, points });
+  return { ...state.demandData, popsMap, points };
+}
+
+export function publishCachedDemand(state, assignments) {
+  const steps = cachedDemandPublicationSteps(state, assignments);
+  let next; do { next = steps.next(); } while (!next.done);
+  state.setDemandData(next.value);
 }
 
 /** Own the native tick only while enabled. Caches are disposable session data. */
 export function createCachedSimulation({ game, api, getState, isReady = () => true,
   onHour = async () => {}, onDay = async () => {}, workerSource = null,
   postingWorkerSource = null, managerProcessing = null, evaluate = null, prepareActiveDemand = null, admitDemand = async () => {},
-  onSavePhase = null, beforeGenerateSave = null } = {}) {
+  onSavePhase = null, beforeGenerateSave = null, backgroundRecalculation = false,
+  forecastProfile = () => null, onFlush = () => {} } = {}) {
   const worker = createOffMainThreadNativeDemandEvaluator({ workerSource, managerProcessing });
   const routingCache = createBoundedCrossTileRoutingCache();
   const listeners = new Set(), wrappers = new Map(), frozenTrains = new Map();
@@ -99,13 +110,15 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
   const preparation = createHourlyPostingPreparation({ workerSource: postingWorkerSource,
     prepareNative: (posting, budget) => game.prepareBackgroundNativeFinance?.(posting, { includeFinancialHistory: false }, budget) });
   const snapshot = () => ({ version: CACHED_SIMULATION_VERSION, enabled, status, error,
+    backgroundCalculating: Boolean(backgroundRecalculation && cache && refreshPromise),
+    forecastOnly: Boolean(cache?.forecastOnly),
     suspended: isSuspended(),
     pendingMidnightRefresh,
     saveWork: { observed: !disposed && NATIVE_ACTIONS.every(name => getState()[name]?.[OWNER]?.controller === controller),
-      native: nativeWork.size, cached: Boolean(busy || refreshPromise || starting || stopping || isSuspended()) },
+      native: nativeWork.size, cached: Boolean(busy || (refreshPromise && !(backgroundRecalculation && cache)) || starting || stopping || isSuspended()) },
     saveReferenceSharing: NATIVE_SAVE_REFERENCE_SHARING_VERSION,
     ...counters, preparation: { ...preparation.snapshot(), native: game.nativeFinancePreparationStats },
-    capacity: cache?.profile.capacityStats ?? null,
+    capacity: (cache?.preparedProfile ?? cache?.profile)?.capacityStats ?? null,
     assignedPops: cache?.assignedPops ?? 0, dailyRevenue: cache?.profile.dailyRevenue ?? 0,
     dailyRidership: cache?.profile.hourly.reduce((sum, hour) => sum + (hour.completedCommutes ?? []).reduce((n, c) => n + c.size, 0), 0) ?? 0 });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
@@ -156,7 +169,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
   };
   const flush = () => {
     const state = getState(), to = state.timeConfig.elapsedSeconds;
-    if (!cache || sessionId !== state.gameSessionId || settledAt == null || to <= settledAt) return;
+    if (!cache || sessionId !== state.gameSessionId || settledAt == null || to <= settledAt) { onFlush(); return; }
     const posting = preparation.take(settledAt, to) ?? cachedSimulationPosting({ ...cache, from: settledAt, to, sessionId });
     posting.retainCommutesSince = to - 86400;
     const posted = game.postBackgroundNativeFinanceNow(posting, { includeFinancialHistory: false });
@@ -165,6 +178,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
     const latest = getState();
     if (posted.applied !== false) latest.totalLifetimeRidership = (latest.totalLifetimeRidership ?? 0)
       + posting.completedCommutes.reduce((sum, commute) => sum + commute.size, 0);
+    onFlush();
   };
   const updateExpenses = state => {
     flush(); observeFrozenTrains(state);
@@ -188,7 +202,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
       if (disposed || !enabled || state.gameSessionId !== requested.gameSessionId || state.cityCode !== requested.cityCode) return false;
       if (!isReady() || !state.demandData?.popsMap) throw new Error('Wait for the World to finish loading.');
       observeFrozenTrains(state);
-      status = 'calculating'; notify();
+      status = backgroundRecalculation && cache ? 'ready' : 'calculating'; notify();
       const initial = contextOf(state), begin = performance.now();
       const demand = prepareActiveDemand ? null : { points: values(state.demandData.points), pops: values(state.demandData.popsMap)
         .map(({ id, size, residenceId, jobId, drivingSeconds, drivingDistance, homeDepartureTime, workDepartureTime }) =>
@@ -209,15 +223,25 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
         if (failure?.code === DEMAND_DEFERRED_CODE) { await admitDemand(); return false; }
         throw failure;
       }
-      const live = getState();
+      let live = getState();
       // Shared service/fare notifications advance revision. Cosmetic/reference
       // replacements neither invalidate a journey nor queue another midnight.
       const current = contextOf(live);
       if (disposed || !enabled || revision !== token || initial.some((value, i) => value !== current[i])) return false;
       if (result.assignments?.length !== state.demandData.popsMap.size) throw new Error('Incomplete cached demand calculation.');
+      const publication = backgroundRecalculation ? await runFrameBudgeted(cachedDemandPublicationSteps(live, result.assignments), {
+        cancelled: () => disposed || !enabled || revision !== token || initial.some((value, i) => value !== contextOf(getState())[i]),
+      }) : null;
+      if (backgroundRecalculation && !publication) return false;
+      live = getState();
+      // The old forecast owns every elapsed interval, including routing time.
+      // Never move its cursor forward without first posting that interval.
+      if (backgroundRecalculation) flush();
       observeFrozenTrains(live);
-      publishCachedDemand(live, result.assignments);
-      cache = { profile: result.profile, assignedPops: result.assignments.length,
+      if (publication) live.setDemandData(publication);
+      else publishCachedDemand(live, result.assignments);
+      cache = { profile: forecastProfile(state.cityCode) ?? result.profile, preparedProfile: result.profile,
+        forecastOnly: false, assignedPops: result.assignments.length,
         expenses: game.calculateNativeFinanceProfile(state.cityCode, live,
         { includeRevenue: false }).expenseProfile };
       cache.pathsByCoordinates = new Map();
@@ -236,10 +260,13 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
       status = 'ready'; error = null; notify();
       return true;
     };
-    refreshPromise = run().finally(() => { refreshPromise = null; });
+    refreshPromise = run().finally(() => { refreshPromise = null; notify(); });
     return refreshPromise;
   };
   const fail = failure => {
+    if (backgroundRecalculation && cache && sessionId === getState().gameSessionId) {
+      error = String(failure?.message ?? failure); pendingMidnightRefresh = true; status = 'ready'; notify(); return;
+    }
     error = String(failure?.message ?? failure); status = 'error';
     if (!isSuspended()) getState().setTimeConfig({ paused: true });
     notify();
@@ -264,7 +291,9 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
         // Raw collection changes update costs and billing anchors only. The
         // shared committed-service/fare handlers alone queue commute refreshes.
         if (canReuseAssignments(getState())) updateExpenses(getState());
-        else if (!await refresh()) return;
+        else if (backgroundRecalculation && cache) {
+          void prepareEnabled(modeRequest).catch(fail); updateExpenses(getState());
+        } else if (!await refresh()) return;
       }
       const state = getState();
       if (!enabled || disposed || isSuspended() || state.timeConfig.paused) return;
@@ -289,11 +318,16 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
   };
   const controller = {
     snapshot,
+    replaceForecast(profile) {
+      if (!cache || !enabled || sessionId !== getState().gameSessionId) return;
+      flush(); cache.profile = profile;
+      preparation.setProfile({ profile, expenses: cache.expenses, sessionId }); prefetch(); notify();
+    },
     preparedNativeProfile(tileId) {
       const state = getState();
       return enabled && !disposed && status === 'ready' && !pendingMidnightRefresh
         && state.cityCode === tileId && canReuseAssignments(state) && unchanged(state)
-        ? cache.profile : null;
+        && !cache.forecastOnly ? cache.preparedProfile ?? cache.profile : null;
     },
     // Navigation owns the lease predicate and lifetime. This gate is separate
     // from enabled/readiness so an unfinished destination cannot run a native
@@ -335,6 +369,10 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
     async refreshAtMidnight(day) {
       if (!enabled || disposed || !isReady()) return { status: 'disabled', day };
       if (!pendingMidnightRefresh && canReuseAssignments(getState())) return { status: 'not-dirty', day };
+      if (backgroundRecalculation && cache) {
+        void prepareEnabled(modeRequest).catch(fail);
+        return { status: 'queued', day };
+      }
       try {
         const applied = await refresh();
         if (!applied && enabled && !disposed) {
@@ -343,11 +381,15 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
         return { status: applied ? 'refreshed' : 'stale', day };
       } catch (failure) { fail(failure); throw failure; }
     },
-    async setEnabled(value) {
+    async setEnabled(value, { deferAssignments = false } = {}) {
       const request = ++modeRequest;
       if (disposed) return;
       if (stopping) { await stopping; if (request !== modeRequest || disposed) return snapshot(); }
       if (Boolean(value) === enabled) {
+        if (value && cache?.forecastOnly && backgroundRecalculation && !deferAssignments) {
+          void prepareEnabled(request).catch(fail);
+          return snapshot();
+        }
         // Memory admission may defer a destination. Retrying its enable must
         // finish preparation without toggling/rebasing the same interval twice.
         if (value && status !== 'ready') {
@@ -382,11 +424,21 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           try { if (!await drain || request !== modeRequest) return snapshot(); }
           finally { if (starting === drain) starting = null; }
         } else if (!begin()) return snapshot();
-        try { await prepareEnabled(request); } catch (failure) { fail(failure); }
+        const baseline = forecastProfile(targetTile);
+        if (backgroundRecalculation && baseline) {
+          cache = { profile: baseline, forecastOnly: true, assignedPops: 0, pathsByCoordinates: new Map(),
+            expenses: game.calculateNativeFinanceProfile(targetTile, getState(), { includeRevenue: false }).expenseProfile };
+          cacheContext = contextOf(getState()); dependencies = dependencyList(getState());
+          preparation.setProfile({ profile: baseline, expenses: cache.expenses, sessionId });
+          status = 'ready'; prefetch(); notify();
+          if (!deferAssignments) void prepareEnabled(request).catch(fail);
+        } else try { await prepareEnabled(request); } catch (failure) { fail(failure); }
       } else {
         enabled = false; revision++;
         stopping = (async () => {
-        await starting; await busy; await refreshPromise; await flush();
+        await starting; await busy;
+        if (!(backgroundRecalculation && cache)) await refreshPromise;
+        await flush();
         const state = getState();
         if (state.gameSessionId === sessionId) {
           observeFrozenTrains(state);
@@ -429,6 +481,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           }
           const cachedActive = enabled && isReady();
           if (name === 'generateSave') {
+            onFlush();
             const lease = beforeGenerateSave?.(args);
             let released = false;
             const release = () => { if (!released) { released = true; if (typeof lease === 'function') lease(); } };

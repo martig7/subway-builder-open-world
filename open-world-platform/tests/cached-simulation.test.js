@@ -93,6 +93,66 @@ function fixture(evaluate = async () => calculated(), isReady = () => true, opti
   return { state, game, controller, postings, hours, days, native: () => ({ nativeTicks, nativeCommutes, nativePaths }) };
 }
 
+test('compact startup forecast advances and settles while full assignments are pending', async () => {
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const baseline = { ...calculated().profile, capacityStats: undefined };
+  const f = fixture(() => pending, undefined, { forecastProfile: () => baseline, backgroundRecalculation: true });
+  const enabling = f.controller.setEnabled(true);
+  await new Promise(resolve => setImmediate(resolve));
+  const enabled = f.controller.snapshot();
+  if (enabled.status !== 'ready') { finish(calculated()); await enabling; await f.controller.dispose(); }
+  assert.equal(enabled.status, 'ready');
+  assert.equal(enabled.forecastOnly, true);
+  f.state.setTimeConfig({ paused: false, timeSpeed: 'fast' });
+  await f.state.handleIncrementGameState();
+  assert.equal(f.state.timeConfig.elapsedSeconds, 25008, 'routing must not hold the clock');
+  await f.state.generateSave();
+  assert.equal(f.postings.length, 1, 'the native save includes all earned forecast income');
+  const complete = calculated(); complete.profile.capacityStats = { carriedPeople: 42 };
+  finish(complete);
+  while (f.controller.snapshot().backgroundCalculating) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.controller.snapshot().assignedPops, 1);
+  assert.equal(f.controller.snapshot().capacity.carriedPeople, 42, 'full capacity diagnostics replace the compact startup summary');
+  await f.controller.setEnabled(false);
+  const intervals=f.postings.map(p=>p.postingId);
+  assert.equal(new Set(intervals).size,intervals.length);
+  await f.controller.dispose();
+});
+
+test('background refresh keeps old rates through completion and flushes before replacement', async () => {
+  let finish, calls=0;
+  const pending=new Promise(resolve=>{finish=resolve;});
+  const f=fixture(()=>calls++===0?Promise.resolve(calculated()):pending,undefined,{backgroundRecalculation:true});
+  await f.controller.setEnabled(true);
+  f.state.setTimeConfig({paused:false,timeSpeed:'fast'});
+  await f.state.handleIncrementGameState();
+  f.controller.invalidate();
+  const refresh=f.controller.refreshAtMidnight(1);
+  await new Promise(resolve=>setImmediate(resolve));
+  await f.state.handleIncrementGameState();
+  assert.equal(f.state.timeConfig.elapsedSeconds,25016);
+  finish(calculated());await refresh;
+  while(f.controller.snapshot().backgroundCalculating)await new Promise(resolve=>setImmediate(resolve));
+  await f.state.handleIncrementGameState();
+  assert.equal(f.state.timeConfig.elapsedSeconds,25024);
+  await f.controller.dispose();
+});
+
+test('cold forecast ticks without overtaking World seat allocation, then loads prepared assignments',async()=>{
+  let calls=0;
+  const baseline=calculated().profile;
+  const f=fixture(async()=>{calls++;return calculated();},undefined,{backgroundRecalculation:true,forecastProfile:()=>baseline});
+  await f.controller.setEnabled(true,{deferAssignments:true});
+  f.state.setTimeConfig({paused:false,timeSpeed:'fast'});await f.state.handleIncrementGameState();
+  assert.equal(calls,0,'a forecast must not give the active tile first priority over earlier World sources');
+  assert.equal(f.state.timeConfig.elapsedSeconds,25008);
+  await f.controller.setEnabled(true);
+  while(f.controller.snapshot().backgroundCalculating)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);assert.equal(f.controller.snapshot().assignedPops,1);
+  await f.controller.dispose();
+});
+
 test('demand durability gate rejects before either synchronous or async native save generation starts', async () => {
   for (const asynchronous of [false, true]) {
     let nativeCalls = 0, blocked = true;
@@ -642,13 +702,13 @@ test('hot reload unwraps a previous generation and disposal restores the native 
   const original = previous[owner].original;
   await f.controller.dispose();
   const obsolete = () => { throw new Error('obsolete wrapper executed'); };
-  const oldPatch = { version: 'open-world-cached-simulation-v24-capacity', original };
+  const oldPatch = { version: 'open-world-cached-simulation-v25-manager', original };
   Object.defineProperty(obsolete, owner, { value: oldPatch });
   f.state.handleIncrementGameState = obsolete;
   const current = createCachedSimulation({ game: f.game, api: { utils: {} }, getState: () => f.state });
   assert.notEqual(f.state.handleIncrementGameState, obsolete);
   assert.notEqual(f.state.handleIncrementGameState[owner], oldPatch);
-  assert.equal(f.state.handleIncrementGameState[owner].version, 'open-world-cached-simulation-v25-manager');
+  assert.equal(f.state.handleIncrementGameState[owner].version, 'open-world-cached-simulation-v26-background-forecast');
   await f.state.handleIncrementGameState();
   assert.equal(f.native().nativeTicks, 1);
   await current.dispose();
@@ -662,13 +722,13 @@ test('hot reload replaces the old save wrapper and restores the native generator
   await f.controller.dispose();
   const obsolete = () => { throw new Error('obsolete save wrapper executed'); };
   let retired = 0;
-  const oldPatch = { version: 'open-world-cached-simulation-v24-capacity', original, controller: { dispose() { retired++; } } };
+  const oldPatch = { version: 'open-world-cached-simulation-v25-manager', original, controller: { dispose() { retired++; } } };
   Object.defineProperty(obsolete, owner, { value: oldPatch });
   f.state.generateSave = obsolete;
   const current = createCachedSimulation({ game: f.game, api: { utils: {} }, getState: () => f.state });
   assert.notEqual(f.state.generateSave, obsolete);
   assert.notEqual(f.state.generateSave[owner], oldPatch);
-  assert.equal(f.state.generateSave[owner].version, 'open-world-cached-simulation-v25-manager');
+  assert.equal(f.state.generateSave[owner].version, 'open-world-cached-simulation-v26-background-forecast');
   assert.equal(retired, 1);
   assert.deepEqual(f.state.generateSave(), original.call(f.state));
   await current.dispose();

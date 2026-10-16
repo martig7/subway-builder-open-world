@@ -1,4 +1,5 @@
 import { nativeSaveJsonChunks } from './prototype-tile-save-client.js';
+import { createFrameBudget } from './frame-budget.js';
 
 export const MANAGER_PROCESSING_VERSION = 'manager-processing-v1';
 export const MANAGER_NATIVE_INPUT_STREAM_VERSION = 'native-demand-input-stream-v1';
@@ -39,7 +40,9 @@ function assign(result, location, value) {
 export async function readManagerDemandResponse(response, { onAssignments = () => {}, onReset = () => {}, quoteFares = null, reply = async () => {} } = {}) {
   if (!response.body?.getReader) throw Error('Manager demand streaming is unavailable');
   const reader = response.body.getReader(), decoder = new TextDecoder();
-  let pending = '', result, complete = false, total = 0, fareStations = null;
+  const checkpoint = createFrameBudget();
+  let pending = '', result, complete = false, total = 0, fareStations = null, fareFailure = null;
+  const fareReplies = new Set();
   const message = async data => {
     if (complete) throw Error('Unexpected processing data after completion');
     if (data.type === 'error') throw Error(data.message ?? 'Manager demand calculation failed');
@@ -83,7 +86,11 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
         const quote = quoteFares(stationRoutes, stations);
         return [key, { total: quote?.total, revenueByRoute: quote?.revenueByRoute }];
       });
-      await reply({ sequence: data.sequence, quotes });
+      const posting = Promise.resolve().then(() => reply({ sequence: data.sequence, quotes }))
+        .catch(error => { fareFailure = error; }).finally(() => fareReplies.delete(posting));
+      fareReplies.add(posting);
+      if (fareReplies.size >= 4) await Promise.race(fareReplies);
+      if (fareFailure) throw fareFailure;
     } else if (data.type === 'complete') {
       if (data.version !== 'manager-processing-helper-v1' || result == null) throw Error('Incomplete manager demand result');
       complete = true;
@@ -101,10 +108,13 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
         if (end > 4 * 1024 * 1024) throw Error('Manager demand message exceeds its bound');
         const line = pending.slice(0, end); pending = pending.slice(end + 1);
         if (line) await message(JSON.parse(line, reviver));
+        await checkpoint();
       }
       if (pending.length > 4 * 1024 * 1024) throw Error('Manager demand message exceeds its bound');
     }
     pending += decoder.decode();
+    await Promise.all(fareReplies);
+    if (fareFailure) throw fareFailure;
     if (pending.trim() || !complete) throw Error('Manager demand response ended before completion');
     return result;
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
@@ -112,7 +122,8 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
 
 /** Offloading is chosen before allocating the local worker. Selected failures
  * never fall back to a heavy renderer calculation. */
-export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, now = Date.now } = {}) {
+export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, now = Date.now,
+  routingWorkers = () => globalThis.__openWorldRoutingWorkers ?? 4 } = {}) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1') throw Error('Manager processing requires the local tile server');
   let last = disabled, checkedAt = -Infinity, pendingSettings = null, disposed = false;
@@ -200,7 +211,8 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
       if (tileCatalog) compact.tileCatalog = { tiles: (tileCatalog.tiles ?? []).map(tile => ({
         id: tile.id, bounds: tile.bounds, neighbors: (tile.neighbors ?? []).map(neighbor => ({ tileId: neighbor.tileId })),
       })) };
-      return run({ kind: 'cross-mode-share', inputFile: true, quoteFares: typeof journeyFare === 'function', fareStations: MANAGER_FARE_STATIONS_VERSION },
+      return run({ kind: 'cross-mode-share', inputFile: true, quoteFares: typeof journeyFare === 'function', fareStations: MANAGER_FARE_STATIONS_VERSION,
+        routingWorkers: Math.max(1, Math.min(4, Number(typeof routingWorkers === 'function' ? routingWorkers() : routingWorkers) || 4)) },
         () => nativeSaveJsonChunks(compact, { replacer }), { quoteFares: journeyFare });
     },
     streamJson: value => nativeSaveJsonChunks(value),

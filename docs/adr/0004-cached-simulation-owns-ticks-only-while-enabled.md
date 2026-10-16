@@ -4,6 +4,11 @@ status: accepted
 
 # Cached simulation temporarily owns the native tick
 
+Background recalculation, compact forecast persistence, and manager routing
+parallelism are updated by [ADR-0005](0005-background-demand-forecasts.md). Its
+accounting ownership and nonblocking refresh rules supersede the routing barriers
+described below.
+
 Ultra-high-speed mode is an explicit option in Map rendering. The user's on/off
 choice is remembered between sessions for each runnable mod, independently of
 Native Save selection. Lifecycle shutdowns and temporary tile handoff holds do

@@ -13,8 +13,9 @@ export function UltraSpeedControl({ React, simulation, id = 'open-world-cached-s
     h('div', { className: 'text-xs', role: 'status', 'aria-live': 'polite' },
       state?.error ?? (state?.status === 'open-world' ? `Open World (${state.worldOwner}) is loaded and includes Ultra speed. Use its Map rendering panel. For standalone play, disable Open World and click Reload Now.`
         : state?.status === 'unavailable' ? 'Load a city to use Ultra speed.'
-        : state?.status === 'restoring' ? 'Restoring Ultra-high-speed mode after the network loads…'
+        : state?.status === 'restoring' ? state.nativeFallback ? 'Native simulation continues while the first forecast is prepared…' : 'Restoring Ultra-high-speed mode after the network loads…'
         : state?.status === 'calculating' ? 'Calculating journeys… Time waits for the cache.'
+        : state?.enabled && (state.forecastOnly || state.backgroundCalculating) ? 'Simulation is running on the previous forecast. Updating journeys in the background…'
         : state?.enabled ? `${(state.assignedPops ?? 0).toLocaleString()} pop groups assigned · ${Math.round(state.dailyRidership ?? 0).toLocaleString()} estimated daily rides`
         : 'Native simulation')));
 }

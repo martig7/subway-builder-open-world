@@ -35,7 +35,7 @@ var supportName = $"{options.AssetPrefix}-open-world-support-v{options.Version}.
 var supportPath = Path.Combine(options.Output, supportName);
 var processingRoot = Path.Combine(Path.GetDirectoryName(options.ServerExecutable)!, "processing");
 var supportFiles = new List<(string Source, string Entry)> { (options.ServerExecutable, "open-world-tile-server.exe") };
-foreach (var name in new[] { "node.exe", "manager-processing.cjs", "node-LICENSE.txt" })
+foreach (var name in new[] { "node.exe", "manager-processing.cjs", "manager-routing-worker.cjs", "node-LICENSE.txt" })
     supportFiles.Add((Path.Combine(processingRoot, name), "processing/" + name));
 var supportInstalledBytes = CreateArchive(supportPath, supportFiles);
 var supportAsset = Asset(supportName, ReleaseAssetKind.Support, supportPath, supportInstalledBytes, ".");

@@ -550,6 +550,7 @@ for (const replacement of ['game-end', 'manual-save', 'native-session']) test(`a
       if (replacement === 'manual-save') {
         state.saveName = 'save-B';
         await controller.lifecycle.gameLoaded('save-B');
+        idle.shift()?.(); await new Promise(resolve => setImmediate(resolve));
       }
     }
     staging.resolve();
@@ -997,7 +998,7 @@ test('a same-session save reload during midnight finance cannot publish the obso
   });
 });
 
-test('schedule changes queue active demand into the midnight cross-network batch and hold the tick', async t => {
+test('schedule changes refresh at midnight in the background while the previous forecast keeps ticking', async t => {
   const cross = deferred(), entered = deferred();
   let midnightCalls = 0;
   t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async options => {
@@ -1023,13 +1024,14 @@ test('schedule changes queue active demand into the midnight cross-network batch
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(controller.cachedSimulation.snapshot().calculations, 2);
     assert.equal(state.timeConfig.elapsedSeconds, 86400);
-    assert.equal(completed, false, 'active completion cannot release the tick while cross work is pending');
+    assert.equal(completed, true, 'cross routing must not hold the tick');
     const duplicateTick = state.handleIncrementGameState();
     cross.resolve({ status: 'recalculated' });
     await Promise.all([tick, duplicateTick]);
+    while (controller.diagnostics.midnightCommuteRefresh().running) await new Promise(resolve => setImmediate(resolve));
     assert.equal(midnightCalls, 1);
-    assert.equal(state.timeConfig.elapsedSeconds, 86400);
-    assert.equal(controller.diagnostics.midnightCommuteRefresh().lastRun.activeTileRefresh.status, 'refreshed');
+    assert.equal(state.timeConfig.elapsedSeconds, 86640);
+    assert.equal(controller.diagnostics.midnightCommuteRefresh().lastRun.activeTileRefresh.status, 'queued');
     hooks.get('onScheduleChange')();
     hooks.get('onDayChange')(2); // Native UI uses day 2 for the same elapsed-day boundary.
     await new Promise(resolve => setImmediate(resolve));
