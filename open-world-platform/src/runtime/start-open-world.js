@@ -60,7 +60,7 @@ import { storedRouteLoader } from './stored-route-paths.js';
 import { createCrossModeShareEvaluator } from './cross-mode-share-evaluator.js';
 import { monitorSharedTileServerHealth } from './tile-server-health.js';
 import { createCachedSimulation } from './cached-simulation.js';
-import { createCompactDemandForecast } from './compact-demand-forecast.js';
+import { createCompactDemandForecast, compactRevenueProfile } from './compact-demand-forecast.js';
 import { NATIVE_EXPENSE_LENGTH_VERSION } from './native-finance-model.js';
 import { createTileSimulationHandoff, TILE_SIMULATION_HANDOFF_VERSION } from './tile-simulation-handoff.js';
 import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
@@ -724,6 +724,11 @@ export function startOpenWorld({
   });
   runtime.forecastAccounting = () => demandForecast.snapshot().owned;
   diagnostics.compactDemandForecast = demandForecast.snapshot;
+  let startupTileForecast = null;
+  const forecastForTile = tileId => demandForecast.profileForTile(tileId)
+    ?? (startupTileForecast?.epoch === loadEpoch && startupTileForecast.worldId === runtime.getWorldId()
+      && startupTileForecast.nativeSessionId === api.gameState.getGameSessionId?.()
+      && startupTileForecast.tileId === tileId ? startupTileForecast.profile : null);
   let commuteRevision = 0;
   let startPromise = null;
   let startupTail = Promise.resolve();
@@ -769,6 +774,19 @@ export function startOpenWorld({
     const startedAt = performance.now();
     try {
       const result = await runtime.recalculateCrossTileModeShare({ reason, day, force, isCurrent: current,
+        onActiveNativeProfile: async profile => {
+          if (!current() || demandForecast.snapshot().ready) return;
+          // This profile has already consumed its normal place in World seat
+          // allocation. Run its rates now without starting another routing job
+          // or publishing the unfinished inactive/cross accounting streams.
+          const compact = compactRevenueProfile(profile);
+          startupTileForecast = { profile: compact, epoch, worldId: runtime.getWorldId(),
+            nativeSessionId, tileId: contextTileId };
+          cachedSimulation.replaceForecast(compact);
+          await restoreSavedSimulationChoice(owner, epoch, { deferAssignments: true });
+          if (current()) recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-active-forecast-ready',
+            version: 'ultra-speed-active-forecast-v1', tileId: contextTileId, simulationReadyAt: Date.now() });
+        },
         evaluateCrossModeShares: input => {
           if (!current()) throw new Error('Open World session ended before demand evaluation');
           return owner.crossModeShares.evaluate(input).then(result => {
@@ -893,7 +911,7 @@ export function startOpenWorld({
     postingWorkerSource: workerSources.hourlyFinance,
     managerProcessing,
     backgroundRecalculation: true,
-    forecastProfile: tileId => demandForecast.profileForTile(tileId),
+    forecastProfile: forecastForTile,
     onFlush: demandForecast.flush,
     isReady: () => ready && isCurrent() && ownsCurrentCity(),
     onHour: () => settleCrossTileCommutes('cached-simulation'),
@@ -949,7 +967,7 @@ export function startOpenWorld({
   diagnostics.retryTileSimulation = tileSimulationHandoff.retry;
   // Only the UI facade persists intent. Lifecycle teardown and temporary Tile
   // View holds continue to call the raw simulation without changing preferences.
-  diagnostics.ultraSpeedRestoreVersion = 'ultra-speed-startup-status-v2';
+  diagnostics.ultraSpeedRestoreVersion = 'ultra-speed-active-forecast-v1';
   const simulationControls = {
     snapshot() {
       const state = tileSimulationHandoff.mode.snapshot();
@@ -959,7 +977,8 @@ export function startOpenWorld({
         return { ...state, enabled: requested, status: 'error', error: startup.error };
       }
       return { ...state, enabled: requested,
-        backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && demandForecast.snapshot().ready
+        activeForecastOnly: Boolean(state.enabled && state.forecastOnly && !demandForecast.snapshot().ready),
+        backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && forecastForTile(currentCityCode())
           && (startup?.status === 'preparing' || session?.modeShareInvalidation.snapshot().running))),
         nativeFallback: !state.enabled && demandForecast.snapshot().owned,
         status: requested && !state.enabled && !state.error && state.status !== 'error' ? 'restoring' : state.status };
@@ -976,6 +995,11 @@ export function startOpenWorld({
       if (value && !ready) return simulationControls.snapshot();
       if (value && startupDemandSettlement?.snapshot().status === 'failed' && !tileSimulationHandoff.isPending()) {
         await trackSimulationPreparation(deferStartupModeShare('ultra-speed-retry', api.gameState.getCurrentDay?.() ?? null));
+      } else if (value && !settlementReady && !tileSimulationHandoff.isPending()) {
+        // Before the ordered World pass reaches this tile, record intent and
+        // leave native ticks in charge. Its completed active profile enables
+        // Ultra without allowing a UI click to overtake other seat allocations.
+        if (forecastForTile(currentCityCode())) await cachedSimulation.setEnabled(true, { deferAssignments: true });
       } else await tileSimulationHandoff.mode.setEnabled(value);
       return simulationControls.snapshot();
     },

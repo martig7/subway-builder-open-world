@@ -18,7 +18,19 @@ and demand revisions. Moving train phases and the current clock are excluded.
 
 At map readiness, a matching compact forecast can enable cached ticks immediately;
 assignments and full forecasts rebuild in the background. A genuine cache miss
-leaves native simulation running until the first complete forecast is available.
+leaves native simulation running until the active city's forecast is available.
+The ordered World routing pass publishes that active profile after its normal
+seat allocation. Ultra may then use its compact rates while inactive-city and
+cross-city preparation continues, without starting a competing active-first
+routing pass. This provisional profile is fenced to the loaded World, native
+session, tile and load epoch. It never publishes unfinished background rates or
+changes the player's pause/speed choice. If no active rates exist yet, requesting
+Ultra records intent while native simulation continues.
+
+The active cached owner settles its rates and current full-network expense
+estimates during preparation, including when saving or disabling Ultra. The
+complete forecast flushes the old active rates at replacement and catches up
+only the unpaid inactive/cross interval. It cannot replay active income or costs.
 The compact forecast owner tracks only the new session's unpaid background interval
 and catches it up on first completion. Active native revenue is always excluded
 from that background stream. Missing/corrupt derived data never restores money or

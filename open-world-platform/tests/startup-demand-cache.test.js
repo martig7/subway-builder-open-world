@@ -83,6 +83,35 @@ test('cold startup reuses derived demand after a finance-blind World Record load
   assert.deepEqual(game.native.financialHistory, saved.financialHistory);
 });
 
+for (const activePrepared of [false, true])
+test(`active forecast is available before cross routing and leaves results unchanged (prepared=${activePrepared})`, async () => {
+  const { original, tilePackages } = await fixture();
+  const profiles = structuredClone(original.world.backgroundNativeFinance.tileRevenueProfiles);
+  const choices = structuredClone(original.world.crossPopModeChoices);
+  let finish, entered;
+  const waiting = new Promise(resolve => { entered = resolve; });
+  const remaining = new Promise(resolve => { finish = resolve; });
+  if (activePrepared) tilePackages.prepareActiveNativeDemand = async () => ({ status: 'cached',
+    profile: { ...profiles.SOUTH, source: 'active-tile-prepared' } });
+  const seen = [];
+  const calculating = original.recalculateCrossTileModeShare({ reason: 'startup', force: true,
+    onActiveNativeProfile: async profile => { seen.push(profile); },
+    evaluateCrossModeShares: async input => { entered(); await remaining; return calculateCrossTileModeShares(input); },
+  });
+  await waiting;
+  try {
+    assert.equal(seen.length, 1);
+    assert.deepEqual(seen[0].hourly, profiles.SOUTH.hourly);
+    assert.deepEqual(seen[0].capacityReservations, profiles.SOUTH.capacityReservations);
+  } finally { finish(); }
+  await calculating;
+  assert.deepEqual(original.world.crossPopModeChoices, choices);
+  for (const id of ['BOSTON', 'SOUTH']) {
+    assert.deepEqual(original.world.backgroundNativeFinance.tileRevenueProfiles[id].hourly, profiles[id].hourly);
+    assert.deepEqual(original.world.backgroundNativeFinance.tileRevenueProfiles[id].capacityReservations, profiles[id].capacityReservations);
+  }
+});
+
 test('saving later in the same service day reuses complete-departure cross demand', async () => {
   const { coldLoad } = await fixture();
   const { calls, result, game } = await coldLoad(native => { native.clock = 1250; });

@@ -802,7 +802,8 @@ export class WorldTileRuntime {
     for (const listener of this.listeners) listener(event, view);
   }
 
-  async #compileNativeFinanceProfile(world, tileId, networkProfile = world.tiles?.[tileId]?.networkProfile, isCurrent = () => true) {
+  async #compileNativeFinanceProfile(world, tileId, networkProfile = world.tiles?.[tileId]?.networkProfile, isCurrent = () => true,
+    onActiveNativeProfile = async () => {}) {
     const hasPackagedDemand = typeof this.tilePackages.loadNativeDemand === 'function'
       || typeof this.tilePackages.evaluateNativeDemand === 'function';
     let nativeFinanceProfile = this.backgroundNativeExpenses || !hasPackagedDemand
@@ -840,15 +841,16 @@ export class WorldTileRuntime {
             if (!isCurrent()) return results;
             if (active) {
               finance.tileRevenueProfiles[candidateTileId] = active.profile;
-              const isCurrent = captureCapacityAllocation({ tileId: candidateTileId,
+              const allocationIsCurrent = captureCapacityAllocation({ tileId: candidateTileId,
                 capacityScope: `open-world:${this.getNativeSessionId() ?? world.worldId}` }, active);
-              if (isCurrent) this.nativeCapacityAllocations.set(candidateTileId, {
-                isCurrent, evaluationKey: active.profile.evaluationKey, source: active.profile.source,
+              if (allocationIsCurrent) this.nativeCapacityAllocations.set(candidateTileId, {
+                isCurrent: allocationIsCurrent, evaluationKey: active.profile.evaluationKey, source: active.profile.source,
               });
               else this.nativeCapacityAllocations.delete(candidateTileId);
               results[active.status]++;
               this.telemetry({ phase: 'active-tile-demand-preparation', tileId: candidateTileId,
                 status: active.status, evaluatedPops: active.profile.evaluatedPops, diskCache: active.diskCache });
+              if (isCurrent()) await onActiveNativeProfile(active.profile);
               continue;
             }
           }
@@ -893,6 +895,7 @@ export class WorldTileRuntime {
             results.cached++;
             this.telemetry({ phase: 'off-tile-native-demand', tileId: candidateTileId, status: 'cached',
               allocationReuse: TILE_DEMAND_ALLOCATION_REUSE_VERSION, evaluatedPops: existingProfile.evaluatedPops });
+            if (candidateTileId === world.activeTileId && isCurrent()) await onActiveNativeProfile(existingProfile);
             continue;
           }
           // Artifact/session changes are not part of the legacy live profile's
@@ -946,6 +949,7 @@ export class WorldTileRuntime {
               transitPopulation: existingProfile.transitPopulation,
               dailyRevenue: existingProfile.dailyRevenue,
             });
+            if (candidateTileId === world.activeTileId && isCurrent()) await onActiveNativeProfile(existingProfile);
             continue;
           }
           // An unserved tile has exactly zero transit revenue for this network.
@@ -1008,6 +1012,7 @@ export class WorldTileRuntime {
             if (!isCurrent()) return results;
           }
           results[result.status]++;
+          if (candidateTileId === world.activeTileId && isCurrent()) await onActiveNativeProfile(result.profile);
           this.telemetry({
             phase: 'off-tile-native-demand',
             tileId: candidateTileId,
@@ -1091,7 +1096,8 @@ export class WorldTileRuntime {
     };
   }
 
-  async #compileNativeRevenueProfiles(world, tileId, networkProfile, isCurrent = () => true) {
+  async #compileNativeRevenueProfiles(world, tileId, networkProfile, isCurrent = () => true,
+    onActiveNativeProfile = async () => {}) {
     const networkHash = world.globalNetwork?.hash ?? null;
     const pending = this.nativeRevenueCompilation;
     // Retain successful evaluations for a retry, but publish only a complete
@@ -1102,7 +1108,7 @@ export class WorldTileRuntime {
     ) };
     let compilation;
     try {
-      compilation = await this.#compileNativeFinanceProfile(staged, tileId, networkProfile, isCurrent);
+      compilation = await this.#compileNativeFinanceProfile(staged, tileId, networkProfile, isCurrent, onActiveNativeProfile);
       await this.demandExtensions?.flush();
       this.demandExtensions?.assertSaveReady();
     } catch (error) {
@@ -1145,7 +1151,8 @@ export class WorldTileRuntime {
   }
 
   async recalculateCrossTileModeShare({ reason = 'manual', day = null, force = false,
-    evaluateCrossModeShares = this.evaluateCrossModeShares, isCurrent = () => true } = {}) {
+    evaluateCrossModeShares = this.evaluateCrossModeShares, isCurrent = () => true,
+    onActiveNativeProfile = async () => {} } = {}) {
     this.#requireBooted();
     const current = this.#crossDemandOperation(isCurrent);
     const cancelled = () => ({ status: 'cancelled', reason, day });
@@ -1224,7 +1231,7 @@ export class WorldTileRuntime {
         if (commuteRefresh) this.telemetry({ phase: 'commute-refresh', reason: 'native-finance-profile', tileId, ...commuteRefresh });
       }
       const nativeFinanceProfile = this.revenueAccrual
-        ? await this.#compileNativeRevenueProfiles(this.world, tileId, profile, current)
+        ? await this.#compileNativeRevenueProfiles(this.world, tileId, profile, current, onActiveNativeProfile)
         : await this.#compileAndCommitFinanceHandoff(
           this.world,
           tileId,
