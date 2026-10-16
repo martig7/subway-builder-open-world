@@ -1,4 +1,4 @@
-import { beginCapacityEvaluation } from './transit-capacity.js';
+import { beginCapacityEvaluation, captureCapacityAllocation } from './transit-capacity.js';
 import { assertWorld, createWorld, deepCopy, migrateWorldTileSet } from './world-model.js';
 import { projectCrossDemandExtensions } from './cross-demand-extension-projection.js';
 import { createFrameBudget } from './frame-budget.js';
@@ -37,6 +37,7 @@ const PHASES = Object.freeze(['lease', 'pause', 'snapshot', 'reconcile', 'catchu
 const NATIVE_FINANCE_AUDIT_SCHEMA_VERSION = 3;
 const PASSIVE_RECALCULATION_REASONS = new Set(['startup', 'save-load', 'city-load', 'tile-transition']);
 export const NATIVE_REVENUE_RECOVERY_VERSION = 'native-revenue-profile-retry-v1';
+export const TILE_DEMAND_ALLOCATION_REUSE_VERSION = 'tile-demand-allocation-reuse-v1';
 const NATIVE_DEMAND_TILE_GUARD_METERS = 3_000;
 const CROSS_MODE_SHARE_SCHEMA_VERSION = 3;
 const DEMAND_OPERATION_KEYS = ['providerId','definitionId','resolvedWorldId','tileId','nativeSessionId','epoch','providerGeneration'];
@@ -238,6 +239,8 @@ export class WorldTileRuntime {
     this.networkProjection = tileCatalog ? new NetworkProjection({ guardBandMeters: 250 }) : null;
     this.derivedNetworkInvalidations = new Set();
     this.nativeRevenueCompilation = null;
+    this.nativeCapacityAllocations = new Map();
+    this.crossCapacityAllocation = null;
     this.lastNativeRevenuePosting = null;
     this.stagedNativeRecovery = null;
   }
@@ -250,6 +253,8 @@ export class WorldTileRuntime {
     loadTraceId = null,
   } = {}) {
     if (this.world) return this.view();
+    this.nativeCapacityAllocations.clear();
+    this.crossCapacityAllocation = null;
     this.nativeRevenueCompilation = null;
     this.lastNativeRevenuePosting = null;
     this.revenueAccrual?.invalidate?.();
@@ -799,6 +804,12 @@ export class WorldTileRuntime {
             if (!isCurrent()) return results;
             if (active) {
               finance.tileRevenueProfiles[candidateTileId] = active.profile;
+              const isCurrent = captureCapacityAllocation({ tileId: candidateTileId,
+                capacityScope: `open-world:${this.getNativeSessionId() ?? world.worldId}` }, active);
+              if (isCurrent) this.nativeCapacityAllocations.set(candidateTileId, {
+                isCurrent, evaluationKey: active.profile.evaluationKey, source: active.profile.source,
+              });
+              else this.nativeCapacityAllocations.delete(candidateTileId);
               results[active.status]++;
               this.telemetry({ phase: 'active-tile-demand-preparation', tileId: candidateTileId,
                 status: active.status, evaluatedPops: active.profile.evaluatedPops, diskCache: active.diskCache });
@@ -834,6 +845,24 @@ export class WorldTileRuntime {
           ));
           const localFarePolicy = localizedFarePolicy(world.farePolicy, globalState, candidateRouteIds);
           const demandRevisionKey = this.demandExtensions?.cacheKeyFor(candidateTileId) ?? null;
+          const artifactIdentity = this.tilePackages.nativeDemandCacheIdentity?.(candidateTileId);
+          const allocationKey = JSON.stringify([offTileNativeDemandContextKey({ tileId: candidateTileId,
+            networkProfile: candidateProfile, farePolicy: localFarePolicy,
+            financeOwnedRouteIds: localFinanceOwnedRouteIds, demandRevisionKey }), artifactIdentity,
+            this.getNativeSessionId() ?? world.worldId]);
+          let existingProfile = finance.tileRevenueProfiles[candidateTileId];
+          const owned = this.nativeCapacityAllocations.get(candidateTileId);
+          if (isCurrentOffTileNativeDemandProfile(existingProfile) && owned?.key === allocationKey
+            && owned.evaluationKey === existingProfile.evaluationKey && owned.isCurrent()) {
+            results.cached++;
+            this.telemetry({ phase: 'off-tile-native-demand', tileId: candidateTileId, status: 'cached',
+              allocationReuse: TILE_DEMAND_ALLOCATION_REUSE_VERSION, evaluatedPops: existingProfile.evaluatedPops });
+            continue;
+          }
+          // Artifact/session changes are not part of the legacy live profile's
+          // context key. An owned receipt with different inputs cannot fall
+          // through to that less specific live-cache check.
+          if (owned && owned.key !== allocationKey) existingProfile = null;
           const capacityTransaction = beginCapacityEvaluation({ worldId: world.worldId,
             capacityScope: `open-world:${this.getNativeSessionId() ?? world.worldId}`,
             tileId: candidateTileId, networkProfile: candidateProfile });
@@ -846,8 +875,6 @@ export class WorldTileRuntime {
             financeOwnedRouteIds: localFinanceOwnedRouteIds,
             demandRevisionKey,
           });
-          let existingProfile = finance.tileRevenueProfiles[candidateTileId];
-          const artifactIdentity = this.tilePackages.nativeDemandCacheIdentity?.(candidateTileId);
           const diskKey = this.derivedDemandCache && this.getNativeSessionId() && artifactIdentity
             ? await derivedDemandContextKey({ kind: 'native-profile', version: STARTUP_DERIVED_DEMAND_CACHE_VERSION,
               evaluatorSchemaVersion: OFF_TILE_NATIVE_DEMAND_SCHEMA_VERSION, routingVersion: CROSS_ROUTING_CACHE_VERSION,
@@ -872,6 +899,8 @@ export class WorldTileRuntime {
           if (isCurrentOffTileNativeDemandProfile(existingProfile)
             && existingProfile.contextKey === contextKey) {
             capacityTransaction.commit({ profile: existingProfile });
+            this.nativeCapacityAllocations.set(candidateTileId, { key: allocationKey,
+              evaluationKey: existingProfile.evaluationKey, source: existingProfile.source, isCurrent: capacityTransaction.isCurrent });
             results.cached++;
             this.telemetry({
               phase: 'off-tile-native-demand',
@@ -934,6 +963,8 @@ export class WorldTileRuntime {
           }
           capacityTransaction.commit(result);
           finance.tileRevenueProfiles[candidateTileId] = deepCopy(result.profile);
+          this.nativeCapacityAllocations.set(candidateTileId, { key: allocationKey,
+            evaluationKey: result.profile.evaluationKey, source: result.profile.source, isCurrent: capacityTransaction.isCurrent });
           if (diskKey && isCurrentOffTileNativeDemandProfile(result.profile)) {
             try { await this.derivedDemandCache.write(diskKey, { version: STARTUP_DERIVED_DEMAND_CACHE_VERSION,
               kind: 'native-profile', profile: disposableProfile(result.profile) }); }
@@ -1100,12 +1131,22 @@ export class WorldTileRuntime {
       if (passiveCacheReady) {
         const capacityScope = `open-world:${this.getNativeSessionId() ?? this.world.worldId}`;
         for (const [id, tile] of Object.entries(this.world.tiles)) {
+          const profile = this.world.backgroundNativeFinance.tileRevenueProfiles[id];
+          const owned = this.nativeCapacityAllocations.get(id);
+          if (owned?.evaluationKey === profile.evaluationKey && owned.source === profile.source && owned.isCurrent()) continue;
           const transaction = beginCapacityEvaluation({ worldId: this.world.worldId, capacityScope,
             tileId: id, networkProfile: tile.networkProfile });
-          transaction.commit({ profile: this.world.backgroundNativeFinance.tileRevenueProfiles[id] });
+          transaction.commit({ profile });
+          if (owned?.evaluationKey === profile.evaluationKey && owned.source === profile.source) {
+            this.nativeCapacityAllocations.set(id, { ...owned, isCurrent: transaction.isCurrent });
+          }
         }
         const profiles = Object.fromEntries(Object.entries(this.world.tiles).map(([id,t]) => [id,t.networkProfile]));
-        beginCapacityEvaluation({ worldId: this.world.worldId, capacityScope, networkProfiles: profiles }, 'cross').commit(this.world.crossModeShare);
+        if (!this.crossCapacityAllocation?.isCurrent()) {
+          const transaction = beginCapacityEvaluation({ worldId: this.world.worldId, capacityScope, networkProfiles: profiles }, 'cross');
+          transaction.commit(this.world.crossModeShare);
+          if (this.crossCapacityAllocation) this.crossCapacityAllocation.isCurrent = transaction.isCurrent;
+        }
       }
       if (!force && PASSIVE_RECALCULATION_REASONS.has(reason) && passiveCacheReady) {
         const result = { ...this.world.crossModeShare, status: 'cached', reason, day };
@@ -1195,6 +1236,14 @@ export class WorldTileRuntime {
       }
       const networkProfiles = Object.fromEntries(Object.entries(this.world.tiles).map(([id, tile]) => [id, tile.networkProfile]).filter(([, value]) => value));
       const crossIdentity = this.tilePackages.crossDemandCacheIdentity?.();
+      const allocationKey = JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
+        this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]);
+      if (!force && this.crossCapacityAllocation?.key === allocationKey && this.crossCapacityAllocation.isCurrent()) {
+        const result = { ...this.world.crossModeShare, status: 'cached', reason, day, tileId, nativeFinanceProfile, backgroundFinance,
+          allocationReuse: TILE_DEMAND_ALLOCATION_REUSE_VERSION };
+        this.telemetry({ phase: 'cross-mode-share', ...result });
+        return result;
+      }
       const extensionRecords = crossIdentity?.completeDepartures ? await this.demandExtensions?.crossRecords?.() ?? [] : [];
       if (!current()) return cancelled();
       const completeDepartures = crossIdentity?.completeDepartures === true
@@ -1243,6 +1292,8 @@ export class WorldTileRuntime {
             this.world.commuteLedgerSchemaVersion = staged.commuteLedgerSchemaVersion;
             Object.assign(this.world.crossModeShare, { capacityReservations: cached.capacityReservations });
             capacityTransaction.commit(cached);
+            this.crossCapacityAllocation = { key: JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
+              this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]), isCurrent: capacityTransaction.isCurrent };
             const result = { status: 'cached', tileId, nativeFinanceProfile, backgroundFinance, ...metadata,
               diskCache: 'hit', derivedDemandCacheVersion: STARTUP_DERIVED_DEMAND_CACHE_VERSION };
             this.telemetry({ phase: 'cross-mode-share', ...result });
@@ -1282,6 +1333,8 @@ export class WorldTileRuntime {
         contextKey: crossModeShareContextKey(this.world),
       });
       Object.assign(this.world.crossModeShare, { capacityReservations: calculated.capacityReservations });
+      this.crossCapacityAllocation = { key: JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
+        this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]), isCurrent: capacityTransaction.isCurrent };
       if (diskKey) {
         try { await this.derivedDemandCache.write(diskKey, { version: STARTUP_DERIVED_DEMAND_CACHE_VERSION,
           capacityReservations: calculated.capacityReservations, capacityVersion: calculated.capacityVersion,

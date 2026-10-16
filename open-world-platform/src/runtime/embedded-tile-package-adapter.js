@@ -4,9 +4,9 @@ import { runRoutingJob } from './routing-job-queue.js';
 
 const DEMAND_JSON_DECODER_VERSION = 1;
 const DEMAND_JSON_DECODER_STATE = '__openWorldDemandJsonDecoder';
-const NATIVE_DEMAND_EVALUATOR_VERSION = 7;
+const NATIVE_DEMAND_EVALUATOR_VERSION = 8;
 const NATIVE_DEMAND_EVALUATOR_STATE = '__openWorldNativeDemandEvaluator';
-const NATIVE_DEMAND_EVALUATOR_WORKER_NAME = 'open-world-native-demand-worker-evaluator-v7-routing-intermediates';
+const NATIVE_DEMAND_EVALUATOR_WORKER_NAME = 'open-world-native-demand-worker-evaluator-v8-handoff-allocation';
 
 export function assertNativeDemandMemoryBudget(sample, { cacheMode = null, now = Date.now() } = {}) {
   // Observed crashes clustered around 4 GiB of combined allocated pages. This
@@ -316,7 +316,7 @@ export function createOffMainThreadNativeDemandEvaluator({
         activity('demand.worker.start');
         try {
           const transaction = compactInput.capacityBudget ? null : beginCapacityEvaluation(compactInput);
-          const prepared = transaction && options.cacheMode === 'assignments' && preparedCache?.isCurrent() ? preparedCache : null;
+          const prepared = transaction && ['prepare', 'assignments'].includes(options.cacheMode) && preparedCache?.isCurrent() ? preparedCache : null;
           const preparedCacheKey = prepared?.key ?? null;
           const value = await run(bytes, transaction?.input ?? compactInput, { ...options, preparedCacheKey });
           if (token === generation && transaction) {

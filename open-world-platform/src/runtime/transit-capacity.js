@@ -95,6 +95,16 @@ function budgetState() {
   if (globalThis[STATE]?.version !== TRANSIT_CAPACITY_VERSION) globalThis[STATE] = { version: TRANSIT_CAPACITY_VERSION, scope: null, epoch: 0, sources: new Map() };
   return globalThis[STATE];
 }
+// Only a result whose exact reservation array is still committed may capture
+// a receipt. The closure retains identity, not another copy of the seat table.
+export function captureCapacityAllocation(input, result, source = `native:${input.tileId}`) {
+  const state = budgetState(), scope = input.capacityScope ?? input.worldId;
+  const data = state.sources.get(source), profile = result?.profile ?? result;
+  if (state.scope !== scope || !data || data.reservations !== profile?.capacityReservations) return null;
+  const epoch = state.epoch;
+  return () => globalThis[STATE] === state && state.scope === scope && state.epoch === epoch
+    && state.sources.get(source) === data;
+}
 export function beginCapacityEvaluation(input, source = `native:${input.tileId}`) {
   const state = budgetState(), scope = input.capacityScope ?? input.worldId;
   if (scope !== state.scope) { state.scope = scope; state.epoch++; state.sources.clear(); }

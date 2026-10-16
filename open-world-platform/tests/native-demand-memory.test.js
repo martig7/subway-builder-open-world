@@ -86,6 +86,26 @@ test('Ultra reuses the active allocation after other native and cross-demand sou
   } finally { evaluator.dispose(); }
 });
 
+test('handoff finance reuses assignments already prepared for the destination', async () => {
+  const disk = diskFixture(), request = input();
+  const state = { gameSessionId: 'handoff-assignments-first', cityCode: 'A', transitCost: 2.5, routes: [], fareGroups: [],
+    demandData: { points: new Map(request.demand.points.map(p => [p.id, p])), popsMap: new Map(request.demand.pops.map(p => [p.id, p])) } };
+  const evaluator = createOffMainThreadNativeDemandEvaluator({ managerProcessing: {
+    settings: async () => ({ demandEnabled: true }), evaluateNative: disk.execute,
+  } });
+  const service = createActiveDemandPreparation({ getState: () => state,
+    game: { captureCrossTileNetworkProfile: () => request.networkProfile }, evaluator });
+  try {
+    const assignments = await service.prepare({ assignments: true });
+    beginCapacityEvaluation({ tileId: 'A', capacityScope: 'open-world:handoff-assignments-first', networkProfile: request.networkProfile }, 'cross')
+      .commit({ capacityReservations: [['r', 25000, 0, 1]] });
+    const finance = await service.prepare();
+    assert.equal(finance.diskCache, 'hit');
+    assert.equal(disk.snapshot().evaluations, 1, 'destination finance must not reroute prepared assignments');
+    assert.deepEqual(finance.profile, assignments.profile);
+  } finally { evaluator.dispose(); }
+});
+
 for (const change of ['fare', 'departure', 'network', 'session', 'allocation']) test(`prepared allocation reuse rejects changed ${change}`, async () => {
   const disk = diskFixture(), request = input();
   const state = { gameSessionId: 'reuse-invalidations', cityCode: 'A', transitCost: 2.5, routes: [], fareGroups: [],

@@ -149,6 +149,18 @@ later sources reserve around its existing seats. The worker still validates the
 session, demand, network, and fares before reuse. Replacing the allocation or
 changing those inputs requires a new calculation; dormant assignments remain
 on disk until Ultra needs them.
+During a Tile View handoff, assignment preparation can precede finance
+preparation. Either order may reuse the same still-owned active allocation;
+finance does not reroute assignments that the destination just prepared.
+The live World runtime also retains compact receipts for inactive native
+profiles and cross-demand choices. Other sources' later reservations do not
+invalidate those exact claims. Reuse still validates the native session,
+artifact identity, demand revision, routing network/rules, fares, and finance
+ownership. The departing active tile needs its inactive estimator, while
+unaffected tiles keep their established claims. Cross choices refresh if their
+routing context changes. Receipts never enter World Records or Native Saves,
+and replacement of a claim retires its receipt. This avoids a whole-World
+redistribution of seats merely because the geographic view changed.
 
 This remains an approximation: whole-person cohorts can split, native tile
 sources are admitted in calculation order, and signal delays, physical train

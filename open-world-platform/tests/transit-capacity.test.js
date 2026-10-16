@@ -1,7 +1,7 @@
 import { runNativeDemandWorkerJob } from '../src/runtime/native-demand-worker-job.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTransitCapacityLedger, beginCapacityEvaluation } from '../src/runtime/transit-capacity.js';
+import { createTransitCapacityLedger, beginCapacityEvaluation, captureCapacityAllocation } from '../src/runtime/transit-capacity.js';
 import { serviceHeadway } from '../src/runtime/scheduled-transit-service.js';
 import { calculateCrossTileModeShares, prepareCrossTileModeShares, finishCrossTileModeShares, createNetworkProfile, createBoundedCrossTileRoutingCache, createCrossTileRoutingCache } from '../src/runtime/cross-tile-mode-choice.js';
 import { createBoundedTransitSearch } from '../src/runtime/transit-search/index.js';
@@ -27,6 +27,21 @@ export function fixture({ cars = 1, departure = 28800, schedule = null, count = 
     farePolicy: { fare: 2 }, demand, batchSize };
 }
 const outward = r => r.assignments.reduce((n, p) => n + p.commutes.homeToWork.modeChoice.transit, 0);
+test('allocation receipts require the exact committed result and retire on replacement or session change',()=>{
+  const input={tileId:'receipt',capacityScope:'receipt-session',networkProfile:{routes:[]}};
+  const rows=[],transaction=beginCapacityEvaluation(input);transaction.commit({capacityReservations:rows});
+  const current=captureCapacityAllocation(input,{capacityReservations:rows});
+  assert.ok(current());
+  assert.equal(captureCapacityAllocation(input,{capacityReservations:[]}),null,'equivalent copies are not ownership proof');
+  beginCapacityEvaluation({...input,tileId:'other'}).commit({capacityReservations:[]});
+  assert.ok(current(),'later sources preserve the exact claim');
+  beginCapacityEvaluation(input).commit({capacityReservations:[]});
+  assert.equal(current(),false);
+  const replacementRows=[];beginCapacityEvaluation(input).commit({capacityReservations:replacementRows});
+  const replacement=captureCapacityAllocation(input,{capacityReservations:replacementRows});
+  beginCapacityEvaluation({...input,capacityScope:'another-session'});
+  assert.equal(replacement(),false);
+});
 test('native materialization replays bounded intermediates without repeating searches or changing outputs', () => {
   const request = fixture({ count: 24, batchSize: 3 });
   request.networkProfile.routes.push({ ...structuredClone(request.networkProfile.routes[0]), id: 'alternative' });
