@@ -57,6 +57,36 @@ batch. Replies may arrive out of order, but sequence, count, and request keys mu
 match. The shared station table is transmitted once. Renderer replies are bounded
 independently from result parsing; a failed reply fails the job.
 
+With manager demand processing enabled, detailed active-tile journey assignments
+belong to immutable, disposable manager result generations. A result handle is
+bound to its native session, tile, and exact evaluation key. The renderer receives
+the unchanged finance/capacity profile and per-pop scalar commute summaries;
+point overlays retain both directional mode counts. It does not retain every
+journey's geometry or build a second path-by-coordinate cache. Native demand cards
+load inspected populations into a bounded 64-row view; path queries read the same
+manager result. Bulk Map iteration and ordinary Native Saves contain compact
+commute summaries while Ultra is enabled. Detailed cached paths are disposable,
+not additional save authority. Native Save balances, topology, demand points,
+population, and mode counts retain their existing ownership.
+
+Returning to native simulation hydrates every assignment from bounded chunks
+before releasing the tick interception. An unavailable or superseded result
+keeps cached accounting active instead of running native simulation with partial
+journeys. Tile handoff and disposal release the outgoing generation without
+hydrating an about-to-be-unloaded tile. Late detail responses cannot publish into
+another tile or save. Normal retirement deletes its exact manager handle; orphan
+generations have an eight-result disk retention bound. The browser-worker path
+continues to publish complete local assignments when manager processing is off.
+
+Tile staging reuses a detached native capture as its exact verifier expectation.
+Unknown adapters are defensively copied; the production adapter registers only
+snapshots it has already detached. The native loader still receives a separate
+mutable copy, and main-process crash recovery remains ephemeral. The staging
+draft borrows the previous derived network's heavy arrays and immutable tile
+bookmarks until replacing the source bookmark and network from the new capture.
+It owns separate network/native-state shells so fare reconciliation cannot edit
+the prior World during a failed stage. Mutable World state remains isolated.
+
 Verification includes exact routing/result hashes for the same captured input,
 two-versus-four-worker timing, a pending-work clock regression, old/new forecast
 interval accounting, active/background ownership exclusion, native save flushing,

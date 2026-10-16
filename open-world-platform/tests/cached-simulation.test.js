@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrototypeSaveController } from '../src/runtime/prototype-save-controller.js';
 import { prototypeSaveBusyReason } from '../src/runtime/prototype-save-readiness.js';
-import { createCachedSimulation, cachedSimulationPosting, publishCachedDemand, rebaseCachedTrain } from '../src/runtime/cached-simulation.js';
+import { createCachedSimulation, cachedSimulationPosting, publishCachedDemand, rebaseCachedTrain, CACHED_SIMULATION_VERSION } from '../src/runtime/cached-simulation.js';
 import { evaluateOffTileNativeDemand } from '../src/runtime/off-tile-native-demand.js';
 import { createNetworkProfile } from '../src/runtime/cross-tile-mode-choice.js';
 import { calculateGlobalExpenseProfile } from '../src/runtime/native-finance-model.js';
@@ -92,6 +92,46 @@ function fixture(evaluate = async () => calculated(), isReady = () => true, opti
     onHour: async hour => hours.push(hour), onDay: async day => { days.push(day); await controller.refreshAtMidnight(day); }, ...options });
   return { state, game, controller, postings, hours, days, native: () => ({ nativeTicks, nativeCommutes, nativePaths }) };
 }
+
+test('manager journeys keep native maps compact, preserve path queries and hydrate before native mode resumes', async () => {
+  const full = calculated(), reads = [];
+  let releases = 0;
+  const compact = full.assignments.map(row => ({ ...row, commutes: Object.fromEntries(Object.entries(row.commutes)
+    .map(([direction, value]) => [direction, { ...value, transitPaths: [] }])) }));
+  const journeys = { id: 'test', read: async query => { reads.push(query); return query.coordinates
+    ? full.assignments[0].commutes.homeToWork.transitPaths : full.assignments; },
+    async *assignments() { yield full.assignments; }, release: async () => { releases++; } };
+  const f = fixture(async () => ({ ...full, assignments: compact, journeys }));
+  await f.controller.setEnabled(true);
+  assert.deepEqual([...f.state.demandData.popsMap.values()][0].lastCommute.transitPaths, []);
+  assert.deepEqual(f.state.demandData.points.get('home').residentModeShare, full.assignments[0].commutes.homeToWork.modeChoice);
+  const paths = await f.state.calculatePaths({ query: { origin: { coords:[0,0] }, destination: { coords:[.1,0] } } });
+  assert.deepEqual(paths.paths,full.assignments[0].commutes.homeToWork.transitPaths);
+  assert.equal(reads.length,1);
+  assert.deepEqual(f.controller.preparedNativeProfile('A'),full.profile);
+  await f.controller.setEnabled(false);
+  assert.deepEqual(f.state.demandData.popsMap.get('p').commutes,full.assignments[0].commutes);
+  await f.state.simulateCommutes();assert.equal(f.native().nativeCommutes,1);
+  assert.equal(releases,1);await f.controller.dispose();
+});
+
+test('tile handoff retires manager journeys without hydrating the outgoing tile', async () => {
+  const full=calculated();let releases=0;
+  const journeys={id:'test',async *assignments(){throw Error('Outgoing journeys must not hydrate');},release:async()=>{releases++;}};
+  const f=fixture(async()=>({...full,journeys}));await f.controller.setEnabled(true);
+  f.controller.setSuspended(true,{suppressCommutes:true});await f.controller.setEnabled(false);
+  assert.equal(releases,1);await f.controller.dispose();
+});
+
+test('unavailable manager hydration keeps cached accounting enabled and blocks native ticks', async () => {
+  const full=calculated();
+  const journeys={id:'test',async *assignments(){throw Error('Result unavailable');},release:async()=>{}};
+  const f=fixture(async()=>({...full,journeys}));await f.controller.setEnabled(true);
+  await assert.rejects(f.controller.setEnabled(false),/Result unavailable/);
+  assert.equal(f.controller.snapshot().enabled,true);
+  await f.state.simulateCommutes();assert.equal(f.native().nativeCommutes,0);
+  await f.controller.dispose();
+});
 
 test('compact startup forecast advances and settles while full assignments are pending', async () => {
   let finish;
@@ -702,13 +742,13 @@ test('hot reload unwraps a previous generation and disposal restores the native 
   const original = previous[owner].original;
   await f.controller.dispose();
   const obsolete = () => { throw new Error('obsolete wrapper executed'); };
-  const oldPatch = { version: 'open-world-cached-simulation-v25-manager', original };
+  const oldPatch = { version: 'open-world-cached-simulation-v26-background-forecast', original };
   Object.defineProperty(obsolete, owner, { value: oldPatch });
   f.state.handleIncrementGameState = obsolete;
   const current = createCachedSimulation({ game: f.game, api: { utils: {} }, getState: () => f.state });
   assert.notEqual(f.state.handleIncrementGameState, obsolete);
   assert.notEqual(f.state.handleIncrementGameState[owner], oldPatch);
-  assert.equal(f.state.handleIncrementGameState[owner].version, 'open-world-cached-simulation-v26-background-forecast');
+  assert.equal(f.state.handleIncrementGameState[owner].version, CACHED_SIMULATION_VERSION);
   await f.state.handleIncrementGameState();
   assert.equal(f.native().nativeTicks, 1);
   await current.dispose();
@@ -722,13 +762,13 @@ test('hot reload replaces the old save wrapper and restores the native generator
   await f.controller.dispose();
   const obsolete = () => { throw new Error('obsolete save wrapper executed'); };
   let retired = 0;
-  const oldPatch = { version: 'open-world-cached-simulation-v25-manager', original, controller: { dispose() { retired++; } } };
+  const oldPatch = { version: 'open-world-cached-simulation-v26-background-forecast', original, controller: { dispose() { retired++; } } };
   Object.defineProperty(obsolete, owner, { value: oldPatch });
   f.state.generateSave = obsolete;
   const current = createCachedSimulation({ game: f.game, api: { utils: {} }, getState: () => f.state });
   assert.notEqual(f.state.generateSave, obsolete);
   assert.notEqual(f.state.generateSave[owner], oldPatch);
-  assert.equal(f.state.generateSave[owner].version, 'open-world-cached-simulation-v26-background-forecast');
+  assert.equal(f.state.generateSave[owner].version, CACHED_SIMULATION_VERSION);
   assert.equal(retired, 1);
   assert.deepEqual(f.state.generateSave(), original.call(f.state));
   await current.dispose();

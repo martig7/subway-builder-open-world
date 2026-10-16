@@ -7,6 +7,7 @@ import { createCrossModeShareWorkerHandler } from '../src/workers/cross-mode-sha
 import { finishCrossTileModeShares } from '../src/runtime/cross-tile-mode-choice.js';
 import { prepareManagerRoutes } from './manager-routing-pool.mjs';
 import { pipelineManagerFares } from './manager-fare-pipeline.mjs';
+import { createManagerJourneyResults } from './manager-journey-results.mjs';
 
 export const MANAGER_PROCESSING_HELPER_VERSION = 'manager-processing-helper-v1';
 export const processingReplacer = (_, value) => value instanceof Map
@@ -92,12 +93,22 @@ async function main() {
     const input = request.contextFile ? JSON.parse(await readFile(path.join(directory, 'context.json'), 'utf8'), processingReviver) : request.input;
     if (input?.tileId !== request.input?.tileId) throw Error('Native demand context differs from its job tile');
     const bytes = await readFile(path.join(directory, 'input.bin'));
-    const value = await runNativeDemandWorkerJob({ ...request, input, bytes }, {
-      store: diskStore(path.join(cacheRoot, 'native')),
-      emitAssignments: assignments => emitProcessingAssignments(assignments),
-      resetAssignments: () => emit({ type: 'reset-assignments' }),
-    });
-    await emitProcessingValue(value);
+    let journeys = request.cacheMode === 'journeys'
+      ? await createManagerJourneyResults(cacheRoot, { tileId: input.tileId, nativeSessionId: input.worldId }) : null;
+    try {
+      const value = await runNativeDemandWorkerJob({ ...request, input, bytes,
+        cacheMode: journeys ? 'assignments' : request.cacheMode }, {
+        store: diskStore(path.join(cacheRoot, 'native')),
+        emitAssignments: async assignments => emitProcessingAssignments(journeys ? await journeys.append(assignments) : assignments),
+        resetAssignments: async () => {
+          if (journeys) { await journeys.dispose(); journeys = await createManagerJourneyResults(cacheRoot,
+            { tileId: input.tileId, nativeSessionId: input.worldId }); }
+          await emit({ type: 'reset-assignments' });
+        },
+      });
+      if (journeys) value.journeyResults = await journeys.commit(value.profile);
+      await emitProcessingValue(value);
+    } finally { await journeys?.dispose(); }
   } else if (request.kind === 'cross-mode-share') {
     const replies = createInterface({ input: process.stdin, crlfDelay: Infinity });
     let replyResolve;

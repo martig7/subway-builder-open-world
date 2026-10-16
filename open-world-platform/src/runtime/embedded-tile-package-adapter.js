@@ -265,10 +265,10 @@ export function createOffMainThreadNativeDemandEvaluator({
   };
 
   let preparedCache = null;
-  const run = async (bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null } = {}) => {
+  const run = async (bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null, managerOwnedJourneys = false } = {}) => {
     if (managerProcessing && (await managerProcessing.settings({ fresh: true })).demandEnabled) {
       releaseWorker();
-      return managerProcessing.evaluateNative(bytes?.managerChunks ?? bytes, input, { gzip, cacheMode, packagedTileId, preparedCacheKey });
+      return managerProcessing.evaluateNative(bytes?.managerChunks ?? bytes, input, { gzip, cacheMode, packagedTileId, preparedCacheKey, managerOwnedJourneys });
     }
     try { assertNativeDemandMemoryBudget(readMemory(), { cacheMode }); }
     catch (error) { stats.deferred++; releaseWorker(); throw error; }
@@ -314,11 +314,12 @@ export function createOffMainThreadNativeDemandEvaluator({
             { tileId: compactInput.tileId, durationMs: performance.now() - started, ...details }); } catch {}
         };
         activity('demand.worker.start');
+        let value;
         try {
           const transaction = compactInput.capacityBudget ? null : beginCapacityEvaluation(compactInput);
           const prepared = transaction && ['prepare', 'assignments'].includes(options.cacheMode) && preparedCache?.isCurrent() ? preparedCache : null;
           const preparedCacheKey = prepared?.key ?? null;
-          const value = await run(bytes, transaction?.input ?? compactInput, { ...options, preparedCacheKey });
+          value = await run(bytes, transaction?.input ?? compactInput, { ...options, preparedCacheKey });
           if (token === generation && transaction) {
             if (prepared && !prepared.isCurrent()) throw new Error('Native demand prepared allocation was superseded');
             transaction.commit(value);
@@ -328,7 +329,7 @@ export function createOffMainThreadNativeDemandEvaluator({
           activity('demand.worker.end', { status: value?.diskCache ?? value?.status,
             rows: value?.profile?.evaluatedPops, bytes: value?.cacheBytes });
           return value;
-        } catch (error) { activity('demand.worker.error', { reason: error.name }); throw error; }
+        } catch (error) { await value?.journeys?.release(); activity('demand.worker.error', { reason: error.name }); throw error; }
         finally { releaseWorker(); }
       });
     }).finally(() => {

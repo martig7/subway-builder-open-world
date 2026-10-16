@@ -80,6 +80,7 @@ PrototypeSaveEndpoints.Map(app, prototypeSaveWriter, instanceId);
 using var demandProcessing = new DemandProcessingService(stateRoot, processingSettings, catalog: catalog);
 ProcessingAccess.MapSettings(app, processingSettings, instanceId, () => demandProcessing.Available);
 DemandProcessingEndpoints.Map(app, demandProcessing, instanceId);
+JourneyResultEndpoints.Map(app, stateRoot, instanceId);
 using var stationNaming = new StationNamingService(catalog.Root, catalog.Ids);
 StationNamingEndpoints.Map(app, stationNaming, () => processingSettings.Snapshot().StationNamingEnabled, instanceId);
 

@@ -1,6 +1,7 @@
 import { runFrameBudgeted } from '../frame-budget.js';
 import { queryNativeDirectedTrackGraph } from '../native-directed-track-search.js';
 import { shareNativeSaveReferences } from '../native-save-reference-sharing.js';
+import { ownNativeHandoffSnapshot } from '../native-handoff-snapshot.js';
 import { serializeNativeReliabilityHistory } from '../native-reliability-snapshot.js';
 import { observeNativeTileHandoff } from '../native-handoff-verification.js';
 import { armTileRenderingRetirement } from '../tile-rendering-retirement.js';
@@ -142,7 +143,7 @@ const NATIVE_FINANCIAL_STATE_KEYS = Object.freeze([
 ]);
 
 export const SUBWAY_BUILDER_CITY_AUTHORITY_VERSION = 'zustand-city-authority-v6';
-export const NATIVE_TILE_SNAPSHOT_COPY_VERSION = 'native-tile-snapshot-copy-v3';
+export const NATIVE_TILE_SNAPSHOT_COPY_VERSION = 'native-tile-snapshot-copy-v4-owned';
 
 /**
  * Read the current city from the live Zustand snapshot.
@@ -233,7 +234,7 @@ export function prepareNativeTileRestoreSnapshot(snapshot, {
       result.data.routeFinancials, result.data.financialHistory, { copy: false },
     );
   }
-  return result;
+  return ownNativeHandoffSnapshot(result);
 }
 
 function usableNativeLineCoordinates(value) {

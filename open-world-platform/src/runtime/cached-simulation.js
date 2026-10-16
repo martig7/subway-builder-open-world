@@ -7,8 +7,9 @@ import { createHourlyPostingPreparation } from './hourly-posting-preparation.js'
 import { shareNativeSaveReferences, NATIVE_SAVE_REFERENCE_SHARING_VERSION } from './native-save-reference-sharing.js';
 import { DEMAND_DEFERRED_CODE } from './demand-context.js';
 import { runFrameBudgeted } from './frame-budget.js';
+import { createManagerJourneyView } from './manager-journey-view.js';
 
-export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v26-background-forecast';
+export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v27-manager-journeys';
 const OWNER = Symbol.for('open-world.cached-simulation');
 const NATIVE_ACTIONS = ['handleIncrementGameState', 'simulateCommutes', 'calculatePaths'];
 const modes = () => ({ walking: 0, driving: 0, transit: 0, unknown: 0 });
@@ -112,6 +113,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
   const snapshot = () => ({ version: CACHED_SIMULATION_VERSION, enabled, status, error,
     backgroundCalculating: Boolean(backgroundRecalculation && cache && refreshPromise),
     forecastOnly: Boolean(cache?.forecastOnly),
+    journeyResults: cache?.journeyView?.snapshot() ?? null,
     suspended: isSuspended(),
     pendingMidnightRefresh,
     saveWork: { observed: !disposed && NATIVE_ACTIONS.every(name => getState()[name]?.[OWNER]?.controller === controller),
@@ -187,6 +189,15 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
     preparation.setProfile({ profile: cache.profile, expenses: cache.expenses, sessionId });
     prefetch();
   };
+  // Create these callbacks outside refresh's activation: retaining its context
+  // also retains the old demand Map while the new compact Map is live.
+  const journeyPublication = (demand, journeys, nativeSessionId, tileId) => {
+    const view = createManagerJourneyView({ popsMap: demand.popsMap, journeys,
+      isCurrent: () => enabled && !disposed && cache?.journeys === journeys
+        && getState().gameSessionId === nativeSessionId && getState().cityCode === tileId,
+      notify: () => { const s = getState(); if (s.demandData.popsMap === view.map) s.setDemandData({ ...s.demandData }); } });
+    return view;
+  };
   const refresh = async () => {
     if (refreshPromise) return refreshPromise;
     const run = async () => {
@@ -218,6 +229,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
             ?? evaluateOffTileNativeDemand({ ...input, demand, routingCache });
         await admitDemand();
       } catch (failure) {
+        await result?.journeys?.release();
         const current = contextOf(getState());
         if (disposed || !enabled || revision !== token || initial.some((value, i) => value !== current[i])) return false;
         if (failure?.code === DEMAND_DEFERRED_CODE) { await admitDemand(); return false; }
@@ -227,28 +239,41 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
       // Shared service/fare notifications advance revision. Cosmetic/reference
       // replacements neither invalidate a journey nor queue another midnight.
       const current = contextOf(live);
-      if (disposed || !enabled || revision !== token || initial.some((value, i) => value !== current[i])) return false;
+      if (disposed || !enabled || revision !== token || initial.some((value, i) => value !== current[i])) {
+        await result?.journeys?.release(); return false;
+      }
       if (result.assignments?.length !== state.demandData.popsMap.size) throw new Error('Incomplete cached demand calculation.');
       const publication = backgroundRecalculation ? await runFrameBudgeted(cachedDemandPublicationSteps(live, result.assignments), {
         cancelled: () => disposed || !enabled || revision !== token || initial.some((value, i) => value !== contextOf(getState())[i]),
       }) : null;
-      if (backgroundRecalculation && !publication) return false;
+      if (backgroundRecalculation && !publication) { await result?.journeys?.release(); return false; }
       live = getState();
       // The old forecast owns every elapsed interval, including routing time.
       // Never move its cursor forward without first posting that interval.
       if (backgroundRecalculation) flush();
       observeFrozenTrains(live);
-      if (publication) live.setDemandData(publication);
+      const previous = cache;
+      let journeyView;
+      if (result.journeys) {
+        const journeys = result.journeys, nativeSessionId = state.gameSessionId, tileId = state.cityCode;
+        const demand = publication ?? (() => { const steps = cachedDemandPublicationSteps(live, result.assignments);
+          let next; do { next = steps.next(); } while (!next.done); return next.value; })();
+        journeyView = journeyPublication(demand, journeys, nativeSessionId, tileId);
+        live.setDemandData({ ...demand, popsMap: journeyView.map });
+      } else if (publication) live.setDemandData(publication);
       else publishCachedDemand(live, result.assignments);
       cache = { profile: forecastProfile(state.cityCode) ?? result.profile, preparedProfile: result.profile,
         forecastOnly: false, assignedPops: result.assignments.length,
+        journeys: result.journeys, journeyView,
         expenses: game.calculateNativeFinanceProfile(state.cityCode, live,
         { includeRevenue: false }).expenseProfile };
       cache.pathsByCoordinates = new Map();
-      for (const assigned of result.assignments) for (const commute of Object.values(assigned.commutes)) {
+      if (!result.journeys) for (const assigned of result.assignments) for (const commute of Object.values(assigned.commutes)) {
         const path = commute.transitPaths?.[0];
         if (path) cache.pathsByCoordinates.set(JSON.stringify([path.segments[0].fromStopCoords, path.segments.at(-1).toStopCoords]), commute.transitPaths);
       }
+      previous?.journeyView?.dispose();
+      void previous?.journeys?.release();
       clearMovements(getState());
       dependencies = dependencyList(getState());
       cacheContext = contextOf(getState()); pendingMidnightRefresh = false;
@@ -381,7 +406,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
         return { status: applied ? 'refreshed' : 'stale', day };
       } catch (failure) { fail(failure); throw failure; }
     },
-    async setEnabled(value, { deferAssignments = false } = {}) {
+    async setEnabled(value, { deferAssignments = false, hydrateNative = true } = {}) {
       const request = ++modeRequest;
       if (disposed) return;
       if (stopping) { await stopping; if (request !== modeRequest || disposed) return snapshot(); }
@@ -434,12 +459,33 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           if (!deferAssignments) void prepareEnabled(request).catch(fail);
         } else try { await prepareEnabled(request); } catch (failure) { fail(failure); }
       } else {
-        enabled = false; revision++;
+        revision++;
         stopping = (async () => {
         await starting; await busy;
         if (!(backgroundRecalculation && cache)) await refreshPromise;
         await flush();
         const state = getState();
+        // Native ticks remain intercepted until every assignment is present.
+        // Navigation/disposal retires this generation instead of hydrating a
+        // tile that is about to be unloaded.
+        if (hydrateNative && !isSuspended() && cache?.journeys && state.gameSessionId === sessionId) {
+          const owner = cache, context = contextOf(state), rows = new Map(state.demandData.popsMap);
+          const ids = new Map([...rows.keys()].map(id => [String(id), id]));
+          let count = 0;
+          for await (const batch of owner.journeys.assignments()) {
+            if (cache !== owner || context.some((v, i) => v !== contextOf(getState())[i])) throw Error('Native journey hydration was superseded');
+            for (const row of batch) {
+              const id = ids.get(String(row.id));
+              if (id == null) throw Error('Native journey population differs');
+              rows.set(id, { ...rows.get(id), ...row,
+                lastCommute: { ...row.commutes.homeToWork, direction: 'homeToWork', origin: 'home' } }); count++;
+            }
+            await new Promise(resolve => setTimeout(resolve, 0));
+          }
+          if (count !== rows.size) throw Error('Incomplete native journey hydration');
+          state.setDemandData({ ...getState().demandData, popsMap: rows });
+        }
+        enabled = false;
         if (state.gameSessionId === sessionId) {
           observeFrozenTrains(state);
           clearMovements(state);
@@ -451,11 +497,14 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           getState().setTimeConfig({});
         }
         preparation.invalidate();
+        cache?.journeyView?.dispose();
+        void cache?.journeys?.release();
         cache = null; dependencies = null; cacheContext = null; pendingMidnightRefresh = false;
         frozenTrains.clear();
         status = 'off'; error = null; notify();
         })();
-        try { await stopping; } finally { stopping = null; notify(); }
+        try { await stopping; } catch (failure) { status = 'ready'; error = String(failure.message); throw failure; }
+        finally { stopping = null; notify(); }
       }
       return snapshot();
     },
@@ -529,6 +578,13 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           if (name === 'simulateCommutes') { counters.suppressedCommutes++; return Promise.resolve(); }
           counters.suppressedPathSearches++;
           const query = args[0]?.query;
+          if (cache?.journeys) {
+            const owner = cache, context = contextOf(getState());
+            return owner.journeys.read({ coordinates: JSON.stringify([query?.origin?.coords, query?.destination?.coords]) }).then(paths => {
+              if (cache !== owner || !enabled || context.some((v, i) => v !== contextOf(getState())[i])) throw Error('Manager path query was superseded');
+              return { paths, query, searchTime: 0, timings: { total: 0 }, cached: true };
+            });
+          }
           return Promise.resolve({ paths: cache?.pathsByCoordinates.get(JSON.stringify([query?.origin?.coords, query?.destination?.coords])) ?? [],
             query, searchTime: 0, timings: { total: 0 }, cached: true });
         };
@@ -540,7 +596,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
     dispose() {
       if (disposal) return disposal;
       disposal = (async () => {
-        await controller.setEnabled(false);
+        await controller.setEnabled(false, { hydrateNative: false });
         disposed = true; suspension = null; revision++;
         const state = getState();
         for (const [name, { original, wrapper }] of wrappers) if (state[name] === wrapper) state[name] = original;

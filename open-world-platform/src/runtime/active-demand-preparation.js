@@ -29,12 +29,15 @@ export function createActiveDemandPreparation({ game, getState, workerSource, ev
         homeDepartureTime, workDepartureTime })),
     }));
     if (managerProcessing) bytes.managerChunks = () => managerProcessing.streamJson(compactManagerDemand(demandData));
-    const result = await evaluator.evaluate(bytes, input, { cacheMode: assignments ? 'assignments' : 'prepare' });
+    const result = await evaluator.evaluate(bytes, input, { cacheMode: assignments ? 'assignments' : 'prepare', managerOwnedJourneys: assignments });
     // A native edit can begin while the worker is running; its revision is not
     // published until durability. Wait for that edit before accepting the result.
-    await admit();
+    try { await admit(); } catch (error) { await result?.journeys?.release(); throw error; }
     if (getState().gameSessionId !== state.gameSessionId || getState().cityCode !== tileId
-      || getDemandRevisionKey(tileId) !== demandRevisionKey) throw new Error('Native demand preparation was superseded');
+      || getDemandRevisionKey(tileId) !== demandRevisionKey) {
+      await result?.journeys?.release();
+      throw new Error('Native demand preparation was superseded');
+    }
     if (!result) throw new Error('The native demand worker is unavailable; reload the mod before preparing demand.');
     stats[assignments ? 'loads' : 'preparations']++;
     stats[result.diskCache === 'hit' ? 'hits' : 'calculations']++;

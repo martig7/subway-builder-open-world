@@ -9,6 +9,7 @@ import { ModStorageWorldStateAdapter } from '../../../../open-world-platform/src
 import { compactNativeSnapshot, SubwayBuilderGameAdapter } from '../../../../open-world-platform/src/runtime/adapters/subway-builder-game-adapter.js';
 import { NativeRevenueAccrual } from '../../../../open-world-platform/src/runtime/native-revenue-accrual.js';
 import { createGlobalNetwork } from '../../../../open-world-platform/src/runtime/network-projection.js';
+import { ownNativeHandoffSnapshot } from '../../../../open-world-platform/src/runtime/native-handoff-snapshot.js';
 import { evaluateOffTileNativeDemand } from '../../../../open-world-platform/src/runtime/off-tile-native-demand.js';
 import {
   OPEN_WORLD_RUNTIME_METADATA_KEY,
@@ -936,6 +937,51 @@ test('staging isolates the verifier expectation from an adapter capture that bor
   handedToNative.tracks[0].coords[0][0] = 100;
   game.native.tracks[0].coords[0][0] = 200;
   assert.equal(expected.tracks[0].coords[0][0], 0);
+});
+
+test('staging reuses a detached adapter capture for the exact verifier', async () => {
+  const { runtime, game } = setup();
+  await runtime.boot('owned-native-capture');
+  const snapshot = ownNativeHandoffSnapshot(structuredClone(game.native));
+  game.captureSnapshot = async () => snapshot;
+  await runtime.stageNavigationTransition('KCE', { stageNativeRecovery: async source => {
+    assert.equal(source, snapshot);
+    const loader = structuredClone(source);
+    loader.wallet = 999;
+  } });
+  assert.equal(runtime.world.pendingTransition.nativeSnapshot, snapshot);
+  assert.notEqual(snapshot.wallet, 999);
+});
+
+test('navigation draft excludes the obsolete derived network from its deep copy', async () => {
+  const ids=['T0','T1'];
+  const tilePackages=new MemoryTilePackageAdapter(Object.fromEntries(ids.map(tileId=>[tileId,{
+    manifest:{tileId,cityCode:tileId,schemaVersion:1,dataFiles:{}},demand:[],
+    commuteCatalog:{buildHash:'copy-budget',buckets:[],gateways:[]}}])));
+  const {runtime}=setupProjectedRuntime({tilePackages,tileCatalog:{tiles:ids.map((id,column)=>({id,column,row:0,bounds:[column,0,column+1,1]}))}});
+  await runtime.boot('navigation-copy-budget','T0');
+  const prior=runtime.world,network=prior.globalNetwork,bookmark=prior.tiles.T0.snapshot,clone=globalThis.structuredClone;let discardedCopies=0;
+  globalThis.structuredClone=value=>{
+    if(value?.globalNetwork===network||value?.tiles?.T0?.snapshot===bookmark)discardedCopies++;
+    return clone(value);
+  };
+  try{await runtime.stageNavigationTransition('T1');}finally{globalThis.structuredClone=clone;}
+  assert.equal(discardedCopies,0,'the derived network is replaced from the new native capture');
+  assert.equal(prior.globalNetwork,network,'rollback retains the original World graph');
+  assert.notEqual(runtime.world.globalNetwork,network);
+});
+
+test('failed staging cannot edit the prior derived fare groups or immutable bookmarks',async()=>{
+  const {runtime,game}=setup();await runtime.boot('fare-copy-rollback');
+  const prior=runtime.world;
+  prior.globalNetwork={nativeState:{fareGroups:[{id:'fare',routeIds:['r'],flatFare:1}]}};
+  const before=structuredClone(prior);
+  game.captureAuthoritativeGlobals=async()=>({wallet:prior.wallet,elapsedSeconds:prior.elapsedSeconds,
+    farePolicy:{fare:2,fareGroups:[{id:'fare',routeIds:['r'],flatFare:99}]}});
+  game.captureSnapshot=async()=>{throw Error('Injected capture failure');};
+  await assert.rejects(runtime.stageNavigationTransition('KCE'),/Injected capture failure/);
+  assert.equal(runtime.world,prior);
+  assert.deepEqual(prior,before);
 });
 
 test('completes a staged switch after the destination city loads through its route', async () => {

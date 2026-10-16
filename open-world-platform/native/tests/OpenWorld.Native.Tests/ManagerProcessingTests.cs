@@ -81,6 +81,28 @@ public static class ManagerProcessingTests
                 Check(output.Contains("\"assignments\":[{"),"Assignments were not streamed.");
             }
             Check(Directory.GetDirectories(Path.Combine(state,"processing-jobs")).All(path=>Path.GetFileName(path)=="cache"),"Completed job files survived.");
+            var journeyRequest = requestBody.Replace("\"cacheMode\":\"assignments\"", "\"cacheMode\":\"journeys\"");
+            using (var begun = await Post("/_processing/demand/begin", journeyRequest, "null"))
+            { using var json = JsonDocument.Parse(await begun.Content.ReadAsStringAsync()); id = json.RootElement.GetProperty("id").GetString()!; }
+            using (var upload = await Post($"/_processing/demand/{id}/chunk/0", demand, "null")) Check(upload.IsSuccessStatusCode, "Journey input upload failed.");
+            string journeyId;
+            using (var run = await Post($"/_processing/demand/{id}/run", "{}", "null"))
+            {
+                var output = await run.Content.ReadAsStringAsync(); Check(run.IsSuccessStatusCode, output);
+                journeyId = Directory.GetDirectories(Path.Combine(state, "processing-jobs", "cache", "journeys")).Select(Path.GetFileName).Single()!;
+                Check(output.Contains("manager-journey-results-v1") && output.Contains(journeyId), "Immutable result handle was not returned.");
+            }
+            using (var detail = await Post($"/_processing/journeys/{journeyId}/read", """{"ids":["p"]}""", "null"))
+            {
+                var text = await detail.Content.ReadAsStringAsync(); Check(detail.IsSuccessStatusCode, text);
+                using var rows = JsonDocument.Parse(text); Check(rows.RootElement.GetArrayLength() == 1 && rows.RootElement[0].GetProperty("id").GetString() == "p", "Detail lookup differs.");
+            }
+            using (var chunk = await Post($"/_processing/journeys/{journeyId}/read", """{"chunk":0}""", "null"))
+                Check(chunk.IsSuccessStatusCode && (await chunk.Content.ReadAsStringAsync()).Contains("homeToWork"), "Native hydration chunk is unavailable.");
+            using (var bad = await Post($"/_processing/journeys/{journeyId}/read", """{"chunk":-1}""", "null")) Check(!bad.IsSuccessStatusCode, "Negative chunk was accepted.");
+            using (var bad = await Post($"/_processing/journeys/{journeyId}/read", "{}", "https://example.com")) Check(bad.StatusCode == HttpStatusCode.Forbidden, "Untrusted journey read accepted.");
+            using (var released = await Post($"/_processing/journeys/{journeyId}/release", "{}", "null")) Check(released.IsSuccessStatusCode, "Journey release failed.");
+            using (var missing = await Post($"/_processing/journeys/{journeyId}/read", """{"ids":["p"]}""", "null")) Check(missing.StatusCode == HttpStatusCode.Gone, "Retired generation was still readable.");
             var largeContext = requestBody.Replace("\"input\":{", "\"input\":{\"padding\":\"" + new string('x', 9 * 1024 * 1024) + "\",");
             using (var oversized = await Post("/_processing/demand/begin", largeContext, "null"))
                 Check(oversized.StatusCode == HttpStatusCode.BadRequest && (await oversized.Content.ReadAsStringAsync()).Contains("Processing request is too large"), "The metadata limit was not enforced.");

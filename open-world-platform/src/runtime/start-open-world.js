@@ -1658,7 +1658,7 @@ export function startOpenWorld({
       startupDemandSettlement?.cancel();
       runtime.abandonStagedTransition({ transitionId: tileSimulationHandoff.snapshot()?.transitionId });
       await tileSimulationHandoff.cancel();
-      await cachedSimulation.setEnabled(false);
+      await cachedSimulation.setEnabled(false, { hydrateNative: false });
       game.cancelNativeTileHandoff();
     }
     // Do not let onMapReady boot against the previous native Zustand state.
@@ -1708,7 +1708,7 @@ export function startOpenWorld({
     startupDemandSettlement?.cancel();
     runtime.abandonStagedTransition({ transitionId: tileSimulationHandoff.snapshot()?.transitionId });
     await tileSimulationHandoff.cancel();
-    await cachedSimulation.setEnabled(false);
+    await cachedSimulation.setEnabled(false, { hydrateNative: false });
     game.cancelNativeTileHandoff();
     const nativeSessionId = api.gameState.getGameSessionId?.() ?? null;
     if (!nativeSessionId) throw new Error('The new game did not provide a native session ID');
@@ -2187,7 +2187,7 @@ export function startOpenWorld({
     startupDemandSettlement?.cancel();
     runtime.abandonStagedTransition({ transitionId: tileSimulationHandoff.snapshot()?.transitionId });
     void tileSimulationHandoff.cancel();
-    void cachedSimulation.setEnabled(false);
+    void cachedSimulation.setEnabled(false, { hydrateNative: false });
     game.cancelNativeTileHandoff();
     session?.dispose();
     navigationCamera = null;

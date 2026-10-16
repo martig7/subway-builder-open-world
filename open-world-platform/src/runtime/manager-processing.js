@@ -1,5 +1,6 @@
 import { nativeSaveJsonChunks } from './prototype-tile-save-client.js';
 import { createFrameBudget } from './frame-budget.js';
+import { MANAGER_JOURNEY_RESULTS_VERSION } from './manager-journey-view.js';
 
 export const MANAGER_PROCESSING_VERSION = 'manager-processing-v1';
 export const MANAGER_NATIVE_INPUT_STREAM_VERSION = 'native-demand-input-stream-v1';
@@ -128,6 +129,7 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
   if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1') throw Error('Manager processing requires the local tile server');
   let last = disabled, checkedAt = -Infinity, pendingSettings = null, disposed = false;
   const active = new Set();
+  const journeyHandles = new Set();
   const settings = async ({ fresh = false } = {}) => {
     if (disposed) throw Error('Manager processing was disposed');
     if (!fresh && now() - checkedAt < 1000) return last;
@@ -193,18 +195,46 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
       }).catch(() => {});
     }
   }
+  // Keep handles outside evaluateNative's closure so they cannot retain its
+  // uploaded network/context or the transient assignment response array.
+  function createJourneyHandle(handle) {
+    let released = false;
+    const journeys = { ...handle,
+      async read(selection) {
+        if (released) throw Error('Manager journey result was released');
+        return (await request('/_processing/journeys/' + handle.id + '/read', selection,
+          { signal: AbortSignal.timeout(30000) })).json();
+      },
+      async *assignments() { for (let chunk = 0; chunk < handle.chunks; chunk++) yield await journeys.read({ chunk }); },
+      async release() {
+        if (released) return; released = true; journeyHandles.delete(journeys);
+        await request('/_processing/journeys/' + handle.id + '/release', {}, { signal: AbortSignal.timeout(3000) }).catch(() => {});
+      },
+    };
+    journeyHandles.add(journeys);
+    return journeys;
+  }
   return {
     origin: base.origin,
     settings, request: async (route, value, options) => (await request(route, value, options)).json(),
     snapshot: () => ({ ...last, activeJobs: active.size, version: MANAGER_PROCESSING_VERSION }),
-    async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null } = {}) {
+    async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null, managerOwnedJourneys = false } = {}) {
       const assignments = [];
       const result = await run({ kind: 'native-demand', input: { tileId: input.tileId }, contextFile: true,
-        contextVersion: MANAGER_NATIVE_INPUT_STREAM_VERSION, gzip, cacheMode, ...(packagedTileId ? { packagedTileId } : {}), ...(preparedCacheKey ? { preparedCacheKey } : {}) }, bytes, {
+        contextVersion: MANAGER_NATIVE_INPUT_STREAM_VERSION, gzip, cacheMode: managerOwnedJourneys ? 'journeys' : cacheMode, ...(packagedTileId ? { packagedTileId } : {}), ...(preparedCacheKey ? { preparedCacheKey } : {}) }, bytes, {
         context: () => nativeSaveJsonChunks(input, { replacer }),
         onAssignments: batch => { for (const row of batch) assignments.push(row); }, onReset: () => { assignments.length = 0; },
       });
-      return cacheMode === 'assignments' ? { ...result, assignments, processing: 'manager' } : { ...result, processing: 'manager' };
+      let journeys;
+      if (managerOwnedJourneys) {
+        const handle = result.journeyResults;
+        if (handle?.version !== MANAGER_JOURNEY_RESULTS_VERSION || !/^[a-f0-9]{32}$/.test(handle.id)
+          || handle.scope?.tileId !== input.tileId || handle.scope.nativeSessionId !== input.worldId
+          || handle.scope.evaluationKey !== result.profile?.evaluationKey || handle.count !== assignments.length
+          || !Number.isInteger(handle.chunks) || handle.chunks < 1 || handle.chunks > 4096) throw Error('Invalid manager journey result generation');
+        journeys = createJourneyHandle(handle);
+      }
+      return cacheMode === 'assignments' ? { ...result, assignments, journeys, processing: 'manager' } : { ...result, processing: 'manager' };
     },
     async evaluateCross(input) {
       const { journeyFare, tileCatalog, ...compact } = input;
@@ -216,7 +246,7 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
         () => nativeSaveJsonChunks(compact, { replacer }), { quoteFares: journeyFare });
     },
     streamJson: value => nativeSaveJsonChunks(value),
-    dispose() { disposed = true; for (const job of active) job.abort(); active.clear(); },
+    dispose() { for (const handle of journeyHandles) void handle.release(); disposed = true; for (const job of active) job.abort(); active.clear(); },
   };
 }
 

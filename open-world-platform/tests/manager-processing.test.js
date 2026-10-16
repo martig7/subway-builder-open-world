@@ -39,7 +39,7 @@ async function helper(request, bytes, quoteFares, context, frames) {
    reply:async value=>{child.stdin.write(JSON.stringify(value,processingReplacer)+'\n')}});
   const [code]=await exited; assert.equal(code,0,error);
   if(frames)frames.push(...wire.trim().split('\n').map(line=>JSON.parse(line)));
-  return {...value,...(request.cacheMode==='assignments'?{assignments}:{})};
+  return {...value,...(['assignments','journeys'].includes(request.cacheMode)?{assignments}:{})};
  } finally { if(child?.exitCode===null)child.kill(); await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:100}); }
 }
 test('separate demand helper preserves assignments, profile and finance',async()=>{
@@ -49,6 +49,47 @@ test('separate demand helper preserves assignments, profile and finance',async()
  assert.deepEqual(actual.assignments,assignments);
  assert.deepEqual(actual.profile,direct.profile);
  assert.equal(actual.diskCache,'written');
+});
+
+test('manager-owned journeys return identical modes and finance without sending path geometry',async()=>{
+ const bytes=new TextEncoder().encode(JSON.stringify(demand)),request=input(),assignments=[];
+ const direct=await runNativeDemandWorkerJob({bytes,input:request,cacheMode:'assignments'},{emitAssignments:rows=>assignments.push(...rows)});
+ const frames=[];
+ const actual=await helper({kind:'native-demand',input:request,cacheMode:'journeys'},bytes,null,null,frames);
+ assert.equal(actual.journeyResults?.version,'manager-journey-results-v1');
+ assert.equal(actual.journeyResults.count,demand.pops.length);
+ assert.deepEqual(actual.profile,direct.profile);
+ assert.equal(actual.assignments.length,assignments.length);
+ for(let i=0;i<assignments.length;i++)for(const direction of ['homeToWork','workToHome']){
+  const {transitPaths,...expected}=assignments[i].commutes[direction];
+  assert.deepEqual(actual.assignments[i].commutes[direction],{...expected,transitPaths:[]});
+ }
+ assert.ok(!JSON.stringify(frames).includes('fromStopCoords'),'geometry must remain in the manager');
+});
+
+test('renderer validates and retires manager result generations through the same processing client',async()=>{
+ const id='a'.repeat(32),handleId='b'.repeat(32),request=input(),profile={evaluationKey:'exact'},frames=[];
+ const compact=[{id:'p',commutes:{homeToWork:{transitPaths:[]}}}];
+ await emitProcessingValue({profile,journeyResults:{version:'manager-journey-results-v1',id:handleId,
+   scope:{tileId:'A',nativeSessionId:'test',evaluationKey:'exact'},count:1,chunks:1}},frame=>frames.push(frame));
+ const calls=[];
+ const client=createManagerProcessing({baseUrl:'http://127.0.0.1:8799',fetchFn:async(url,options)=>{
+   const route=new URL(url).pathname;calls.push({route,body:options?.body});
+   if(route.endsWith('/begin'))return Response.json({id});
+   if(route.endsWith('/run'))return new Response([{type:'assignments',assignments:compact},...frames,
+     {type:'complete',version:'manager-processing-helper-v1'}].map(value=>JSON.stringify(value)).join('\n')+'\n');
+   if(route.endsWith('/read'))return Response.json([{id:'p',commutes:{homeToWork:{transitPaths:['exact-path']}}}]);
+   return Response.json({});
+ }});
+ const result=await client.evaluateNative(new TextEncoder().encode('{}'),request,{cacheMode:'assignments',managerOwnedJourneys:true});
+ assert.equal(JSON.parse(calls.find(c=>c.route.endsWith('/begin')).body).cacheMode,'journeys');
+ assert.deepEqual(result.assignments,compact);
+ const chunks=[];for await(const rows of result.journeys.assignments())chunks.push(...rows);
+ assert.equal(chunks[0].commutes.homeToWork.transitPaths[0],'exact-path');
+ await result.journeys.release();await result.journeys.release();
+ assert.equal(calls.filter(c=>c.route.endsWith('/release')).length,1);
+ await assert.rejects(result.journeys.read({ids:['p']}),/released/);
+ client.dispose();
 });
 
 test('cross-demand sends each fare station once across multiple native quote batches',async()=>{

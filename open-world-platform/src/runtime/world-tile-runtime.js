@@ -15,6 +15,7 @@ import {
 } from './network-projection.js';
 import { CANONICAL_NATIVE_NETWORK_MODE, SHARED_TRANSIT_STATE_KEYS } from './shared-transit-network.js';
 import { stripVerifiedNativeHandoffNetwork } from './native-handoff-verification.js';
+import { nativeHandoffSnapshot } from './native-handoff-snapshot.js';
 import { fareSegmentsFromStationRoutes, quoteJourneyFare } from './journey-fare.js';
 import { repairNativeStateRouteTimings } from './route-timing-integrity.js';
 import {
@@ -48,6 +49,24 @@ const DERIVED_PROFILE_FIELDS = ['schemaVersion', 'ridershipRecording', 'hourly',
 
 function disposableProfile(profile) {
   return Object.fromEntries(DERIVED_PROFILE_FIELDS.filter(key => Object.hasOwn(profile, key)).map(key => [key, deepCopy(profile[key])]));
+}
+
+// Snapshots are opaque, immutable Native Save inputs. Staging replaces the
+// source bookmark and the derived network; only mutable World state needs a
+// deep copy. Fare reconciliation replaces nativeState.fareGroups before capture,
+// so it owns both network shells even while borrowing their heavy arrays.
+function navigationWorldDraft(world) {
+  const { globalNetwork, tiles, pendingTransition, ...mutable } = world;
+  const draft = deepCopy(mutable);
+  draft.globalNetwork = globalNetwork ? { ...globalNetwork,
+    nativeState: { ...globalNetwork.nativeState } } : globalNetwork;
+  draft.tiles = Object.fromEntries(Object.entries(tiles).map(([id, { snapshot, ...tile }]) => [id,
+    { ...deepCopy(tile), snapshot }]));
+  if (pendingTransition) {
+    const { nativeSnapshot, ...metadata } = pendingTransition;
+    draft.pendingTransition = deepCopy(metadata);
+  } else draft.pendingTransition = pendingTransition;
+  return draft;
 }
 
 function cacheNetworkProfile(profile, deterministic = false) {
@@ -1723,7 +1742,10 @@ export class WorldTileRuntime {
         requireCurrent();
         await this.tilePackages.prepare(tileId); // fail before pausing or persisting
         requireCurrent();
-        draft = deepCopy(requestedWorld);
+        // This operation replaces the derived network from a detached native
+        // capture below. Keep the prior immutable network for rollback without
+        // cloning it into a draft that immediately discards that clone.
+        draft = navigationWorldDraft(requestedWorld);
         await checkpoint();
         requireCurrent();
         await this.#registerCommuteCatalog(draft, tileId);
@@ -1739,7 +1761,7 @@ export class WorldTileRuntime {
         if (!lease) throw new Error('Another transition currently holds the world lease');
         await this.#captureAuthoritativeGlobals(draft);
         requireCurrent();
-        const sourceSnapshot = await this.game.captureSnapshot(draft.tiles[sourceId].snapshot);
+        const sourceSnapshot = nativeHandoffSnapshot(await this.game.captureSnapshot(draft.tiles[sourceId].snapshot));
         requireCurrent();
         await this.game.validateSnapshot(sourceSnapshot);
         requireCurrent();
@@ -1776,7 +1798,7 @@ export class WorldTileRuntime {
           // strips it so the native save remains the only durable topology.
           // captureSnapshot's first native generateSave path can borrow live
           // arrays. Keep the verifier independent of native loader mutations.
-          nativeSnapshot: deepCopy(sourceSnapshot),
+          nativeSnapshot: sourceSnapshot,
         };
         assertWorld(draft, this.tileIds);
         await checkpoint();
