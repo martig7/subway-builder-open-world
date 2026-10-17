@@ -75,6 +75,7 @@ import { installNativeArrowWorkerBridge } from './native-arrow-worker-bridge.js'
 import { installNativeDemandSubscriptionGuard } from './native-demand-subscription-guard.js';
 import { createNativeConstructionReader, createNativeConstructionPreviewScheduler } from './native-construction-preview.js';
 import { installEarlyNativeMapLayerGuard } from './native-map-layer-preload.js';
+import { bootstrapSavedDemandForecast, checkpointSavedDemandForecast } from './saved-demand-forecast.js';
 import { NATIVE_RELIABILITY_SNAPSHOT_VERSION } from './native-reliability-snapshot.js';
 import { NATIVE_DIRECTED_TRACK_SEARCH_VERSION } from './native-directed-track-search.js';
 import { prepareTileOwnership } from './tile-ownership.js';
@@ -738,7 +739,7 @@ export function startOpenWorld({
     post: posting => game.postBackgroundNativeFinanceNow(posting, { includeFinancialHistory: false }),
     onReplace: () => {
       const profile = demandForecast.profileForTile(currentCityCode());
-      if (profile) cachedSimulation.replaceForecast(profile);
+      if (profile) { cachedSimulation.replaceForecast(profile);checkpointSavedDemandForecast(game.callbacks.getState(), runtime.getWorldId(), profile); }
     },
   });
   runtime.forecastAccounting = () => demandForecast.snapshot().owned;
@@ -801,6 +802,7 @@ export function startOpenWorld({
           const compact = compactRevenueProfile(profile);
           startupTileForecast = { profile: compact, epoch, worldId: runtime.getWorldId(),
             nativeSessionId, tileId: contextTileId };
+          checkpointSavedDemandForecast(game.callbacks.getState(), runtime.getWorldId(), compact);
           cachedSimulation.replaceForecast(compact);
           await restoreSavedSimulationChoice(owner, epoch, { deferAssignments: true });
           if (current()) recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-active-forecast-ready',
@@ -996,6 +998,7 @@ export function startOpenWorld({
         return { ...state, enabled: requested, status: 'error', error: startup.error };
       }
       return { ...state, enabled: requested,
+        backgroundError: state.enabled && startup?.status === 'failed' ? startup.error : null,
         activeForecastOnly: Boolean(state.enabled && state.forecastOnly && !demandForecast.snapshot().ready),
         backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && forecastForTile(currentCityCode())
           && (startup?.status === 'preparing' || session?.modeShareInvalidation.snapshot().running))),
@@ -1569,6 +1572,22 @@ export function startOpenWorld({
           await restoreSavedSimulationChoice(startingSession, loadEpoch, { deferAssignments: true });
           recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-forecast-ready',
             version: demandForecast.snapshot().version, simulationReadyAt: Date.now() });
+        } else {
+          const source = game.callbacks.getState(), epoch = loadEpoch, sessionId = source.gameSessionId;
+          const current = () => ownsSession(startingSession) && epoch === loadEpoch && source.gameSessionId === sessionId
+            && game.callbacks.getState().gameSessionId === sessionId && currentCityCode() === loadedCityCode
+            && game.callbacks.getState().demandData?.popsMap === source.demandData?.popsMap;
+          const savedForecast = await bootstrapSavedDemandForecast(source, runtime.getWorldId(), { isCurrent: current });
+          if (savedForecast && current()) {
+            startupTileForecast = { profile: savedForecast.profile, epoch, worldId: runtime.getWorldId(),
+              nativeSessionId: sessionId, tileId: loadedCityCode };
+            diagnostics.savedDemandForecast = { source: savedForecast.source, knownDirections: savedForecast.knownDirections,
+              version: 'native-save-demand-forecast-v1', dailyRevenue: savedForecast.profile.dailyRevenue,
+              attributedDailyRevenue: savedForecast.profile.hourly.reduce((n, h) => n + Object.values(h.revenueByRoute).reduce((a, v) => a + v, 0), 0) };
+            await restoreSavedSimulationChoice(startingSession, epoch, { deferAssignments: true });
+            recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-saved-demand-forecast-ready',
+              version: 'native-save-demand-forecast-v1', simulationReadyAt: Date.now() });
+          }
         }
         trackSimulationPreparation(deferStartupModeShare('startup', api.gameState.getCurrentDay?.() ?? null, startingSession));
         diagnostics.startup = {

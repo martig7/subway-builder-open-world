@@ -340,8 +340,14 @@ function referencedTrackIds(route) {
  * already-computed native mode choices, so it follows the game's catchments,
  * paths, fares and income model without running inactive demand every hour.
  */
-export function calculateNativeRevenueProfile(pops = [], {
+export function calculateNativeRevenueProfile(pops = [], options = {}) {
+  const steps = nativeRevenueProfileSteps(pops, options);
+  for (;;) { const next = steps.next();if (next.done) return next.value; }
+}
+
+export function* nativeRevenueProfileSteps(pops = [], {
   financeOwnedRouteIds = [], fareGroups = [], routes = [], legacyFare = 0, journeyFareQuote = null,
+  includeUnattributedRidership = false,
 } = {}) {
   const quote = journeyFareQuote ?? createJourneyFareQuote({ fareGroups, routes, legacyFare });
   const hourly = Array.from({ length: HOURS_PER_DAY }, emptyHour);
@@ -404,7 +410,7 @@ export function calculateNativeRevenueProfile(pops = [], {
           ?? [segment.fromStopId, segment.toStopId] }))
         .filter(segment => segment.stationIds.length >= 2 && segment.stationIds.every(Boolean))
         .map(({ routeId, stationIds }) => ({ routeId, stationIds: [...stationIds] }));
-      if (stationRoutes.length) {
+      if (stationRoutes.length || includeUnattributedRidership) {
         const departure = direction === 'homeToWork' ? pop.homeDepartureTime : pop.workDepartureTime;
         for (const [hour, riders] of wholePeopleDistribution(departureDistribution(departure,
           direction === 'homeToWork' ? NATIVE_HOME_DEPARTURE_PROBABILITIES : NATIVE_WORK_DEPARTURE_PROBABILITIES),
@@ -433,6 +439,7 @@ export function calculateNativeRevenueProfile(pops = [], {
       );
     }
     transitPopulation += popTransitPopulation;
+    yield;
   }
   // The ledger keeps one summary record per (origin, hour, route set) instead
   // of one row per pop. Sizes and fares are summed exactly; per-pop detail

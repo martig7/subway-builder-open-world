@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using OpenWorld.TileServer;
+using Microsoft.AspNetCore.Http;
 
 
 
@@ -26,6 +27,7 @@ public static class ManagerProcessingTests
         var settings = new ProcessingSettingsStore(state);
         Check(!settings.Snapshot().DemandEnabled && !settings.Snapshot().SavesEnabled && !settings.Snapshot().StationNamingEnabled, "Default choices must all be off.");
         settings.Set(new(true, true, true));
+        await CheckStageStalls(root, settings);
         Check(new ProcessingSettingsStore(state).Snapshot() == new ProcessingSettings(true,true,true), "Choices did not survive restart.");
         settings.Set(new());
         using var reservation = new TcpListener(IPAddress.Loopback, 0);
@@ -44,7 +46,10 @@ public static class ManagerProcessingTests
             for (var tries=0; tries<100 && token is null; tries++)
             {
                 if(server.HasExited) throw new InvalidOperationException("Test server exited before health check.");
-                try { using var health=await client.GetAsync("/_health"); if(health.IsSuccessStatusCode) token=health.Headers.GetValues("X-PMTiles-Server-Instance").Single(); }
+                try { using var health=await client.GetAsync("/_health"); if(health.IsSuccessStatusCode) {
+                    token=health.Headers.GetValues("X-PMTiles-Server-Instance").Single();
+                    Check(health.Headers.GetValues("X-OpenWorld-Demand-Stalls").Single()==DemandProcessingService.StallDetectionVersion,"Stage stall policy missing.");
+                } }
                 catch(HttpRequestException) { }
                 if(token is null) await Task.Delay(100);
             }
@@ -139,4 +144,32 @@ public static class ManagerProcessingTests
         }
     }
     private static void Check(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}
+
+    private static async Task CheckStageStalls(string root, ProcessingSettingsStore settings)
+    {
+        var helperRoot = Path.Combine(root, "fake-helper");
+        Directory.CreateDirectory(helperRoot);
+        var nodeName = OperatingSystem.IsWindows() ? "node.exe" : "node";
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "processing", nodeName), Path.Combine(helperRoot, nodeName));
+        var helper = Path.Combine(helperRoot, "manager-processing.cjs");
+        using var metadata = JsonDocument.Parse("""{"version":"manager-processing-v1","kind":"native-demand"}""");
+        foreach (var stalls in new[] { false, true })
+        {
+            // Total productive work lasts longer than a lease. Only silence expires it.
+            await File.WriteAllTextAsync(helper, stalls
+                ? "console.log('started');setInterval(()=>{},1000);"
+                : "let n=0;const t=setInterval(()=>{console.log(++n);if(n===10)clearInterval(t)},40);");
+            using var service = new DemandProcessingService(Path.Combine(root, "stall-state"), settings, helperRoot,
+                outputStallTimeout: TimeSpan.FromMilliseconds(250));
+            var id = service.Begin(metadata.RootElement);
+            var context = new DefaultHttpContext(); context.Response.Body = new MemoryStream();
+            if (stalls)
+            {
+                try { await service.Run(id, context); throw new InvalidOperationException("Silent helper did not time out."); }
+                catch (TimeoutException ex) { Check(ex.Message.Contains("demand output stalled"), "Output stall lost its stage."); }
+            }
+            else await service.Run(id, context);
+            Check(!Directory.Exists(Path.Combine(root, "stall-state", "processing-jobs", id)), "Stalled helper was not cleaned up.");
+        }
+    }
 }

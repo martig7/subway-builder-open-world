@@ -98,6 +98,7 @@ async function main() {
     try {
       const value = await runNativeDemandWorkerJob({ ...request, input, bytes,
         cacheMode: journeys ? 'assignments' : request.cacheMode }, {
+        onProgress: progress => emit({ type: 'progress', ...progress }),
         store: diskStore(path.join(cacheRoot, 'native')),
         emitAssignments: async assignments => emitProcessingAssignments(journeys ? await journeys.append(assignments) : assignments),
         resetAssignments: async () => {
@@ -129,7 +130,8 @@ async function main() {
     const input = request.inputFile ? JSON.parse(await readFile(path.join(directory, 'input.bin'), 'utf8'), processingReviver) : request.input;
     let prepared;
     if (request.quoteFares) {
-      prepared = await prepareManagerRoutes(input, { workers: request.routingWorkers ?? 2 });
+      prepared = await prepareManagerRoutes(input, { workers: request.routingWorkers ?? 2,
+        onProgress: progress => emit({ type: 'progress', ...progress }) });
       fares = { requests: prepared.fareRequests, stations: prepared.stations };
     } else handle({ id: 1, type: 'evaluate', input, quoteFares: false });
     if (fares) {

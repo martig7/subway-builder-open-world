@@ -1,5 +1,5 @@
 import { createTransitCapacityLedger, TRANSIT_CAPACITY_VERSION, beginCapacityEvaluation } from './transit-capacity.js';
-import { calculateCrossTileModeShares, createBoundedCrossTileRoutingCache, createRoutingSnapshot, CROSS_ROUTING_CACHE_VERSION } from './cross-tile-mode-choice.js';
+import { calculateCrossTileModeShares, crossTileModeShareSteps, createBoundedCrossTileRoutingCache, createRoutingSnapshot, CROSS_ROUTING_CACHE_VERSION } from './cross-tile-mode-choice.js';
 import { aggregateCompletedCommutes } from './completed-commute-aggregation.js';
 import { fareSegmentsFromStationRoutes, quoteJourneyFare, createJourneyFareQuote } from './journey-fare.js';
 import { createIncrementalNativeDemandProfileMerger } from './incremental-commute-aggregation.js';
@@ -430,13 +430,17 @@ export function* nativeDemandEvaluationBatches(input) {
         [`out:${p[0]}`, ...p.slice(1)],
         [`return:${p[0]}`, p[1], p[3], p[2], p[4], p[5], p[6], p[8], p[7]],
       ]);
-      const allocations = calculateCrossTileModeShares({ worldId: input.worldId, routingCache,
+      const allocationSteps = crossTileModeShareSteps({ worldId: input.worldId, routingCache,
         crossDemand: { ...normalized.demand, pops: events }, networkProfiles: prepared.routingSnapshot.profiles,
         routingSnapshot: prepared.routingSnapshot, capacityLedger: prepared.capacityLedger, capacityOnly: true,
         routingIntermediates,
         fare: legacyFare, journeyFare: (stationRoutes, stationById) => prepared.routingFareQuote({
           segments: fareSegmentsFromStationRoutes(stationRoutes, stationById) }), gatewayCatalog: {} });
-      prepared.capacityOutcomes = allocations.capacityOutcomes;
+      for (;;) {
+        const next = allocationSteps.next();
+        if (next.done) { prepared.capacityOutcomes = next.value.capacityOutcomes; break; }
+        if (input.routingProgress) yield { progress: { phase: 'native-capacity', ...next.value } };
+      }
     }
     for (let offset = 0; offset < Math.max(1, demand.pops.length); offset += size) {
       const pops = demand.pops.slice(offset, offset + size);

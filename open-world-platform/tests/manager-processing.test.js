@@ -156,6 +156,19 @@ test('renderer pipelines four fare replies and propagates asynchronous reply fai
  assert.deepEqual(result,{ok:true});assert.equal(peak,4);assert.equal(active,0);
  await assert.rejects(readManagerDemandResponse(response(),{quoteFares:()=>({total:2}),reply:async()=>{throw Error('quote channel failed')}}),/quote channel failed/);
 });
+test('a failed fare reply interrupts a response that is still waiting for the manager', async () => {
+ const frames = [{ type: 'fare-stations', stations: [] },
+  { type: 'fare-requests', sequence: 0, requests: [{ key: 'k', stationRoutes: [] }] }];
+ let cancelled = false;
+ const response = new Response(new ReadableStream({ start(controller) {
+  controller.enqueue(new TextEncoder().encode(frames.map(v => JSON.stringify(v)+'\n').join('')));
+ }, cancel() { cancelled = true; } }));
+ await assert.rejects(readManagerDemandResponse(response, { quoteFares: () => ({ total: 2 }),
+  reply: async () => { await new Promise(resolve => setTimeout(resolve, 10)); throw Error('fare transport stalled'); } }),
+ /fare transport stalled/);
+ assert.equal(cancelled, true);
+});
+
 test('manager selection precedes renderer memory admission and never falls back on failure',async()=>{
  let local=0,external=0;
  const service=createOffMainThreadNativeDemandEvaluator({workerSource:'x',WorkerClass:class{constructor(){local++}},

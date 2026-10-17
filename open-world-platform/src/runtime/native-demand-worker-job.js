@@ -22,7 +22,7 @@ async function decodeDemand(bytes, gzip) {
 // Called serially by the client. No raw demand, graph, assignments or search
 // labels survive a completed job. Only a small chunk is cloned to IDB at once.
 export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cacheMode = null, preparedCacheKey = null }, {
-  store, emitAssignments = () => {}, resetAssignments = () => {},
+  store, emitAssignments = () => {}, resetAssignments = () => {}, onProgress = () => {},
   digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', value)), byte => byte.toString(16).padStart(2, '0')).join(''),
   evaluateBatches = nativeDemandEvaluationBatches,
 } = {}) {
@@ -49,6 +49,7 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
             if (!Array.isArray(value.assignments) || value.profile?.hourly?.length !== 24) throw new Error('Invalid demand cache chunk');
             cachedProfile = merge(cachedProfile, value.profile);
             if (cacheMode === 'assignments') await emitAssignments(value.assignments);
+            await onProgress({ phase: 'native-cache', completed: index + 1 });
           }
           return { status: 'cached', profile: merge.finalize(cachedProfile), diskCache: 'hit', cacheBytes: manifest.bytes, cacheKey: manifest.key };
         }
@@ -60,7 +61,8 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
     }
     let profile = null, chunks = 0, cacheBytes = 0;
     const demand = await decodeDemand(bytes, gzip);
-    for (const batch of evaluateBatches({ ...input, demand, routingCache })) {
+    for (const batch of evaluateBatches({ ...input, demand, routingCache, routingProgress: true })) {
+      if (batch.progress) { await onProgress(batch.progress); continue; }
       profile = merge(profile, batch.profile);
       if (disk) {
         try {
@@ -76,6 +78,7 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
       }
       if (cacheMode === 'assignments') await emitAssignments(batch.assignments);
       chunks++;
+      await onProgress({ phase: 'native-routing', completed: chunks });
     }
     if (disk) {
       try { await store.write('manifest', { key, contextKey, chunks, bytes: cacheBytes }); }

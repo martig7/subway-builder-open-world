@@ -1,0 +1,171 @@
+{
+  "date": "2026-10-17",
+  "consumer": {
+    "manifestId": "local.japan-open-world",
+    "directory": "prototype/japan/mod"
+  },
+  "save": {
+    "name": "[Auto] 2026-10-17_15-50-54",
+    "sha256": "16f96eace218cb4f0acc1d614e8b63511aaaac8789cad59e5cc85e31caf8a7a4",
+    "tileId": "JP_PREF_40",
+    "stations": 1818,
+    "tracks": 11624,
+    "trains": 1586
+  },
+  "conditions": {
+    "runs": 1,
+    "pollIntervalMs": 1000,
+    "paused": true,
+    "derivedCache": "Japan entries and metadata cleared before each timed run; World Records and Native Saves preserved",
+    "managerCache": "Existing bounded native preparation cache retained for both runs",
+    "launch": "Diagnostic Electron launch with background timer and renderer throttling disabled",
+    "scope": "Time from reload request to observed readiness; full forecast excludes optional journey hydration",
+    "limitations": [
+      "Single runs on a live development machine; not a statistical speed estimate",
+      "Idle renderer capture, without blueprint drawing or pan/zoom play capture"
+    ]
+  },
+  "startup": {
+    "baseline": {
+      "ultraReadyMs": 301885,
+      "fullForecastReadyMs": 347511,
+      "modStartupMs": 20460
+    },
+    "candidate": {
+      "ultraReadyMs": 47351,
+      "fullForecastReadyMs": 280408,
+      "modStartupMs": 23899,
+      "savedDemand": {
+        "source": "native-save-demand",
+        "knownDirections": 112562,
+        "version": "native-save-demand-forecast-v1",
+        "dailyRevenue": 3426425601,
+        "attributedDailyRevenue": 0
+      }
+    },
+    "sameClockAndBalance": true,
+    "clock": 473192928,
+    "money": "143241713908582.75",
+    "forecastTiles": 47
+  },
+  "crossRouting": {
+    "baseline": {
+      "version": "baseline",
+      "workers": 4,
+      "prepareMs": 10750.8855,
+      "totalMs": 17178.6817,
+      "peakRssMiB": 1950.109375,
+      "entries": 78581,
+      "fares": 79407,
+      "progressFrames": 0,
+      "maxProgressGapMs": 0,
+      "outputHash": "1f3e2711d12b7a31368bf0f7096205b19bfdd2682c33b7185ce9dcb0e4b4cd85",
+      "inputHash": "e34130afadee06602a92f6d30e9f23e3cd74463a3b4702bace96847f7096194e"
+    },
+    "twoWorkers": {
+      "version": "small-batches",
+      "workers": 2,
+      "prepareMs": 14153.3945,
+      "totalMs": 20296.133800000003,
+      "peakRssMiB": 2088.828125,
+      "entries": 78581,
+      "fares": 79407,
+      "progressFrames": 4535,
+      "maxProgressGapMs": 423.7522,
+      "outputHash": "1f3e2711d12b7a31368bf0f7096205b19bfdd2682c33b7185ce9dcb0e4b4cd85",
+      "inputHash": "e34130afadee06602a92f6d30e9f23e3cd74463a3b4702bace96847f7096194e"
+    },
+    "fourWorkers": {
+      "version": "small-batches",
+      "workers": 4,
+      "prepareMs": 8615.8895,
+      "totalMs": 14854.7953,
+      "peakRssMiB": 2636.55078125,
+      "entries": 78581,
+      "fares": 79407,
+      "progressFrames": 4502,
+      "maxProgressGapMs": 453.73490000000004,
+      "outputHash": "1f3e2711d12b7a31368bf0f7096205b19bfdd2682c33b7185ce9dcb0e4b4cd85",
+      "inputHash": "e34130afadee06602a92f6d30e9f23e3cd74463a3b4702bace96847f7096194e"
+    },
+    "comparison": "Exact SHA-256 equality of complete results excluding routing diagnostics, using captured authoritative native fare quotes",
+    "memoryScope": "Peak RSS of the isolated replay process including routing worker threads, loaded input and fare quotes; excludes the game renderer"
+  },
+  "nativeRouting": {
+    "results": [
+      {
+        "version": "baseline",
+        "ms": 10249.3598,
+        "profileHash": "2406619e8e81b8c844662065290f72ae64d45ee6e01a564d51aa65c6074a937c",
+        "assignmentHash": "73b7735bb1350584ff8f18eef647fe79a3dddc5682f5352f78a97a6a652570b4",
+        "assignments": 56281,
+        "progressFrames": 0,
+        "dailyRevenue": 6444783410.25,
+        "ridership": 1150957
+      },
+      {
+        "version": "small-batches",
+        "ms": 10513.5451,
+        "profileHash": "2406619e8e81b8c844662065290f72ae64d45ee6e01a564d51aa65c6074a937c",
+        "assignmentHash": "73b7735bb1350584ff8f18eef647fe79a3dddc5682f5352f78a97a6a652570b4",
+        "assignments": 56281,
+        "progressFrames": 7476,
+        "dailyRevenue": 6444783410.25,
+        "ridership": 1150957
+      }
+    ],
+    "comparison": "Exact native profile equality excluding routing diagnostics; exact ordered serialized assignment hash"
+  },
+  "accounting": {
+    "from": 473193168,
+    "to": 473193408,
+    "revenue": 132210967.95000005,
+    "expectedRevenue": 132210967.95,
+    "expenses": 40952423.97836685,
+    "moneyDelta": 91258544,
+    "ridership": 51179,
+    "expectedRidership": 51179,
+    "routesVerified": 52,
+    "duplicateSaveUnchanged": true,
+    "savedForecastBytes": 482728,
+    "moneyTolerance": 0.1,
+    "moneyToleranceReason": "The native double balance is about 143 trillion; its representable step is 0.03125",
+    "ratesOnly": true
+  },
+  "smoothness": {
+    "status": "ready",
+    "version": "forecast-batch-smoothness-v1",
+    "start": 117627.90000000037,
+    "maxTimerDelayMs": 1410.2999999988824,
+    "longTasks": 20,
+    "maxLongTaskMs": 1443,
+    "heapPeak": 703000000,
+    "ms": 162789.5
+  },
+  "stallPolicy": {
+    "routingWorkerNoCompletedCohortMs": 120000,
+    "clientNoProgressMs": 180000,
+    "managerNoOutputMs": 180000,
+    "fareWindowNoReplyMs": 60000,
+    "wholeJobDeadline": false,
+    "skipsUnfinishedRoutes": false,
+    "keepsPreviousForecast": true
+  },
+  "validation": {
+    "platformTests": 1493,
+    "japanTests": 7,
+    "nativeManagerSuite": "passed, including a silent helper and productive work longer than its stall lease",
+    "markers": [
+      "manager-routing-pool-v2-small-batches",
+      "manager-processing-progress-watchdog-v1",
+      "manager-demand-stage-stalls-v1",
+      "native-save-demand-forecast-v1"
+    ],
+    "nativeGameArchiveSha256": "D6D7999F1B0AE5AD6E868E879052A3BE5EF3E57B386EDF35C3488EB57B314960"
+  },
+  "findings": [
+    "Small worker replies contain candidate data only; the parent retains the immutable network once. A regression test prevents resending it with every batch.",
+    "Legacy Native Save summaries provide total income and ridership when paths are absent. Per-route attribution is available after the forecast completes and is retained by new compact rate checkpoints.",
+    "The idle renderer sample still observed a 1443 ms long task. Smaller routing batches do not eliminate all UI stalls."
+  ]
+}

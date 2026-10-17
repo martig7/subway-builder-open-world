@@ -99,6 +99,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-OpenWorld-Native-Logs"] = NativeLogCapture.Version;
     context.Response.Headers["X-OpenWorld-Save-Writer"] = PrototypeSaveWriterService.LocationVersion;
     context.Response.Headers["X-OpenWorld-Processing"] = ProcessingSettingsStore.Version;
+    context.Response.Headers["X-OpenWorld-Demand-Stalls"] = DemandProcessingService.StallDetectionVersion;
     context.Response.Headers[instanceHeader] = instanceId;
     try
     {

@@ -218,6 +218,21 @@ test('capacity allocation is invariant to pop input order and batch size', () =>
 });
 
 
+test('native capacity routing streams small progress batches before assignment publication without changing results', async () => {
+  const input = beginCapacityEvaluation(fixture({ count: 40 })).input;
+  const expected = evaluateOffTileNativeDemand(input);
+  const bytes = new TextEncoder().encode(JSON.stringify(input.demand));
+  delete input.demand;
+  const progress = [], assignments = [];
+  const actual = await runNativeDemandWorkerJob({ bytes, input, cacheMode: 'assignments' }, {
+    emitAssignments: rows => assignments.push(...rows),
+    onProgress: p => { progress.push(p); if (p.phase === 'native-capacity') assert.equal(assignments.length, 0); },
+  });
+  assert.deepEqual(progress.filter(p => p.phase === 'native-capacity').map(p => p.completed), [16, 32, 48, 64, 80]);
+  assert.deepEqual(assignments, expected.assignments);
+  assert.deepEqual(actual.profile, expected.profile);
+});
+
 test('worker disk hits preserve reservations and carried assignments', async () => {
   const input = fixture({ count: 40, batchSize: 7 });
   const demand = input.demand; delete input.demand;

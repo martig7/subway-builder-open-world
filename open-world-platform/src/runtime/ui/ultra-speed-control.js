@@ -15,6 +15,7 @@ export function UltraSpeedControl({ React, simulation, id = 'open-world-cached-s
         : state?.status === 'unavailable' ? 'Load a city to use Ultra speed.'
         : state?.status === 'restoring' ? state.nativeFallback ? 'Native simulation continues while the first forecast is prepared…' : 'Restoring Ultra-high-speed mode after the network loads…'
         : state?.status === 'calculating' ? 'Calculating journeys… Time waits for the cache.'
+        : state?.enabled && state.backgroundError ? `Ultra speed continues on the previous forecast. Forecast update failed: ${state.backgroundError}`
         : state?.enabled && state.activeForecastOnly ? 'Ultra speed is running on this city’s forecast. Preparing the rest of the World in the background…'
         : state?.enabled && (state.forecastOnly || state.backgroundCalculating) ? 'Simulation is running on the previous forecast. Updating journeys in the background…'
         : state?.enabled ? `${(state.assignedPops ?? 0).toLocaleString()} pop groups assigned · ${Math.round(state.dailyRidership ?? 0).toLocaleString()} estimated daily rides`

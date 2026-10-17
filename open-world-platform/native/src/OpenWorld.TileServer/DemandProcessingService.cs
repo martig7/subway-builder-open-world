@@ -6,11 +6,13 @@ namespace OpenWorld.TileServer;
 /// <summary>One disposable, separately bounded Node process; the renderer never runs its jobs.</summary>
 public sealed class DemandProcessingService : IDisposable
 {
+    public const string StallDetectionVersion = "manager-demand-stage-stalls-v1";
     public const long MaximumInputBytes = 256L * 1024 * 1024;
     public const long MaximumOutputBytes = 512L * 1024 * 1024;
     private readonly string root, node, helper;
     private readonly ProcessingSettingsStore settings;
     private readonly ArchiveCatalog? catalog;
+    private readonly TimeSpan outputStallTimeout;
     private readonly object gate = new();
     private Job? job;
     private readonly Timer reaper;
@@ -29,7 +31,8 @@ public sealed class DemandProcessingService : IDisposable
         public SemaphoreSlim ReplyGate { get; } = new(1);
     }
 
-    public DemandProcessingService(string stateRoot, ProcessingSettingsStore settings, string? helperRoot = null, ArchiveCatalog? catalog = null)
+    public DemandProcessingService(string stateRoot, ProcessingSettingsStore settings, string? helperRoot = null, ArchiveCatalog? catalog = null,
+        TimeSpan? outputStallTimeout = null)
     {
         root = Path.Combine(Path.GetFullPath(stateRoot), "processing-jobs");
         var installation = helperRoot ?? Path.Combine(AppContext.BaseDirectory, "processing");
@@ -37,6 +40,7 @@ public sealed class DemandProcessingService : IDisposable
         helper = Path.Combine(installation, "manager-processing.cjs");
         this.settings = settings;
         this.catalog = catalog;
+        this.outputStallTimeout = outputStallTimeout ?? TimeSpan.FromMinutes(3);
         reaper = new Timer(_ => Reap(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
@@ -152,7 +156,6 @@ public sealed class DemandProcessingService : IDisposable
             active.Process = Process.Start(start) ?? throw new InvalidOperationException("Could not start demand helper.");
         }
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, active.Cancellation.Token);
-        deadline.CancelAfter(TimeSpan.FromMinutes(5));
         var token = deadline.Token;
         var errorDrain = DrainError(active.Process.StandardError, token);
         try
@@ -160,14 +163,14 @@ public sealed class DemandProcessingService : IDisposable
             context.Response.ContentType = "application/x-ndjson";
             var buffer = new byte[64 * 1024];
             long total = 0; int read;
-            while ((read = await active.Process.StandardOutput.BaseStream.ReadAsync(buffer, token)) != 0)
+            while ((read = await ReadOutput(active.Process.StandardOutput.BaseStream, buffer, token)) != 0)
             {
                 total += read;
                 if (total > MaximumOutputBytes) throw new InvalidDataException("Demand response exceeds its limit.");
-                await context.Response.Body.WriteAsync(buffer.AsMemory(0, read), token);
-                await context.Response.Body.FlushAsync(token);
+                await context.Response.Body.WriteAsync(buffer.AsMemory(0, read), token).AsTask().WaitAsync(outputStallTimeout, token);
+                await context.Response.Body.FlushAsync(token).WaitAsync(outputStallTimeout, token);
             }
-            await active.Process.WaitForExitAsync(token);
+            await active.Process.WaitForExitAsync(token).WaitAsync(TimeSpan.FromSeconds(15), token);
             var error = await errorDrain;
             if (active.Process.ExitCode != 0) throw new InvalidOperationException("Demand helper failed: " + error);
         }
@@ -176,6 +179,12 @@ public sealed class DemandProcessingService : IDisposable
             Abort(id);
             try { await errorDrain; } catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or IOException) { }
         }
+    }
+
+    private async Task<int> ReadOutput(Stream stream, byte[] buffer, CancellationToken token)
+    {
+        try { return await stream.ReadAsync(buffer, token).AsTask().WaitAsync(outputStallTimeout, token); }
+        catch (TimeoutException ex) { throw new TimeoutException($"Manager demand output stalled for {outputStallTimeout.TotalMilliseconds} ms.", ex); }
     }
 
     private static async Task<string> DrainError(StreamReader reader, CancellationToken token)
@@ -240,7 +249,7 @@ public static class DemandProcessingEndpoints
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsync(result, context.RequestAborted);
             }
-            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or JsonException or IOException or KeyNotFoundException or OperationCanceledException or ObjectDisposedException or System.ComponentModel.Win32Exception)
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or JsonException or IOException or KeyNotFoundException or OperationCanceledException or ObjectDisposedException or TimeoutException or System.ComponentModel.Win32Exception)
             {
                 if (route.Length > 0 && route[0] != "begin") service.Abort(route[0]);
                 if (!context.Response.HasStarted) context.Response.StatusCode = 400;

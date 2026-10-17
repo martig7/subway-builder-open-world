@@ -17,8 +17,17 @@ World identity, deterministic network/service, fares/rules, artifact identities,
 and demand revisions. Moving train phases and the current clock are excluded.
 
 At map readiness, a matching compact forecast can enable cached ticks immediately;
-assignments and full forecasts rebuild in the background. A genuine cache miss
-leaves native simulation running until the active city's forecast is available.
+assignments and full forecasts rebuild in the background. On a cache miss, a
+compact active-city rate profile carried by that exact Native Save can bootstrap
+Ultra. It is bound to the World, native session and tile, and contains rates only.
+Older saves can derive these provisional rates from their saved directional mode
+counts, fares and departure times, without routing or restoring a financial
+timeline. Saved point overlays alone are insufficient. Missing fares fail closed.
+When detailed paths are absent, total income and ridership remain available;
+per-route attribution resumes with the completed forecast. Newly saved compact
+rates retain that attribution without storing individual journey geometry.
+Without either source of active rates, native simulation continues until the
+active city's forecast is available.
 The ordered World routing pass publishes that active profile after its normal
 seat allocation. Ultra may then use its compact rates while inactive-city and
 cross-city preparation continues, without starting a competing active-first
@@ -51,6 +60,17 @@ including route alternatives and native reservations. Geography is not an
 independent capacity partition. Native demand's capacity pass remains serial.
 Worker heaps and concurrency are bounded, and workers terminate on completion or
 failure.
+
+Candidate preparation uses persistent workers and batches of 16 cohorts, retaining
+one routing context and bounded search cache per worker. Native chronological
+capacity allocation also yields progress every 16 cohorts before assignments are
+published. Work order, seat ownership and fare arithmetic remain unchanged.
+There is no whole-job deadline: a routing worker fails after two minutes without
+completing a cohort, upload/output phases after three minutes without progress,
+and a fare window after one minute without a reply. Repeated progress positions cannot
+extend the client lease. A stall fails the replacement explicitly and preserves
+the previous rates; it never skips a route or commuter. The control reports the
+background failure while Ultra continues using those rates.
 
 Authoritative native fare quotes use a four-batch window with 64 requests per
 batch. Replies may arrive out of order, but sequence, count, and request keys must

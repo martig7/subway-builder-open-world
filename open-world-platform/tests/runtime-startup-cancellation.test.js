@@ -12,6 +12,7 @@ import { GeographicContextOverlayController } from '../src/runtime/ui/geographic
 import { HashCityNavigationAdapter } from '../src/runtime/adapters/hash-city-navigation-adapter.js';
 import { SubwayBuilderGameAdapter } from '../src/runtime/adapters/subway-builder-game-adapter.js';
 import { nativeHandoffEvidence } from '../src/runtime/native-handoff-verification.js';
+import { checkpointSavedDemandForecast } from '../src/runtime/saved-demand-forecast.js';
 import { SHARED_TRANSIT_STATE_KEYS } from '../src/runtime/shared-transit-network.js';
 import definition from '../../worlds/tokyo-kanagawa/world.json' with { type: 'json' };
 import catalogSource from '../../worlds/tokyo-kanagawa/geography/tile-views.json' with { type: 'json' };
@@ -335,6 +336,55 @@ test('failed remembered Ultra restoration reports the startup error and retries 
     assert.equal(globalThis.SubwayBuilderOpenWorldDemand.getContext().demandReady, true);
     assert.equal(controller.simulationControls.snapshot().error, null);
     unsubscribe();
+  });
+});
+
+test('Ultra bootstraps saved rates before routing and settles each replacement exactly once', async t => {
+  const remaining = deferred();
+  const active = { hourly: Array.from({ length: 24 }, () => ({ revenue: 3600, revenueByRoute: {},
+    completedCommutes: [{ size: 3600, origin: 'home', stationRoutes: [] }] })) };
+  const updated = { hourly: active.hourly.map(row => ({ ...row, revenue: 7200 })) };
+  const empty = { hourly: active.hourly.map(() => ({ revenue: 0, revenueByRoute: {}, completedCommutes: [] })) };
+  t.mock.method(SubwayBuilderGameAdapter.prototype, 'calculateNativeFinanceProfile', () => ({ expenseProfile: {
+    routeHourly: {}, infrastructureItems: [{ category: 'trackMaintenance', hourlyCost: 1800 }],
+  } }));
+  t.mock.method(WorldTileRuntime.prototype, 'compactForecastSnapshot', async () => ({
+    tiles: { JP_TOKYO_MAINLAND: updated, JP_KANAGAWA_MAINLAND: empty }, cross: empty,
+  }));
+  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => {
+    await remaining.promise; return { status: 'cached' };
+  });
+  await harness(async ({ controller, state, idle }) => {
+    await controller.simulationControls.setEnabled(true);
+    state.setDemandData = value => { state.demandData = value; };
+    state.setTrains = value => { state.trains = value; };
+    state.financialHistory.openWorldAuthoritativeWorldId = 'saved-world';
+    checkpointSavedDemandForecast(state, 'saved-world', active);
+    await controller.lifecycle.gameLoaded('save-A');
+    try {
+      assert.equal(controller.diagnostics.savedDemandForecast.source, 'native-save-forecast');
+      assert.equal(controller.cachedSimulation.snapshot().enabled, true, 'Ultra is ready before deferred routing starts');
+      assert.equal(idle.length, 1);
+      state.setTimeConfig({ paused: false, timeSpeed: 'ultrafast' });
+      const money = state.money;
+      await state.handleIncrementGameState(); await state.generateSave();
+      assert.equal(state.money - money, 120);
+      assert.equal(state.totalLifetimeRidership, 240);
+      idle.shift()(); await new Promise(setImmediate);
+      remaining.resolve();
+      for (let attempt = 0; attempt < 100 && controller.diagnostics.startupDemandSettlement.status === 'preparing'; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 1));
+      }
+      assert.equal(controller.diagnostics.startupDemandSettlement.status, 'ready');
+      assert.equal(state.money - money, 120, 'replacement does not replay income');
+      await state.handleIncrementGameState(); const save = await state.generateSave();
+      assert.equal(state.money - money, 480);
+      assert.equal(state.financialHistory.currentHourRevenue, 720);
+      assert.equal(state.financialHistory.currentHourExpenses, 240);
+      assert.equal(state.totalLifetimeRidership, 480);
+      assert.equal(save.data.money, state.money);
+      assert.equal(save.data.financialHistory.openWorldActiveDemandForecast.profile.dailyRevenue, 172800);
+    } finally { remaining.resolve(); }
   });
 });
 
