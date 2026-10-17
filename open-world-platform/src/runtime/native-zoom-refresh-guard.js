@@ -1,5 +1,5 @@
 const GUARD = '__openWorldNativeZoomRefreshGuard__';
-export const NATIVE_ZOOM_REFRESH_VERSION = 'native-zoom-refresh-v1';
+export const NATIVE_ZOOM_REFRESH_VERSION = 'native-zoom-refresh-v3-preview-frame';
 
 function isNativeZoomCallback(callback) {
   if (typeof callback !== 'function') return false;
@@ -67,6 +67,7 @@ export function findNativeZoomBinding(map, document = globalThis.document) {
  * changes driven by that zoom value; editing and immediate jumps stay native. */
 export function installNativeZoomRefreshGuard({ owner, map = owner?._map,
   readUserAction = () => null, getIdentity = () => 'current', quietMs = 250,
+  constructionPreview = null,
   now = () => performance.now(), setTimeoutFn = globalThis.setTimeout?.bind(globalThis),
   clearTimeoutFn = globalThis.clearTimeout?.bind(globalThis) } = {}) {
   owner?.[GUARD]?.dispose();
@@ -131,12 +132,12 @@ export function installNativeZoomRefreshGuard({ owner, map = owner?._map,
       }
       native = value.onZoom;
     }
-    props = { ...value, onZoom: wrapper };
+    props = constructionPreview?.decorateProps({ ...value, onZoom: wrapper }) ?? { ...value, onZoom: wrapper };
     if (pending && !canDefer()) arm(0);
   };
   const onZoomEnd = () => { if (pending) arm(quietMs); };
   const onRemove = () => controller.dispose();
-  props = { ...props, onZoom: wrapper };
+  props = constructionPreview?.decorateProps({ ...props, onZoom: wrapper }) ?? { ...props, onZoom: wrapper };
   Object.defineProperty(owner, 'props', { configurable: true, enumerable: descriptor.enumerable, get: getter, set: setter });
   const controller = { installed: true, version: NATIVE_ZOOM_REFRESH_VERSION,
     snapshot: () => ({ ...stats, installed: !disposed, enabled: enabled && !disposed, pending: Boolean(pending),
@@ -150,10 +151,12 @@ export function installNativeZoomRefreshGuard({ owner, map = owner?._map,
     dispose() {
       if (disposed) return;
       disposed = true; controller.installed = false; cancel();
+      constructionPreview?.dispose();
       map.off?.('zoomend', onZoomEnd); map.off?.('remove', onRemove);
       if (Object.getOwnPropertyDescriptor(owner, 'props')?.get === getter) {
+        const restored = props?.onZoom === wrapper ? { ...props, onZoom: native } : props;
         Object.defineProperty(owner, 'props', { ...descriptor,
-          value: props?.onZoom === wrapper ? { ...props, onZoom: native } : props });
+          value: constructionPreview?.restoreProps(restored) ?? restored });
       }
       if (owner[GUARD] === controller) delete owner[GUARD];
     } };

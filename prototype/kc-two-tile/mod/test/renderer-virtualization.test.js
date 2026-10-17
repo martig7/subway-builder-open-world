@@ -325,13 +325,13 @@ test('a hot-reloaded marker adapter replaces the previous batch without restorin
   previous.apply();
   assert.equal(listeners.move.size, 1);
   const ownerKey = Symbol.for('open-world.station-marker-movement-batch');
-  const previousOwner = nativeMap[ownerKey] = { ...nativeMap[ownerKey], version: 1 };
+  const previousOwner = nativeMap[ownerKey] = { ...nativeMap[ownerKey], version: 2 };
   const previousListener = [...listeners.move][0];
 
   const replacement = createStationMarkerVisibilityAdapter({ map, virtualization });
   replacement.apply();
   assert.notStrictEqual(nativeMap[ownerKey], previousOwner);
-  assert.equal(nativeMap[ownerKey].version, 2);
+  assert.equal(nativeMap[ownerKey].version, 3);
   assert.notStrictEqual([...listeners.move][0], previousListener);
   assert.equal(listeners.move.size, 1);
   assert.equal(listeners.moveend.size, 1);
@@ -387,6 +387,67 @@ test('clips DOM-backed markers when MapLibre exposes no native marker registry',
   adapter.reset();
   assert.equal(outside.style.display, 'block');
   assert.equal(inside.style.display, 'block');
+});
+
+test('marker refresh reads all rectangles before registry or DOM visibility writes', () => {
+  let writes = 0, containerReads = 0, readAfterWrite = 0;
+  const element = left => ({
+    className: 'maplibregl-marker maplibregl-marker-anchor-center',
+    style: new Proxy({ display: 'block', visibility: '' }, {
+      set(target, key, value) { writes++; target[key] = value; return true; },
+    }), dataset: {},
+    getBoundingClientRect() {
+      if (writes) readAfterWrite++;
+      return { left, top: 0, width: 10, height: 10 };
+    },
+  });
+  const known = element(150), west = element(25), east = element(150);
+  const container = { querySelectorAll: () => [known, west, east],
+    getBoundingClientRect() { containerReads++; if (writes) readAfterWrite++; return { left: 0, top: 0 }; } };
+  const map = { getContainer: () => container, unproject: ([x]) => ({ lng: x / 100, lat: 0.5 }),
+    on() {}, off() {}, _markers: [] };
+  map._markers.push({ _map: map, _update() {}, getElement: () => known, getLngLat: () => ({ lng: 2, lat: 0.5 }) });
+  const adapter = createStationMarkerVisibilityAdapter({ map,
+    virtualization: { contains: ([x]) => x < 1 } });
+  try {
+    adapter.apply();
+    assert.equal(readAfterWrite, 0, 'visibility writes must not invalidate subsequent layout reads');
+    assert.equal(containerReads, 1, 'one container measurement per pass');
+    assert.equal(west.style.display, 'block');
+    assert.equal(east.style.display, 'none');
+    writes = 0;
+    adapter.apply();
+    assert.equal(writes, 0, 'unchanged visibility does not rewrite inline styles');
+  } finally { adapter.reset(); }
+});
+
+test('hidden DOM markers remeasure changed native transforms without observing their own visibility writes', async () => {
+  const prior = globalThis.MutationObserver;
+  let notify, left = 150, reads = 0;
+  globalThis.MutationObserver = class {
+    constructor(callback) { notify = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  const element = { style: { display: 'block', visibility: '', transform: 'initial' }, dataset: {},
+    getBoundingClientRect() { reads++; assert.notEqual(this.style.display, 'none'); return { left, top: 0, width: 10, height: 10 }; } };
+  const container = { querySelectorAll: () => [element], getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+  const adapter = createStationMarkerVisibilityAdapter({ map: { getContainer: () => container, unproject: ([x]) => ({ lng: x / 100, lat: 0.5 }) },
+    virtualization: { contains: ([x]) => x < 1 } });
+  try {
+    adapter.apply();
+    assert.equal(element.style.display, 'none');
+    adapter.apply();
+    assert.equal(reads, 1, 'unchanged hidden markers keep their valid geographic position');
+    notify([{ type: 'attributes', target: element }]);
+    await Promise.resolve();
+    assert.equal(reads, 1, 'own visibility styles do not schedule another pass');
+    left = 25; element.style.transform = 'moved';
+    notify([{ type: 'attributes', target: element }]);
+    await Promise.resolve();
+    assert.equal(element.style.display, 'block');
+    assert.equal(reads, 2);
+  } finally { adapter.reset(); globalThis.MutationObserver = prior; }
 });
 
 test('removed marker subtrees release visibility state before the next render', () => {

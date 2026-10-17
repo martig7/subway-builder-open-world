@@ -71,6 +71,10 @@ import { installRendererMemoryDiagnostics } from './renderer-memory-diagnostics.
 import { installRendererDebugRecorder } from './renderer-debug-recorder.js';
 import { createRendererTileCacheBudget } from './renderer-tile-cache-budget.js';
 import { installNativeCommuteWorkerBudget } from './native-commute-worker-budget.js';
+import { installNativeArrowWorkerBridge } from './native-arrow-worker-bridge.js';
+import { installNativeDemandSubscriptionGuard } from './native-demand-subscription-guard.js';
+import { createNativeConstructionReader, createNativeConstructionPreviewScheduler } from './native-construction-preview.js';
+import { installEarlyNativeMapLayerGuard } from './native-map-layer-preload.js';
 import { NATIVE_RELIABILITY_SNAPSHOT_VERSION } from './native-reliability-snapshot.js';
 import { NATIVE_DIRECTED_TRACK_SEARCH_VERSION } from './native-directed-track-search.js';
 import { prepareTileOwnership } from './tile-ownership.js';
@@ -104,6 +108,8 @@ export function startOpenWorld({
   // Capture native pool creation during save load, including when this World
   // is still dormant in the menu. Existing logical workers survive mod reload.
   const nativeCommuteWorkers = installNativeCommuteWorkerBudget();
+  const nativeArrowBridge = installNativeArrowWorkerBridge();
+  const nativeMapLayerPreload = installEarlyNativeMapLayerGuard();
   const namespace = definition.runtime.diagnosticNamespace;
   const logLabel = `[${definition.identity.name}]`;
   const PENDING_NAVIGATION_KEY = `${namespace}:pending-navigation`;
@@ -124,6 +130,8 @@ export function startOpenWorld({
   } = createOpenWorldCityRegistration({ definition, tileCatalog });
   const api = subwayBuilderHost;
   if (!api) throw new Error(`${logLabel} SubwayBuilderAPI is unavailable`);
+  const nativeDemandSubscription = installNativeDemandSubscriptionGuard({ React: api.utils?.React });
+  const readConstructionStart = createNativeConstructionReader();
   // Permit intercity rail segments up to 100 km through the native rules API.
   api.modifyConstants?.({ MAX_TRACK_LENGTH: OPEN_WORLD_MAX_TRACK_LENGTH_METERS });
   // The native construction/purchase menus need types even at the main menu,
@@ -368,20 +376,27 @@ export function startOpenWorld({
     getDemandRevisionKey: tileId => demandExtensions.cacheKeyFor(tileId) }) : null;
   if (activeDemandPreparation) tilePackages.prepareActiveNativeDemand = activeDemandPreparation.prepare;
   let latestMap = api.utils?.getMap?.() ?? null;
-  let nativeZoomRefreshGuard = null, nativeZoomRefreshMap = null;
+  let nativeZoomRefreshGuard = null, nativeZoomRefreshMap = null, nativeConstructionPreview = null;
   function detachNativeZoomRefreshGuard() {
     nativeZoomRefreshGuard?.dispose();
     nativeZoomRefreshGuard = null;
     nativeZoomRefreshMap = null;
+    nativeConstructionPreview = null;
   }
   function attachNativeZoomRefreshGuard() {
     const map = latestMap;
     if (!map || map._removed || !isCurrent() || !ownsCurrentCity()) return;
     if (nativeZoomRefreshGuard?.installed && nativeZoomRefreshMap === map) return;
     detachNativeZoomRefreshGuard();
-    nativeZoomRefreshGuard = installNativeZoomRefreshGuard({ ...findNativeZoomBinding(map), map,
-      getIdentity: () => isCurrent() && latestMap === map && ownsCurrentCity()
-        ? `${api.gameState.getGameSessionId?.()}:${currentCityCode()}:${loadEpoch}` : null });
+    const binding = findNativeZoomBinding(map);
+    const getIdentity = () => isCurrent() && latestMap === map && ownsCurrentCity()
+      ? `${api.gameState.getGameSessionId?.()}:${currentCityCode()}:${loadEpoch}` : null;
+    nativeConstructionPreview = createNativeConstructionPreviewScheduler({ map, readContext: () => ({
+      ...readConstructionStart(), action: binding?.readUserAction?.(), identity: getIdentity(),
+    }) });
+    nativeZoomRefreshGuard = installNativeZoomRefreshGuard({ ...binding, map, getIdentity,
+      constructionPreview: nativeConstructionPreview });
+    if (!nativeZoomRefreshGuard.installed) nativeConstructionPreview.dispose();
     nativeZoomRefreshMap = map;
   }
   let autosaveIdleGuard = null, autosaveIdleMap = null;
@@ -433,6 +448,10 @@ export function startOpenWorld({
     derivedDemandCacheVersion: STARTUP_DERIVED_DEMAND_CACHE_VERSION,
     derivedDemandCache: derivedDemandCache.snapshot,
     nativeCommuteWorkers: nativeCommuteWorkers?.snapshot,
+    nativeArrowBridge: nativeArrowBridge?.snapshot,
+    nativeMapLayerPreload: nativeMapLayerPreload?.snapshot,
+    nativeDemandSubscription: nativeDemandSubscription?.snapshot,
+    nativeConstructionPreview: () => nativeConstructionPreview?.snapshot?.() ?? { installed: false },
     prototypeSaveReadinessVersion: PROTOTYPE_SAVE_READINESS_VERSION,
     intercityTrains,
     runtimeAuditVersion: RUNTIME_AUDIT_VERSION,

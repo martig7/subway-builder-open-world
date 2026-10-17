@@ -550,11 +550,9 @@ function markerDomAnchorPoint(element) {
   return [x, y];
 }
 
-function markerDomPosition(map, element) {
+function markerDomPosition(map, element, containerRect) {
   const nativeMap = map?.getMap?.() ?? map;
-  const mapContainer = nativeMap?.getContainer?.() ?? map?.getContainer?.();
   const point = markerDomAnchorPoint(element);
-  const containerRect = mapContainer?.getBoundingClientRect?.();
   if (!point || !containerRect || typeof nativeMap?.unproject !== 'function') return null;
   const longitudeLatitude = nativeMap.unproject([
     point[0] - containerRect.left,
@@ -565,7 +563,8 @@ function markerDomPosition(map, element) {
 }
 
 const STATION_MARKER_MOVEMENT_BATCH_KEY = Symbol.for('open-world.station-marker-movement-batch');
-const STATION_MARKER_MOVEMENT_BATCH_VERSION = 2;
+export const STATION_MARKER_LAYOUT_VERSION = 'marker-read-write-batches-v3';
+const STATION_MARKER_MOVEMENT_BATCH_VERSION = 3;
 
 /**
  * Best-effort reversible adapter for native React/MapLibre markers.  The game
@@ -587,6 +586,7 @@ export function createStationMarkerVisibilityAdapter({
   const nativeMap = map?.getMap?.() ?? map;
   const originals = new Map();
   const positions = new Map();
+  const domTransforms = new Map();
   const pendingDomElements = new Set();
   const managedMarkers = new Map();
   const markersByElement = new Map();
@@ -620,6 +620,7 @@ export function createStationMarkerVisibilityAdapter({
     markersByElement.delete(element);
     originals.delete(element);
     positions.delete(element);
+    domTransforms.delete(element);
     pendingDomElements.delete(element);
   }
   function handleMarkerMovement(event) {
@@ -676,6 +677,7 @@ export function createStationMarkerVisibilityAdapter({
   nativeMap?.[STATION_MARKER_MOVEMENT_BATCH_KEY]?.release?.();
   movementBatchOwner = Object.freeze({
     version: STATION_MARKER_MOVEMENT_BATCH_VERSION,
+    layoutVersion: STATION_MARKER_LAYOUT_VERSION,
     release: () => reset(),
   });
   if (nativeMap) {
@@ -699,10 +701,15 @@ export function createStationMarkerVisibilityAdapter({
     const original = originals.get(element);
     const visible = currentVirtualization.contains(point);
     if (element.style) {
-      element.style.display = visible ? original.display : 'none';
-      element.style.visibility = visible ? original.visibility : 'hidden';
+      const display = visible ? original.display : 'none';
+      const visibility = visible ? original.visibility : 'hidden';
+      if (element.style.display !== display) element.style.display = display;
+      if (element.style.visibility !== visibility) element.style.visibility = visibility;
     }
-    if (element.dataset) element.dataset.openWorldSpatialMarker = visible ? 'visible' : 'hidden';
+    const spatialMarker = visible ? 'visible' : 'hidden';
+    if (element.dataset && element.dataset.openWorldSpatialMarker !== spatialMarker) {
+      element.dataset.openWorldSpatialMarker = spatialMarker;
+    }
     if (marker) {
       markersByElement.set(element, marker);
       manageMarkerMovement(marker, visible);
@@ -712,23 +719,59 @@ export function createStationMarkerVisibilityAdapter({
     if (disposed) return originals.size;
     scheduled = false;
     const processed = new Set();
+    const updates = [];
     const markers = markerCollection(map);
     const liveMarkers = new Set(markers);
-    for (const [element, marker] of markersByElement) {
-      if (!liveMarkers.has(marker)) retireElement(element);
-    }
     for (const marker of markers) {
       const element = marker?.getElement?.(); const position = marker?.getLngLat?.();
       if (!element || !position || !currentVirtualization) continue;
       processed.add(element);
-      setVisibility(element, [number(position.lng), number(position.lat)], marker);
+      updates.push({ element, point: [number(position.lng), number(position.lat)], marker });
     }
+    const domElementsToRead = [];
+    const temporaryDisplays = [];
     for (const element of domElements ?? markerDomCollection(map)) {
       if (processed.has(element)) continue;
       processed.add(element);
-      const point = markerDomPosition(map, element) ?? positions.get(element);
-      setVisibility(element, point);
+      if (element.style?.display === 'none' && positions.has(element)
+        && domTransforms.get(element) === element.style.transform) {
+        updates.push({ element, point: positions.get(element) });
+        continue;
+      }
+      domElementsToRead.push(element);
     }
+    // A hidden marker may have moved since its last measured transform. Reveal
+    // all such candidates together, then measure together, before the final
+    // visibility write pass. Never pin a moved marker to a stale cached point.
+    for (const element of domElementsToRead) {
+      if (element.style?.display === 'none' && originals.has(element)
+        && originals.get(element).display !== 'none') {
+        temporaryDisplays.push([element, element.style.display]);
+        element.style.display = originals.get(element).display;
+      }
+    }
+    let containerRect;
+    let measuredContainer = false;
+    try {
+      for (const element of domElementsToRead) {
+        if (!measuredContainer) {
+          const container = nativeMap?.getContainer?.() ?? map?.getContainer?.();
+          containerRect = container?.getBoundingClientRect?.();
+          measuredContainer = true;
+        }
+        const point = markerDomPosition(map, element, containerRect) ?? positions.get(element);
+        if (point) domTransforms.set(element, element.style?.transform);
+        updates.push({ element, point });
+      }
+    } finally {
+      for (const [element, display] of temporaryDisplays) element.style.display = display;
+    }
+    // All layout reads precede final writes, including native marker _update calls
+    // and restoration of retired markers. This avoids a layout flush per dot.
+    for (const [element, marker] of markersByElement) {
+      if (!liveMarkers.has(marker)) retireElement(element);
+    }
+    for (const { element, point, marker } of updates) setVisibility(element, point, marker);
     if (domElements == null) {
       for (const element of originals.keys()) {
         if (!processed.has(element)) retireElement(element);
@@ -764,6 +807,8 @@ export function createStationMarkerVisibilityAdapter({
       const addedMarkers = [];
       const removedMarkers = new Set();
       for (const record of records ?? []) {
+        if (record?.type === 'attributes' && originals.has(record.target)
+          && domTransforms.get(record.target) !== record.target.style?.transform) addedMarkers.push(record.target);
         for (const node of record?.addedNodes ?? []) {
           addedMarkers.push(...markerDomElementsInNode(node));
         }
@@ -786,7 +831,7 @@ export function createStationMarkerVisibilityAdapter({
       if (attachedMarkers.length) scheduleApply(attachedMarkers);
     })
     : null;
-  observer?.observe(observerTarget, { childList: true, subtree: true });
+  observer?.observe(observerTarget, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   const reset = () => {
     disposed = true;
     observer?.disconnect?.();
@@ -798,6 +843,7 @@ export function createStationMarkerVisibilityAdapter({
     }
     originals.clear();
     positions.clear();
+    domTransforms.clear();
     markersByElement.clear();
     pendingDomElements.clear();
   };

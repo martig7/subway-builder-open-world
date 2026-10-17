@@ -216,6 +216,15 @@ function stabilizeMapLayerPrototypes(map) {
   stabilizeMapAddLayerPrototype(map);
 }
 
+/** Install before any Map exists: an impossible Deck retry can prevent the
+ * first load event, so onMapReady is too late to guard a cold renderer. */
+export function stabilizeMapLayerClass(MapClass) {
+  if (typeof MapClass !== 'function' || typeof MapClass.prototype?.moveLayer !== 'function'
+    || typeof MapClass.prototype?.addLayer !== 'function') return false;
+  stabilizeMapLayerPrototypes(Object.create(MapClass.prototype));
+  return true;
+}
+
 function activePreviousPatch(map) {
   for (const key of [V5_PATCH_KEY, V4_PATCH_KEY, V3_PATCH_KEY, V2_PATCH_KEY, LEGACY_PATCH_KEY]) {
     const patch = map[key];

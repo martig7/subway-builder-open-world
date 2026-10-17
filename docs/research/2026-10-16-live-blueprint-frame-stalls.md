@@ -94,13 +94,16 @@ Both adjustment paths returned empty coordinate and zone maps for the ordinary
 edit. These are component measurements in a separate Node process, not measured
 in-game placement savings or full station-edit geometry equivalence.
 
-**Proposed fix:** first reject adjustment work with no changed station group;
-then build an ordered endpoint index once per adjustment invocation. A per-call
+**Algorithm experiment:** first reject adjustment work with no changed station
+group; then build an ordered endpoint index once per adjustment invocation. A per-call
 index avoids persistent-cache invalidation risks and is already cheap in this
 experiment. Keep exact coordinate comparison, first-match ordering, and ID
 exclusion. Validate station placement, resizing, connected platform offsets,
 deletion, blueprint preview, cancellation, and committed geometry against the
-shipped functions before installing a native compatibility patch.
+shipped functions. The follow-up caller audit found that the captured native
+construction paths invoke this adjustment only for station actions, so the
+ordinary-track microbenchmark does not establish an in-game saving. The endpoint
+index remains an upstream optimization: no native patch is delivered.
 
 Native source seams: `index-NqqqjH9_.js`, `findConnectedStationAt` at line 141617,
 `computeAdjustedConnections` at 141626, `adjustConnectedSegmentOffsets` at
@@ -198,8 +201,9 @@ Sampled main-isolate used heap was approximately **1.75–1.93 GiB**, with
 renderer private bytes. These are different accounting scopes, not additive
 figures or proof of a leak. No forced collection or full heap snapshot was used.
 
-Recommended implementation order: ordinary-edit early exit and endpoint index;
-arrow transport reduction; batched marker layout; demand-panel invalidation.
+The original implementation candidates were endpoint indexing, arrow transport
+reduction, batched marker layout, and demand-panel invalidation. The delivered
+mod-only implementation and its limits are recorded below.
 Retest drawing and camera movement separately, using identical network and
 viewport inputs where possible. The primary captured stalls do not justify
 changing routing results, accounting, or simulation rates.
@@ -230,3 +234,155 @@ Validation: syntax check and a three-second live lightweight smoke capture
 completed, with zero dropped records. The diagnostic scripts neither rebuild
 nor install a consumer. All investigation probes were removed; the running
 game and installed bundle were left in place.
+
+## Delivered mod-only mitigation, October 16
+
+The active consumer is **Japan Open World**, manifest **`local.japan-open-world`**,
+built from **`prototype/japan/mod`** with shared implementation in
+`open-world-platform`. The user requires distribution entirely through the mod.
+No game archive or native JavaScript file was changed for this work. The earlier
+archive-patching candidate was abandoned before installation.
+
+### Implementation boundaries
+
+- **Station previews:** `native-construction-preview.js` coalesces pointer
+  updates until 80 ms of quiet while a station start point exists. The latest
+  exact pointer event is passed to the native editor. A click first refreshes
+  native validation at its own endpoint, then commits on the following native
+  animation frame. This also covers a click arriving between preview publication
+  and that frame. Rapid clicks stay ordered; tool/session changes, cancellation,
+  and disposal prevent stale work. The first endpoint and other tools remain
+  immediate. The private quadratic station search is still native: this reduces
+  its frequency, not its individual cost.
+- **Arrow transport:** `native-arrow-worker-bridge.js` recognizes the verified
+  native response listener and adapts existing or newly created workers. Its
+  Blob module imports the user's installed arrow worker unchanged. The mod ships
+  its own codec, not copied native calculation code. Inputs contain only fields
+  that this verified worker reads; exact compact snapshots detect in-place
+  changes, preserve order, and have a 64 MiB retention budget per worker. Cold
+  inputs stream in groups of eight changed records. Preparation and result
+  decoding yield between batches; result coordinates transfer as Float64 data.
+  The old idle worker is retired after successful replacement, and hot upgrades
+  migrate its adapter. Unknown builds/protocols pass through; an unavailable
+  bridge falls back to the installed native worker.
+- **Demand subscriptions:** `native-demand-subscription-guard.js` tracks fields
+  read by each full fast-UI-store hook in the verified game build. The demand
+  panel reads selection; the separate construction consumer reads cursor/start
+  state. Their observed keys remain independent. Hover changes therefore do not
+  rescan population groups in the demand panel. Native demand-data subscriptions,
+  aggregates, homes/jobs view, and selection calculations remain native. This
+  does not cache population results or change demand persistence.
+- **Markers:** `renderer-virtualization.js` reads the container once and gathers
+  marker positions before final visibility writes. Unchanged styles are skipped;
+  hidden markers with a changed native transform are temporarily revealed in a
+  batch and remeasured. Transform observation ignores the adapter's own unchanged
+  writes. Movement owner generation 3 replaces prior listeners/wrappers.
+
+These adapters use runtime integration points and are packaged in `index.js`.
+They do not alter routing algorithms, Native Save authority, or accounting
+ownership. The native station search and route-geometry rebuild can still create
+long tasks when they run. Eliminating those costs completely needs a supported
+construction query/geometry hook or an upstream game change.
+
+### Verification
+
+The platform suite passes **1,480 tests**; Japan's behavioral suite passes **7**.
+Regressions cover exact transport, cache bounds, in-place edits, ordering,
+fallback, hot upgrades, independent UI consumers, marker read/write ordering,
+hidden-marker invalidation, preview cancellation, and the preview/click frame
+race. The latter was observed failing before its correction.
+
+An actual-worker replay used the captured 11,234-track, 3,717-group, 292-route
+network. Complete adapter results exactly matched native results in eight cases:
+cold input, unchanged input, track edit, route color, reversed path, group
+membership, feature order, and null route geometry. This is a VM differential
+check, not an in-game frame-rate benchmark.
+
+Live checks used the current Fukuoka session with 1,761 stations and 1,295 trains:
+
+| Check | Result |
+| --- | --- |
+| Final consumer replaces previous arrow and demand guard generations | Both controller and wrapper replaced |
+| 20 unrelated hover updates | No additional demand selection reads/aggregation; displayed totals unchanged |
+| New selection set | Native demand panel refreshed |
+| 40 station-preview pointer events | Zero immediate calculations, one latest-endpoint native calculation after quiet |
+| Native worker vs bridge, exact captured request | SHA-256 outputs equal |
+| Cold whole native request copy vs largest streamed copy | 431 ms vs 5.2 ms |
+| Repeated unchanged request | 0 changed records, 26,287 reused; no additional input chunks |
+| Reset map smoke | `probe-1`, then `probe-2`; marker layout marker active; camera restored exactly |
+| Rail, groups, routes, stations, trains, money, clock during draft/map checks | Unchanged |
+
+The final live arrow hash was
+`6e4661ec41a4b7776e149bb2b76cfa82d8b23ff5f4f79c0d74244095797f1380`.
+The native calculation-only route facade contains 50 routes, while the
+canonical store contains 292. Comparing those two different inputs initially
+gave different hashes; comparing the **same request** matched exactly. Neither
+canonical rail nor finance was changed to obtain equality.
+
+The 5.2 ms value measures one structured clone, not total completion time.
+Cold preparation took about 314 ms spread over 59 yields; warm preparation took
+150 ms. The longest observed preparation slice was 30.5 ms, so the 4 ms budget
+is a soft target, not a hard frame deadline. Result decoding also yields and
+still takes measurable total time. Retained compact input values were about
+40.4 MB; this is not the renderer's total memory footprint.
+
+A first candidate used stack-based caller recognition and hung during live
+verification inside V8. The renderer recovered after cancelling outstanding
+execution; its rail, balance, and clock were intact. Stack inspection was removed
+entirely in favor of listener recognition and field tracking. The precise native
+V8 subroutine was not identified, so this is not proof of its internal cause.
+
+The selected consumer was rebuilt, installed, and reloaded. Disk hashes and
+timestamps match; the PMTiles endpoint returns HTTP 200 with
+`native-pmtiles-directory-v4`. The game archive remains at its original task
+hash, `d6d7999f1b0ae5ad6e868e879052a3be5ef3e57b386edf35c3488eb57b314960`.
+Live markers include `marker-read-write-batches-v3`,
+`mod-arrow-worker-bridge-v2-listeners`,
+`mod-demand-selection-subscription-v2-tracked`, and
+`mod-construction-preview-quiet-v2-frame`.
+
+The final installed and built bundle SHA-256 is
+`a4f701e7b41b98d0ad16ac26685053124cfe59431ba46f2bc14e3ce39ecc59dd`.
+The final preview build was checked again against the running native editor:
+40 pointer events produced one calculation after quiet, with all canonical rail,
+station, route, train, money, and time references unchanged. The temporary draft
+and tool selection were restored without committing a station.
+
+### Renderer restart and first map load
+
+During final verification the renderer process restarted automatically. The user
+confirmed that they had not reloaded the window. The replacement renderer loaded
+the same Fukuoka session, topology counts, balance, and paused clock. No Windows
+crash event or Crashpad report identified the restart's cause; it remains
+unconfirmed. This event is separate from the earlier cancelled V8 execution.
+
+The replacement renderer exposed a reproducible native map-loading failure:
+Deck retried missing layer moves before the first map load event. Native
+`moveLayer` marked the style dirty on each retry. A move before a failed addition
+could remove a real layer from the render order before rejecting the missing
+anchor. The map's order eventually became empty while its layer dictionary still
+contained 79 entries. The World forecast was ready, but the API had not received
+`onMapReady`, leaving the game at Loading Map.
+
+Applying the existing layer guard to that map allowed its real load event to
+finish. Reapplying the native editor's declared style restored the damaged render
+order through MapLibre's normal style lifecycle. The live save's counts, balance,
+and clock were preserved. No load event or readiness flag was forced.
+
+`native-map-layer-preload.js` now imports the installed, verified MapLibre module
+and installs the existing class guards at mod boot, before any map is available
+through the public API. Its marker is `native-map-layer-preload-v1`. Unknown game
+builds retain native behavior. A regression first reproduced the lost real layer,
+then passed with the early guard. A disposable fresh native map in the live
+renderer also completed its first load with the same failed-add/move sequence,
+preserved its exact render order, and left the live simulation references
+unchanged. The disposable map and container were removed afterward. This verifies
+the cold-map seam without reloading the player's save again.
+
+The game was unfocused for final smoke checks and its animation callbacks were
+throttled to roughly one per second with no long tasks in an idle sample. Those
+samples cannot establish a focused-play FPS improvement. The user deferred the
+45-second play capture. Extra map profiling probes were disabled afterward.
+Private evidence is under `.analysis/frame-fixes/`, including worker differential
+results, live input-matched hashes, consumer replacement, preview and marker
+checks, unchanged authority checks, and disk/service verification.
