@@ -38,6 +38,18 @@ import {
   prepareSimulationPerformanceDiagnostics,
 } from '../simulation-performance-diagnostics.js';
 
+/** Resolve this build's named UI seams from its already-loaded renderer module.
+ * Bundled export aliases change between releases, so never pin their letters. */
+export async function nativeRoutePanelBindings(document = globalThis.document, load = url => import(url)) {
+  const url = [...(document?.scripts ?? [])].map(s => s.src).find(src => /\/index-[^/]+\.js$/.test(src));
+  if (!url) return null;
+  const module = await load(url), exports = Object.values(module);
+  const named = name => exports.find(value => typeof value === 'function' && value.name === name);
+  const bindings = Object.fromEntries(['useUi', 'usePanelNavState', 'useRoutes', 'useStations', 'getTimeOfDayRanges'].map(name => [name, named(name)]));
+  bindings.jsxRuntime = exports.find(value => value && typeof value === 'object' && typeof value.jsx === 'function' && typeof value.jsxs === 'function');
+  return bindings.jsxRuntime && Object.values(bindings).every(Boolean) ? bindings : null;
+}
+
 /**
  * Subway Builder 1.7.2 integration boundary.
  *

@@ -8,6 +8,7 @@ import { shareNativeSaveReferences, NATIVE_SAVE_REFERENCE_SHARING_VERSION } from
 import { DEMAND_DEFERRED_CODE } from './demand-context.js';
 import { runFrameBudgeted } from './frame-budget.js';
 import { createManagerJourneyView } from './manager-journey-view.js';
+import { routeLoadStatisticsSteps } from './route-load-statistics.js';
 
 export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v27-manager-journeys';
 const OWNER = Symbol.for('open-world.cached-simulation');
@@ -218,7 +219,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
       const demand = prepareActiveDemand ? null : { points: values(state.demandData.points), pops: values(state.demandData.popsMap)
         .map(({ id, size, residenceId, jobId, drivingSeconds, drivingDistance, homeDepartureTime, workDepartureTime }) =>
           ({ id, size, residenceId, jobId, drivingSeconds, drivingDistance, homeDepartureTime, workDepartureTime })) };
-      let result;
+      let result, routeLoads;
       try {
         const input = prepareActiveDemand ? null : { capacityScope: `standalone:${state.gameSessionId}`, worldId: state.gameSessionId, tileId: state.cityCode, includeAssignments: true,
           networkProfile: game.captureCrossTileNetworkProfile(state.cityCode),
@@ -227,6 +228,9 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
           : evaluate ? await evaluate({ ...input, demand })
           : await worker.evaluate(new TextEncoder().encode(JSON.stringify(demand)), input)
             ?? evaluateOffTileNativeDemand({ ...input, demand, routingCache });
+        routeLoads = result.profile?.routeLoads ?? (Array.isArray(result.profile?.capacityReservations) && game.captureCrossTileNetworkProfile
+          ? await runFrameBudgeted(routeLoadStatisticsSteps(result.profile,
+            { [state.cityCode]: game.captureCrossTileNetworkProfile(state.cityCode) }), { cancelled: () => disposed || !enabled || revision !== token }) : null);
         await admitDemand();
       } catch (failure) {
         await result?.journeys?.release();
@@ -262,7 +266,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
         live.setDemandData({ ...demand, popsMap: journeyView.map });
       } else if (publication) live.setDemandData(publication);
       else publishCachedDemand(live, result.assignments);
-      cache = { profile: forecastProfile(state.cityCode) ?? result.profile, preparedProfile: result.profile,
+      cache = { profile: forecastProfile(state.cityCode) ?? result.profile, preparedProfile: result.profile, routeLoads,
         forecastOnly: false, assignedPops: result.assignments.length,
         journeys: result.journeys, journeyView,
         expenses: game.calculateNativeFinanceProfile(state.cityCode, live,
@@ -343,6 +347,8 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
   };
   const controller = {
     snapshot,
+    routeLoadStatistics: () => enabled && !disposed && sessionId === getState().gameSessionId
+      && !isSuspended() ? (cache?.profile.routeLoads ?? cache?.routeLoads ?? null) : null,
     replaceForecast(profile) {
       if (!cache || !enabled || sessionId !== getState().gameSessionId) return;
       flush(); cache.profile = profile;

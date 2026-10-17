@@ -8,7 +8,9 @@ import {
   SUBWAY_BUILDER_CITY_AUTHORITY_VERSION,
   NATIVE_TILE_SNAPSHOT_COPY_VERSION,
   SubwayBuilderGameAdapter,
+  nativeRoutePanelBindings,
 } from './adapters/subway-builder-game-adapter.js';
+import { attachUltraRoutePanel, ULTRA_ROUTE_PANEL_VERSION } from './ui/ultra-route-statistics.js';
 import { ModStorageWorldStateAdapter } from './adapters/mod-storage-world-state-adapter.js';
 import { SerializedStorageAdapter } from './adapters/serialized-storage-adapter.js';
 import {
@@ -66,7 +68,8 @@ import { createTileSimulationHandoff, TILE_SIMULATION_HANDOFF_VERSION } from './
 import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
 import { createNativeRoadLabelSourceGuard } from './native-road-label-source.js';
 import { registerIntercityTrains } from './intercity-trains.js';
-import { yieldBrowserPaint } from './frame-budget.js';
+import { yieldBrowserPaint, runFrameBudgeted } from './frame-budget.js';
+import { routeLoadStatisticsSteps } from './route-load-statistics.js';
 import { installRendererMemoryDiagnostics } from './renderer-memory-diagnostics.js';
 import { installRendererDebugRecorder } from './renderer-debug-recorder.js';
 import { createRendererTileCacheBudget } from './renderer-tile-cache-budget.js';
@@ -799,7 +802,10 @@ export function startOpenWorld({
           // This profile has already consumed its normal place in World seat
           // allocation. Run its rates now without starting another routing job
           // or publishing the unfinished inactive/cross accounting streams.
-          const compact = compactRevenueProfile(profile);
+          const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(profile,
+            { [contextTileId]: game.captureCrossTileNetworkProfile(contextTileId) }), { cancelled: () => !current() });
+          if (!current()) return;
+          const compact = compactRevenueProfile({ ...profile, ...(routeLoads ? { routeLoads } : {}) });
           startupTileForecast = { profile: compact, epoch, worldId: runtime.getWorldId(),
             nativeSessionId, tileId: contextTileId };
           checkpointSavedDemandForecast(game.callbacks.getState(), runtime.getWorldId(), compact);
@@ -956,7 +962,26 @@ export function startOpenWorld({
     },
   });
   diagnostics.cachedSimulation = cachedSimulation.snapshot;
+  let routeStatisticsPanel = null, routePanelBindings = null;
+  const attachRouteStatistics = () => {
+    if (!routePanelBindings || moduleDisposed || !isCurrent() || !ownsCurrentCity() || routeStatisticsPanel?.isAttached()) return;
+    routeStatisticsPanel = attachUltraRoutePanel({ React: api.utils.React, bindings: routePanelBindings, simulation: cachedSimulation,
+      getStatistics: () => {
+        const world = demandForecast.routeLoadStatistics();
+        if (world) return world;
+        const active = cachedSimulation.routeLoadStatistics();
+        return active ? { ...active, complete: false } : null;
+      } });
+  };
+  diagnostics.routeStatistics = () => ({ version: ULTRA_ROUTE_PANEL_VERSION,
+    attached: routeStatisticsPanel?.isAttached() ?? false, ...routeStatisticsPanel?.snapshot(),
+    rows: (demandForecast.routeLoadStatistics() ?? cachedSimulation.routeLoadStatistics())?.rows.length ?? 0 });
+  void nativeRoutePanelBindings().then(bindings => {
+    routePanelBindings = bindings; attachRouteStatistics();
+  }).catch(error => { diagnostics.routeStatisticsError = String(error.message ?? error); });
+  hookDisposers.push(() => routeStatisticsPanel?.dispose());
   hookDisposers.push(cachedSimulation.subscribe(() => {
+    attachRouteStatistics();
     geographicContextController?.syncMovementDeckVisibilityGuard?.();
   }));
   const tileSimulationHandoff = createTileSimulationHandoff({

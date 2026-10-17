@@ -1,5 +1,6 @@
 import { derivedDemandContextKey } from './derived-demand-cache.js';
 import { cachedSimulationPosting } from './cached-simulation-posting.js';
+import { combineRouteLoadStatistics, validRouteLoadStatistics } from './route-load-statistics.js';
 
 export const COMPACT_DEMAND_FORECAST_VERSION = 'compact-demand-forecast-v1';
 
@@ -19,7 +20,8 @@ export function compactRevenueProfile(profile) {
     }
     return { revenue: Number(row.revenue) || 0, revenueByRoute: { ...row.revenueByRoute }, completedCommutes: [...groups.values()] };
   });
-  return { hourly, dailyRevenue: hourly.reduce((sum, row) => sum + row.revenue, 0) };
+  return { hourly, dailyRevenue: hourly.reduce((sum, row) => sum + row.revenue, 0),
+    ...(validRouteLoadStatistics(profile.routeLoads) ? { routeLoads: structuredClone(profile.routeLoads) } : {}) };
 }
 
 function validate(value) {
@@ -31,7 +33,7 @@ function validate(value) {
 }
 
 export function createCompactDemandForecast({ cache, context, worldId = () => context().worldId, getState, post, onReplace = () => {} }) {
-  let forecast = null, cursor = null, session = null, identity = null, key = null, operation = 0, background = null;
+  let forecast = null, cursor = null, session = null, identity = null, key = null, operation = 0, background = null, routeLoads = null;
   const stats = { hits: 0, misses: 0, writes: 0, replacements: 0, postedRevenue: 0, postedRidership: 0, error: null };
   const current = () => session === getState().gameSessionId && identity === worldId()
     && (!forecast || Object.hasOwn(forecast.tiles, getState().cityCode));
@@ -68,7 +70,7 @@ export function createCompactDemandForecast({ cache, context, worldId = () => co
     async restore() {
       const token = ++operation;
       const expected = context(), nativeSession = getState().gameSessionId;
-      forecast = null; cursor = null; session = null; identity = null; background = null;
+      forecast = null; cursor = null; session = null; identity = null; background = null; routeLoads = null;
       const candidateKey = await derivedDemandContextKey({ version: COMPACT_DEMAND_FORECAST_VERSION, ...expected });
       let value;
       try { value = candidateKey ? await cache?.read(candidateKey) : null; }
@@ -77,7 +79,8 @@ export function createCompactDemandForecast({ cache, context, worldId = () => co
       key = candidateKey;
       session = nativeSession; identity = expected.worldId; cursor = getState().timeConfig.elapsedSeconds;
       if (!validate(value)) { stats.misses++; return false; }
-      forecast = value; stats.hits++; onReplace(); return true;
+      forecast = value; routeLoads = combineRouteLoadStatistics([...Object.values(forecast.tiles), forecast.cross]);
+      stats.hits++; onReplace(); return true;
     },
     async replace({ tiles, cross }, { isCurrent = () => true } = {}) {
       const token = ++operation;
@@ -90,7 +93,8 @@ export function createCompactDemandForecast({ cache, context, worldId = () => co
       if (token !== operation || !isCurrent() || nativeSession !== getState().gameSessionId || expected.worldId !== worldId()) return false;
       flush();
       const initialCursor = !forecast && current() ? cursor : null;
-      forecast = next; background = null; session = nativeSession; identity = expected.worldId; key = nextKey;
+      forecast = next; routeLoads = combineRouteLoadStatistics([...Object.values(next.tiles), next.cross]);
+      background = null; session = nativeSession; identity = expected.worldId; key = nextKey;
       cursor = initialCursor ?? getState().timeConfig.elapsedSeconds;
       // A genuine first run has no rates yet. Only this owner's unpaid
       // background interval is caught up; active native income is excluded.
@@ -100,7 +104,8 @@ export function createCompactDemandForecast({ cache, context, worldId = () => co
       return true;
     },
     flush, profileForTile,
-    reset() { operation++; forecast = null; cursor = null; session = null; identity = null; key = null; background = null; },
+    routeLoadStatistics: () => current() ? routeLoads : null,
+    reset() { operation++; forecast = null; cursor = null; session = null; identity = null; key = null; background = null; routeLoads = null; },
     snapshot: () => ({ version: COMPACT_DEMAND_FORECAST_VERSION, ready: Boolean(forecast && current()), owned: Boolean(current() && cursor != null), key,
       tileCount: Object.keys(forecast?.tiles ?? {}).length, ...stats }),
   };

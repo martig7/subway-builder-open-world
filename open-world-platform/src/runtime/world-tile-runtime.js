@@ -33,6 +33,8 @@ import {
 } from './off-tile-native-demand.js';
 import { derivedDemandContextKey, STARTUP_DERIVED_DEMAND_CACHE_VERSION } from './derived-demand-cache.js';
 import { demandDepartureSeconds } from './demand-departure-time.js';
+import { runFrameBudgeted } from './frame-budget.js';
+import { routeLoadStatisticsSteps } from './route-load-statistics.js';
 
 const PHASES = Object.freeze(['lease', 'pause', 'snapshot', 'reconcile', 'catchup', 'prepare', 'load', 'globals', 'restore', 'verify', 'commit', 'resume']);
 const NATIVE_FINANCE_AUDIT_SCHEMA_VERSION = 3;
@@ -697,7 +699,16 @@ export class WorldTileRuntime {
         completedCommutes: draft.pendingCrossTileAttribution.completedCommutes };
       await checkpoint();
     }
-    return { tiles, cross: { hourly } };
+    const networks = Object.fromEntries(Object.entries(world.tiles ?? {}).map(([id, tile]) => [id, tile.networkProfile]));
+    const withLoads = {};
+    for (const [id, profile] of Object.entries(tiles)) {
+      const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(profile, { [id]: networks[id] }));
+      if (this.world !== world) return null;
+      withLoads[id] = { ...profile, ...(routeLoads ? { routeLoads } : {}) };
+    }
+    const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(world.crossModeShare, networks));
+    if (this.world !== world) return null;
+    return { tiles: withLoads, cross: { hourly, ...(routeLoads ? { routeLoads } : {}) } };
   }
   view({ includeDemandDetails = true } = {}) {
     const world = this.world ?? this.viewWorldFallback;

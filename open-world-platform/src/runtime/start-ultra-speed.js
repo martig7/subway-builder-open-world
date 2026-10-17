@@ -1,5 +1,6 @@
 import { createCachedSimulation } from './cached-simulation.js';
-import { SubwayBuilderGameAdapter } from './adapters/subway-builder-game-adapter.js';
+import { SubwayBuilderGameAdapter, nativeRoutePanelBindings } from './adapters/subway-builder-game-adapter.js';
+import { attachUltraRoutePanel } from './ui/ultra-route-statistics.js';
 import { installNativeSharedTransitObserver } from './adapters/native-shared-transit-observer.js';
 import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
 import { ultraSpeedWorldOwner, subscribeUltraSpeedOwnership } from './ultra-speed-ownership.js';
@@ -21,7 +22,7 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
   const listeners = new Set(), unsubscribers = [];
   let disposed = false, available = true, simulation = null, detachObserver = null, detachSimulation = null;
   let context = null, epoch = 0, pending = Promise.resolve(), teardown = Promise.resolve(), error = null;
-  let disposal = null;
+  let disposal = null, routePanel = null;
   // World controllers survive leaving their city. Reserve the entire native
   // store while a World consumer is enabled, including dormant consumers.
   const owner = () => ultraSpeedWorldOwner(null, api.mods);
@@ -37,6 +38,7 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
     simulation = null; context = null;
     detachObserver?.(); detachObserver = null;
     detachSimulation?.(); detachSimulation = null;
+    routePanel?.dispose(); routePanel = null;
     if (previous) teardown = Promise.all([teardown, previous.dispose()]);
   };
   const reconcile = ({ reset = false } = {}) => {
@@ -62,6 +64,12 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
           onDay: day => simulation?.refreshAtMidnight(day) });
         detachSimulation = simulation.subscribe(notify);
         detachObserver = installNativeSharedTransitObserver(callbacks, () => { if (isReady()) simulation?.invalidate(); });
+        const currentSimulation = simulation;
+        void nativeRoutePanelBindings().then(bindings => {
+          if (!bindings || disposed || simulation !== currentSimulation || !isReady()) return;
+          routePanel = attachUltraRoutePanel({ React: api.utils.React, bindings, simulation: currentSimulation,
+            getStatistics: () => currentSimulation.routeLoadStatistics() });
+        }).catch(() => {});
       }
       await simulation.setEnabled(preferences.snapshot().ultraHighSpeed);
       error = null; notify();

@@ -26,6 +26,15 @@ timeline. Saved point overlays alone are insufficient. Missing fares fail closed
 When detailed paths are absent, total income and ridership remain available;
 per-route attribution resumes with the completed forecast. Newly saved compact
 rates retain that attribution without storing individual journey geometry.
+Optional route statistics retain only hourly directed-section passenger totals
+and service/capacity metadata. They are reduced from existing seat reservations
+in frame-budgeted slices and combine active, inactive and cross-demand claims
+once. Offered seats are calculated once from the shared service schedule, rather
+than added per demand source. These presentation totals never enter the commute
+or finance ledger. The mod supplies the route Load and Utilization views during
+Ultra and restores native views when it is disabled or unloaded. Train
+punctuality remains unavailable during Ultra; no arrival samples are invented.
+Older compact forecasts remain usable for income while section totals prepare.
 Without either source of active rates, native simulation continues until the
 active city's forecast is available.
 The ordered World routing pass publishes that active profile after its normal
