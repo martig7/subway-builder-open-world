@@ -1,7 +1,7 @@
 import { demandPointRadius, modeShareColor } from './cross-demand-model.js';
 
 export const INTERCITY_DEMAND_VERSION = 'label-seeded-intercity-v1';
-export const INTERCITY_CONNECTIONS_VERSION = 'intercity-cross-tile-cluster-connections-v2';
+export const INTERCITY_CONNECTIONS_VERSION = 'intercity-all-tile-cluster-connections-v3';
 const MODES = ['driving', 'walking', 'transit'];
 const emptyModes = () => ({ driving: 0, walking: 0, transit: 0 });
 const empty = () => ({ type: 'FeatureCollection', features: [] });
@@ -24,11 +24,8 @@ export class IntercityDemandModel {
     raw.pops.forEach((pop, index) => {
       const home = this.clusters[raw.pointClusters[pop[2]]], work = this.clusters[raw.pointClusters[pop[3]]];
       if (!home || !work || home === work || !Number.isFinite(pop[1]) || pop[1] < 0) throw new Error(`Invalid intercity commute: ${pop[0]}`);
-      // The preprocessed artifact also contains local city-to-city commutes.
-      // This map mode presents only travel across Tile Views, consistently in
-      // bubbles, summaries, lists, and connections. Keep original indexes so a
-      // selected individual commute still has its precise endpoints.
-      if (raw.points[pop[2]][3] === raw.points[pop[3]][3]) return;
+      // Include every commute between distinct clusters, including within one
+      // Tile View. Connections combine these records by destination cluster.
       home.homePops.push(index); work.workPops.push(index);
       home.residents += pop[1]; work.workers += pop[1];
       this.globalSummary.population += pop[1];
@@ -69,7 +66,7 @@ export class IntercityDemandModel {
 
   popDetails(index) {
     const pop = this.raw.pops[index];
-    if (!pop || this.raw.points[pop[2]][3] === this.raw.points[pop[3]][3]) return null;
+    if (!pop) return null;
     const endpoint = i => {
       const [id, longitude, latitude, tileId] = this.raw.points[i];
       return { id, location: [longitude, latitude], tileId, clusterName: this.clusters[this.raw.pointClusters[i]].name };

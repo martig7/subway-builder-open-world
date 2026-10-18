@@ -35,21 +35,26 @@ test('city selection aggregates demand while individual lines retain original en
   assert.equal(model.popDetails(1).work.clusterName, 'Beta');
 });
 
-test('same-tile commutes are excluded from cluster totals, lists, and both connection directions', () => {
+test('same-tile commutes are included in totals and lists and combine with cross-tile cluster connections', () => {
   const raw = fixture();
   raw.points.push(['local-work', 139.28, 35, 'same-prefecture', 0, 1000]);
   raw.pointClusters.push(1);
   raw.pops.push(['within-tile', 1000, 0, 3, null]);
   const model = new IntercityDemandModel(raw);
-  assert.equal(model.stats.population, 30);
-  assert.equal(model.stats.pops, 2);
-  assert.equal(model.summary('workers').population, 30);
-  assert.equal(model.pointDetails('city-a', 'residents').popCount, 2);
-  assert.equal(model.pointDetails('city-b', 'workers').population, 30);
-  assert.equal(model.popDetails(2), null);
-  assert.equal(model.popSelection(2).features.length, 0);
+  assert.equal(model.stats.population, 1030);
+  assert.equal(model.stats.pops, 3);
+  assert.equal(model.summary('workers').population, 1030);
+  assert.equal(model.pointFeatures('residents').features[0].properties.population, 1030);
+  assert.equal(model.pointDetails('city-a', 'residents').popCount, 3);
+  assert.equal(model.pointDetails('city-b', 'workers').population, 1030);
+  assert.equal(model.popDetails(2).id, 'within-tile');
+  assert.deepEqual(model.popSelection(2).features[0].geometry.coordinates, [[139.01, 35], [139.28, 35]]);
   for (const [id, view] of [['city-a', 'residents'], ['city-b', 'workers']]) {
-    assert.equal(model.connections(id, view).features[0].properties.mass, 30);
+    const lines = model.connections(id, view).features.filter(feature => feature.geometry.type === 'LineString');
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].properties.mass, 1030);
+    assert.equal(lines[0].properties.popCount, 3);
+    assert.deepEqual(lines[0].geometry.coordinates, [[139, 35], [139.3, 35]]);
   }
 });
 
