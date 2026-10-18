@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { INTERCITY_DEMAND_VERSION } from '../src/runtime/intercity-demand-model.js';
 import { buildWorldMod } from '../src/mod-builder/build-world-mod.js';
 import { TILE_DATA_FILES } from '../src/mod-builder/artifact-files.js';
 import definition from '../../worlds/tokyo-kanagawa/world.json' with { type: 'json' };
@@ -88,4 +90,23 @@ test('rebuilding a synthetic consumer reuses packages and stores world data only
   await buildWorldMod({ ...options, packagedTileRoot: built.packageRoot });
   await access(path.join(initial, 'cross_commutes.json'));
   await access(path.join(initial, 'cross_demand.json.gz'));
+  // Intercity data is consumer-specific, gated on its exact packaged inputs,
+  // and embedded so opening the map mode does not fan out to every Tile View.
+  const intercityDefinition = structuredClone(definition);
+  intercityDefinition.demand.intercityMap = 'intercity-map.json';
+  const settings = Buffer.from(JSON.stringify({ schemaVersion: 1, labelLayers: ['city_labels'], maxCatchmentKm: 50 }));
+  await writeFile(path.join(worldRoot, 'world.json'), JSON.stringify(intercityDefinition));
+  await writeFile(path.join(worldRoot, 'intercity-map.json'), settings);
+  await assert.rejects(buildWorldMod({ ...options, packagedTileRoot: built.packageRoot }), /Preprocess intercity/);
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+  const intercityBytes = gzipSync(JSON.stringify({ schemaVersion: 1, version: INTERCITY_DEMAND_VERSION,
+    points: [], pops: [], clusters: [], pointClusters: [], sources: {
+      config: hash(settings), crossDemand: hash(await readFile(path.join(initial, 'cross_demand.json.gz'))),
+      nativeByTile: Object.fromEntries(built.selectedTiles.map(tile => [tile.id, hash('fixture')])),
+    } }));
+  await writeFile(path.join(worldDataRoot, 'intercity_demand.json.gz'), intercityBytes);
+  await buildWorldMod({ ...options, packagedTileRoot: built.packageRoot });
+  const intercityBundle = await readFile(path.join(built.distPath, 'index.js'), 'utf8');
+  assert.ok(intercityBundle.includes(intercityBytes.toString('base64')));
+  assert.ok(intercityBundle.includes(INTERCITY_DEMAND_VERSION));
 });

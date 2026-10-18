@@ -11,6 +11,7 @@ import { OPEN_WORLD_PLATFORM_RELEASE } from '../runtime/start-open-world.js';
 import { loadWorldVegetationArtifact } from './world-vegetation-artifact.js';
 import { packDisplayBoundaryOverlay } from './display-boundary-artifact.js';
 import { loadTileOwnershipArtifact } from './tile-ownership-artifact.js';
+import { loadIntercityDemandArtifact } from './intercity-demand-artifact.js';
 import { TILE_DATA_FILES, WORLD_DATA_FILES, planArtifactFiles, applyArtifactFiles } from './artifact-files.js';
 
 const REQUIRED_MAP_FILES = ['buildings_index.bin.gz', 'roads.geojson.gz', 'runways_taxiways.geojson.gz', 'tiles.pmtiles', 'map-manifest.json'];
@@ -63,6 +64,7 @@ function generatedEntrySource({ consumerRoot, platformRoot, worldRoot, definitio
     `    demandArtifactIdentities: ${JSON.stringify(demandArtifactIdentities)},`,
     '    commuteCatalog: __OPEN_WORLD_CROSS_COMMUTE_CATALOG__,',
     '    crossDemandGzipBase64: __OPEN_WORLD_CROSS_DEMAND_GZIP_BASE64__,',
+    '    intercityDemandGzipBase64: __OPEN_WORLD_INTERCITY_DEMAND_GZIP_BASE64__,',
     '    worldVegetationGzipBase64: __OPEN_WORLD_VEGETATION_GZIP_BASE64__,',
     '    tileOwnershipGzipBase64: __OPEN_WORLD_TILE_OWNERSHIP_GZIP_BASE64__,',
     '    routeGeometry: __OPEN_WORLD_ROUTE_GEOMETRY__,',
@@ -216,6 +218,7 @@ export async function buildWorldMod({ repositoryRoot, worldRoot, modRoot, artifa
     completeCrossDepartures: crossDemandHasCompleteDepartures(JSON.parse(gunzipSync(crossDemandBytes).toString('utf8'))),
   };
 
+  const intercityDemandGzipBase64 = await loadIntercityDemandArtifact({ definition, worldRoot, generatedRoot, identities: demandArtifactIdentities });
   const esbuild = await loadEsbuild();
   const platformRoot = path.join(root, 'open-world-platform');
   const workerEntries = {
@@ -262,6 +265,7 @@ export async function buildWorldMod({ repositoryRoot, worldRoot, modRoot, artifa
     define: {
       __OPEN_WORLD_CROSS_COMMUTE_CATALOG__: crossCommutes,
       __OPEN_WORLD_CROSS_DEMAND_GZIP_BASE64__: JSON.stringify(crossDemandGzipBase64),
+      __OPEN_WORLD_INTERCITY_DEMAND_GZIP_BASE64__: JSON.stringify(intercityDemandGzipBase64),
       __OPEN_WORLD_VEGETATION_GZIP_BASE64__: JSON.stringify(worldVegetationGzipBase64),
       __OPEN_WORLD_TILE_OWNERSHIP_GZIP_BASE64__: JSON.stringify(tileOwnershipGzipBase64),
       __OPEN_WORLD_ROUTE_GEOMETRY__: JSON.stringify(routeGeometry),

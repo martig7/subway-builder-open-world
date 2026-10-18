@@ -456,6 +456,15 @@ export class EmbeddedTilePackageAdapter {
     this.nativeDemand = new Map();
   }
   tileIds() { return [...this.catalogTileIds]; }
+  hasIntercityDemand() { return Boolean(this.embeddedData?.intercityDemandGzipBase64); }
+  async loadIntercityDemand() {
+    if (!this.hasIntercityDemand()) throw new Error('Intercity demand clusters are not packaged for this World');
+    if (!this.intercityDemand) {
+      this.intercityDemand = this.decodeJsonBytes(decodeBase64(this.embeddedData.intercityDemandGzipBase64), { gzip: true })
+        .catch(error => { this.intercityDemand = null; throw error; });
+    }
+    return this.intercityDemand;
+  }
   nativeDemandCacheIdentity(tileId) {
     this.#assertTile(tileId);
     return this.embeddedData?.demandArtifactIdentities?.nativeByTile?.[tileId] ?? null;

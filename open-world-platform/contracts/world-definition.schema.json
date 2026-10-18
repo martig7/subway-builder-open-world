@@ -57,6 +57,7 @@
       "properties": {
         "adapter": { "enum": ["lodes-us", "estat-japan"] },
         "definition": { "$ref": "#/$defs/relativeJsonPath" },
+        "intercityMap": { "$ref": "#/$defs/relativeJsonPath" },
           "routingProfile": { "$ref": "#/$defs/stableId" },
           "routeGeometry": { "enum": ["stored-driving-routes-v1"] },
         "nativePopPrefixes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },

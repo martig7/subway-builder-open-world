@@ -1192,9 +1192,10 @@ test('hides every native MapLibre detail layer below zoom 10 while preserving ra
   const lowOnly = { id: 'native-low-only', type: 'fill', source: 'general-tiles', maxzoom: 9 };
   const modOwned = { id: 'open-world-test-overlay', type: 'fill', source: 'general-tiles' };
   const selectedTrip = { id: 'kc-cross-demand-pop-line', type: 'line', minzoom: 0 };
+  const intercityConnections = { id: 'kc-cross-demand-connections', type: 'line', minzoom: 0 };
   const tripEndpoints = { id: 'kc-cross-demand-endpoints', type: 'circle', minzoom: 0 };
   const crossDots = { id: 'kc-cross-demand-points', type: 'circle', minzoom: 10 };
-  for (const layer of [roadMajor, roadHighway, roadLabels, rail, demand, buildings, lowOnly, modOwned, selectedTrip, tripEndpoints, crossDots]) {
+  for (const layer of [roadMajor, roadHighway, roadLabels, rail, demand, buildings, lowOnly, modOwned, selectedTrip, intercityConnections, tripEndpoints, crossDots]) {
     map.layers.set(layer.id, layer);
     map.layerOrder.push(layer.id);
   }
@@ -1220,6 +1221,7 @@ test('hides every native MapLibre detail layer below zoom 10 while preserving ra
   assert.equal(lowOnly.maxzoom, 10);
   assert.equal(modOwned.minzoom, undefined);
   assert.equal(selectedTrip.minzoom, 0);
+  assert.equal(intercityConnections.minzoom, 0);
   assert.equal(tripEndpoints.minzoom, 0);
   assert.equal(crossDots.minzoom, 10);
   assert.equal(map.layers.get('water').minzoom, undefined);

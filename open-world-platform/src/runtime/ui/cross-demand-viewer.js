@@ -1,9 +1,10 @@
 import { CrossDemandModel } from '../cross-demand-model.js';
+import { IntercityDemandModel, INTERCITY_DEMAND_VERSION } from '../intercity-demand-model.js';
 import { demandPanelContent } from './cross-demand-presentation.js';
 import { nativeDemandIgnoresClick } from './native-demand-presentation.js';
 import { NativeDemandDeckOverlay } from './native-demand-deck.js';
 
-export const CROSS_DEMAND_PANEL_VERSION = 'induced-commuter-views-v3';
+export const CROSS_DEMAND_PANEL_VERSION = 'intercity-commuter-views-v4';
 
 const COMMUTER_VIEWS = Object.freeze(['residents', 'workers']);
 const INDUCED_VIEWS = Object.freeze(['inducedResidents', 'inducedWorkers']);
@@ -92,6 +93,7 @@ export class CrossDemandOverlayController {
     this.pointsData = EMPTY;
     this.active = false; this.status = 'closed'; this.error = null;
     this.viewMode = 'residents';
+    this.aggregation = 'points';
     this.selectedPointId = null; this.selectedPopIndex = null;
     this.model = null; this.rawData = null; this.map = null; this.listeners = new Set();
     this.selectedDrivingPath = null; this.routeStatus = 'idle'; this.routeRequest = 0;
@@ -123,7 +125,7 @@ export class CrossDemandOverlayController {
       const key = this.runtime.getCrossDemandKey?.() ?? null;
       if (key !== this.catalogKey) { void this.open(); return; }
       const view = this.runtime.view();
-      this.model = new CrossDemandModel(this.rawData, view.gatewayLedger, view.crossPopModeChoices);
+      this.model = this.#createModel(this.rawData, view);
       this.modelRevision++; this.detailCache = null;
       this.#emit(); this.#refreshMap();
     }, { includeView: false });
@@ -133,12 +135,18 @@ export class CrossDemandOverlayController {
   }
 
   subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
+  #createModel(data, view) {
+    return this.aggregation === 'cities'
+      ? new IntercityDemandModel(data, view.gatewayLedger, view.crossPopModeChoices)
+      : new CrossDemandModel(data, view.gatewayLedger, view.crossPopModeChoices);
+  }
   #ignoresPointClick() { return nativeDemandIgnoresClick(this.map?.getCanvas?.()?.ownerDocument); }
   #syncNativeOverlay() {
     this.nativeOverlay.update({ data: this.pointsData,
       active: this.active && this.status === 'ready' && this.selectedPopIndex == null,
       viewMode: this.viewMode === 'inducedWorkers' ? 'workers'
-        : this.viewMode === 'inducedResidents' ? 'residents' : this.viewMode, faded: this.faded });
+        : this.viewMode === 'inducedResidents' ? 'residents' : this.viewMode, faded: this.faded,
+      minZoom: this.aggregation === 'cities' ? 0 : 10 });
   }
   #emit() { for (const listener of this.listeners) listener(this.snapshot()); }
   snapshot() {
@@ -149,6 +157,8 @@ export class CrossDemandOverlayController {
       selectedPointId: this.selectedPointId, selectedPopIndex: this.selectedPopIndex,
       routeStatus: this.routeStatus,
       version: CROSS_DEMAND_PANEL_VERSION, modeFilter: this.modeFilter, faded: this.faded,
+      aggregation: this.aggregation, intercityAvailable: this.tilePackages.hasIntercityDemand?.() ?? false,
+      intercityVersion: this.aggregation === 'cities' ? INTERCITY_DEMAND_VERSION : null,
       stats: this.model?.stats ?? null,
     };
   }
@@ -201,20 +211,21 @@ export class CrossDemandOverlayController {
     this.active = true; this.status = 'loading'; this.error = null; this.#emit(); this.#refreshMap();
     try {
       const tileId = this.runtime.getActiveTileId();
-      const data = await (this.runtime.getCrossDemand?.(tileId) ?? this.tilePackages.loadCrossDemand(tileId));
+      const data = await (this.aggregation === 'cities' ? this.tilePackages.loadIntercityDemand()
+        : this.runtime.getCrossDemand?.(tileId) ?? this.tilePackages.loadCrossDemand(tileId));
       if (!this.active || request !== this.openRequest) return;
       if (key !== (this.runtime.getCrossDemandKey?.() ?? null)) { void this.open(); return; }
       this.rawData = data;
       this.catalogKey = key;
       const view = this.runtime.view();
-      this.model = new CrossDemandModel(this.rawData, view.gatewayLedger, view.crossPopModeChoices);
+      this.model = this.#createModel(this.rawData, view);
       if (this.selectedPointId && !this.model.pointById.has(this.selectedPointId)) this.selectedPointId = null;
       const selectedIndex = selectedPopId == null ? -1 : data.pops.findIndex(pop => pop[0] === selectedPopId);
       this.selectedPopIndex = selectedIndex >= 0 ? selectedIndex : null;
       this.routeStatus = 'idle';
       this.modelRevision++; this.detailCache = null;
       if (!this.availableViewModes().includes(this.viewMode)) this.setViewMode('residents');
-      const routeRequest = this.selectedPopIndex != null && this.routePaths ? ++this.routeRequest : null;
+      const routeRequest = this.selectedPopIndex != null && this.routePaths && this.aggregation !== 'cities' ? ++this.routeRequest : null;
       if (routeRequest != null) this.routeStatus = 'loading';
       this.status = 'ready'; this.#emit(); this.#refreshMap();
       if (routeRequest != null) void this.#loadDrivingPath(this.selectedPopIndex, routeRequest);
@@ -233,7 +244,18 @@ export class CrossDemandOverlayController {
   }
 
   availableViewModes() {
+    if (this.aggregation === 'cities') return COMMUTER_VIEWS;
     return this.model?.stats.oneWayMovements > 0 ? TRIP_VIEWS : STOCK_VIEWS;
+  }
+
+  setAggregation(aggregation) {
+    if (!['points', 'cities'].includes(aggregation) || aggregation === this.aggregation
+      || (aggregation === 'cities' && !this.tilePackages.hasIntercityDemand?.())) return;
+    this.aggregation = aggregation;
+    this.selectedPointId = this.selectedPopIndex = null;
+    this.model = this.rawData = null;
+    this.viewMode = 'residents'; this.modeFilter = 'all';
+    void this.open();
   }
 
   setViewMode(viewMode) {
@@ -275,10 +297,10 @@ export class CrossDemandOverlayController {
   selectPop(popIndex) {
     if (!this.model?.popDetails(popIndex)) return;
     this.selectedPopIndex = popIndex; this.selectedDrivingPath = null;
-    this.routeStatus = this.routePaths ? 'loading' : 'geometric-fallback';
+    this.routeStatus = this.aggregation === 'cities' ? 'straight-line' : this.routePaths ? 'loading' : 'geometric-fallback';
     const request = ++this.routeRequest;
     this.#emit(); this.#refreshMap();
-    if (this.routePaths) void this.#loadDrivingPath(popIndex, request);
+    if (this.routePaths && this.aggregation !== 'cities') void this.#loadDrivingPath(popIndex, request);
   }
 
   async #loadDrivingPath(popIndex, request) {
@@ -312,6 +334,7 @@ export class CrossDemandOverlayController {
   popDetails() {
     const pop = this.model?.popDetails(this.selectedPopIndex) ?? null;
     if (!pop) return null;
+    if (this.aggregation === 'cities') return pop;
     if (this.detailCache?.model === this.model && this.detailCache.index === pop.index) return this.detailCache.value;
     const modeChoiceComparison = this.runtime.inspectCrossTileModeChoice?.(this.rawData, pop.index) ?? null;
     const transitPath = modeChoiceComparison?.transitPath ?? this.runtime.inspectCrossTileTransitPath?.(this.rawData, pop.index) ?? null;
@@ -329,6 +352,7 @@ export class CrossDemandOverlayController {
   }
 
   #clipDemandDots(data) {
+    if (this.aggregation === 'cities') return data;
     return clipDemandDotsToRenderHalo(
       data,
       this.rendererVirtualization?.getRendererVirtualization?.(),
@@ -339,6 +363,7 @@ export class CrossDemandOverlayController {
     if (!this.map?.isStyleLoaded?.()) { this.pendingMapRefresh = true; return; }
     this.pendingMapRefresh = false;
     ensureMapArtifacts(this.map);
+    this.map.setLayerZoomRange?.(CONNECTION_LAYER, this.aggregation === 'cities' ? 0 : 10, 24);
     const ready = this.active && this.status === 'ready' && this.model;
     const popSelected = ready && this.selectedPopIndex != null;
     // Retain the source for panel data and hot reload, but deck owns dot pixels.
@@ -354,13 +379,13 @@ export class CrossDemandOverlayController {
       this.#syncNativeOverlay();
       this.pointsKey = this.detailsKey = 'closed'; return;
     }
-    const pointsKey = popSelected ? 'pop-selected' : `${this.modelRevision}/${this.viewMode}/${this.selectedPointId}/${this.modeFilter}`;
+    const pointsKey = popSelected ? 'pop-selected' : `${this.aggregation}/${this.modelRevision}/${this.viewMode}/${this.selectedPointId}/${this.modeFilter}`;
     if (pointsKey !== this.pointsKey) {
       this.#setData(POINTS_SOURCE, popSelected ? EMPTY : this.#clipDemandDots(this.model.pointFeatures(this.viewMode, this.selectedPointId, this.modeFilter)));
       this.pointsKey = pointsKey;
     }
     this.#syncNativeOverlay();
-    const detailsKey = `${this.modelRevision}/${this.viewMode}/${this.selectedPointId}/${this.selectedPopIndex}/${this.routeRequest}/${this.routeStatus}`;
+    const detailsKey = `${this.aggregation}/${this.modelRevision}/${this.viewMode}/${this.selectedPointId}/${this.selectedPopIndex}/${this.routeRequest}/${this.routeStatus}`;
     if (detailsKey === this.detailsKey) return;
     const details = popSelected
       ? this.model.popSelection(this.selectedPopIndex, this.selectedDrivingPath)
@@ -526,7 +551,7 @@ export function registerCrossDemandViewer({
       h('p', { role: 'alert' }, snapshot.error), h('button', { onClick: () => controller.open(), className: 'mt-2 rounded border p-2' }, 'Retry'));
     if (!controller.model) return null;
     const point = controller.pointDetails(page, limit), pop = controller.popDetails();
-    const advanced = pop && h('section', { className: 'border-t pt-2' },
+    const advanced = pop && snapshot.aggregation !== 'cities' && h('section', { className: 'border-t pt-2' },
       h('button', { type: 'button', 'aria-expanded': showDiagnostics, className: 'text-xs text-muted-foreground hover:text-primary',
         onClick: () => setShowDiagnostics(value => !value) }, showDiagnostics ? 'Hide calculation details' : 'Calculation details'),
       showDiagnostics && h('div', { className: 'mt-2 flex flex-col gap-3 text-xs' },

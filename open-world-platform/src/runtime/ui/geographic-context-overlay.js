@@ -59,7 +59,7 @@ const SPATIAL_SOURCE_IDS = Object.freeze([
   'all-nodes-source',
 ]);
 const MOVEMENT_DECK_GUARD_KEY = '__openWorldMovementDeckVisibilityGuard';
-export const MOVEMENT_DECK_GUARD_VERSION = 38;
+export const MOVEMENT_DECK_GUARD_VERSION = 39;
 export const RAIL_RENDER_CACHE_VERSION = 'rail-render-bounded-static-snapshots-v34';
 const RENDERER_VIRTUALIZATION_AUTHORITY_VERSION = 'renderer-authority-distance-km-v2';
 const GEOGRAPHIC_CONTEXT_CONTROLLER_KEY = Symbol.for('open-world.geographic-context-controller');
@@ -1276,8 +1276,8 @@ function preserveMapLayerBelowDetailZoom(layer) {
   const id = String(layer?.id ?? '');
   const sourceLayer = String(layer?.['source-layer'] ?? '');
   if (layer?.type === 'background' || MOD_OWNED_MAP_LAYER_RE.test(id)) return true;
-  // A selected journey is bounded to one line and two endpoints, including at world zoom.
-  if (/^kc-cross-demand-(pop-line|endpoints)$/.test(id)) return true;
+  // The demand viewer owns its zoom ranges, including intercity connections.
+  if (/^kc-cross-demand-(connections|pop-line|endpoints)$/.test(id)) return true;
   if (WATER_MAP_LAYER_RE.test(id) || WATER_MAP_LAYER_RE.test(sourceLayer)) return true;
   return layer?.type === 'line' && isRailLineLayerId(`${id}-${sourceLayer}`);
 }

@@ -60,13 +60,14 @@ export class NativeDemandDeckOverlay {
     }
   }
 
-  update({ data, active, viewMode, faded }) {
+  update({ data, active, viewMode, faded, minZoom = 10 }) {
     const points = data?.features ?? EMPTY;
-    if (points === this.data && active === this.active && viewMode === this.viewMode && faded === this.faded) return;
+    if (points === this.data && active === this.active && viewMode === this.viewMode && faded === this.faded && minZoom === this.minZoom) return;
     this.data = points;
     this.active = active;
     this.viewMode = viewMode;
     this.faded = faded;
+    this.minZoom = minZoom;
     this.refresh();
   }
 
@@ -115,7 +116,7 @@ export class NativeDemandDeckOverlay {
     if (typeof native?.clone !== 'function') { this.layer = this.key = null; return null; }
     this.ensureDrawLayer();
     const style = readNativeDemandPresentation(this.api, this.map, undefined, native);
-    const visible = (this.map?.getZoom?.() ?? 13) >= 10;
+    const visible = (this.map?.getZoom?.() ?? 13) >= (this.minZoom ?? 10);
     const key = JSON.stringify([style, this.viewMode, this.faded, visible]);
     if (this.layer && this.layer.props.data === this.data && this.key === key) return this.layer;
     const viewMode = this.viewMode;
