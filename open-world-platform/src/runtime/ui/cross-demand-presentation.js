@@ -106,7 +106,7 @@ export function demandPanelContent({ h, controller: c, snapshot: s, point, pop, 
         className: `flex flex-1 items-center justify-center gap-2 rounded border py-2 text-xs ${s.viewMode === view ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'}` }))),
       h('label', { className: 'flex items-center gap-2 text-xs' }, h('input', { type: 'checkbox', checked: s.faded, onChange: e => c.setFaded(e.target.checked) }), 'Fade demand layer'),
       !point && h('p', { className: 'text-xs text-muted-foreground' }, intercity
-        ? 'Click a city cluster to see individual intercity commutes as straight lines. Includes travel between cities in the same prefecture.' : movementView
+        ? 'Click a city cluster to see combined connections to other clusters across tile boundaries. Select a commute for its individual endpoints.' : movementView
         ? 'Click a trip dot to inspect estimated one-way movements and destinations.'
         : 'Click a demand dot to inspect its commuters and destinations.'),
       heading(h, point ? `${viewLabel} mode share` : movementView ? 'One-way movement stats'
@@ -131,10 +131,11 @@ export function demandPanelContent({ h, controller: c, snapshot: s, point, pop, 
       : inducedView ? `${number(s.stats.inducedPopulation)} induced commuters across ${number(s.stats.inducedPoints)} locations`
       : `${number(s.stats.population)} commuters across ${number(s.stats.points)} ${intercity ? 'city clusters' : 'locations'}`));
     if (intercity) content.push(h('p', { className: 'text-xs text-muted-foreground' },
-      `Catchments use the nearest city/town label within ${c.model.policy?.maxCatchmentKm ?? 50} km. Trips within one cluster are excluded; these are approximate catchments, not municipal boundaries.`));
+      `Catchments use the nearest city/town label within ${c.model.policy?.maxCatchmentKm ?? 50} km. Same-tile trips are excluded. Catchments are approximate, not municipal boundaries.`));
   }
   return h('div', { ref: panelRef, className: 'flex flex-col gap-3 p-2 text-sm', 'data-cross-demand-version': s.version,
     'data-intercity-demand-version': s.intercityVersion,
+    'data-intercity-connections-version': s.intercityConnectionsVersion,
     style: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto', fontFamily: 'inherit' },
     onKeyDown: e => { if (e.key === 'Escape' && (s.selectedPopIndex != null || s.selectedPointId)) { e.stopPropagation(); pop ? c.backToPoint() : c.clearSelection(); } } }, ...content);
 }

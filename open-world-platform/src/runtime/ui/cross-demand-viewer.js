@@ -1,5 +1,5 @@
 import { CrossDemandModel } from '../cross-demand-model.js';
-import { IntercityDemandModel, INTERCITY_DEMAND_VERSION } from '../intercity-demand-model.js';
+import { IntercityDemandModel, INTERCITY_DEMAND_VERSION, INTERCITY_CONNECTIONS_VERSION } from '../intercity-demand-model.js';
 import { demandPanelContent } from './cross-demand-presentation.js';
 import { nativeDemandIgnoresClick } from './native-demand-presentation.js';
 import { NativeDemandDeckOverlay } from './native-demand-deck.js';
@@ -159,6 +159,7 @@ export class CrossDemandOverlayController {
       version: CROSS_DEMAND_PANEL_VERSION, modeFilter: this.modeFilter, faded: this.faded,
       aggregation: this.aggregation, intercityAvailable: this.tilePackages.hasIntercityDemand?.() ?? false,
       intercityVersion: this.aggregation === 'cities' ? INTERCITY_DEMAND_VERSION : null,
+      intercityConnectionsVersion: this.aggregation === 'cities' ? INTERCITY_CONNECTIONS_VERSION : null,
       stats: this.model?.stats ?? null,
     };
   }

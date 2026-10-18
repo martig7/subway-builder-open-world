@@ -1,6 +1,7 @@
 import { demandPointRadius, modeShareColor } from './cross-demand-model.js';
 
 export const INTERCITY_DEMAND_VERSION = 'label-seeded-intercity-v1';
+export const INTERCITY_CONNECTIONS_VERSION = 'intercity-cross-tile-cluster-connections-v2';
 const MODES = ['driving', 'walking', 'transit'];
 const emptyModes = () => ({ driving: 0, walking: 0, transit: 0 });
 const empty = () => ({ type: 'FeatureCollection', features: [] });
@@ -19,13 +20,19 @@ export class IntercityDemandModel {
       id, name, location: [longitude, latitude], residents: 0, workers: 0,
       residentModes: emptyModes(), workerModes: emptyModes(), homePops: [], workPops: [],
     }));
-    this.globalSummary = { population: 0, pops: raw.pops.length, modeChoice: emptyModes() };
+    this.globalSummary = { population: 0, pops: 0, modeChoice: emptyModes() };
     raw.pops.forEach((pop, index) => {
       const home = this.clusters[raw.pointClusters[pop[2]]], work = this.clusters[raw.pointClusters[pop[3]]];
       if (!home || !work || home === work || !Number.isFinite(pop[1]) || pop[1] < 0) throw new Error(`Invalid intercity commute: ${pop[0]}`);
+      // The preprocessed artifact also contains local city-to-city commutes.
+      // This map mode presents only travel across Tile Views, consistently in
+      // bubbles, summaries, lists, and connections. Keep original indexes so a
+      // selected individual commute still has its precise endpoints.
+      if (raw.points[pop[2]][3] === raw.points[pop[3]][3]) return;
       home.homePops.push(index); work.workPops.push(index);
       home.residents += pop[1]; work.workers += pop[1];
       this.globalSummary.population += pop[1];
+      this.globalSummary.pops++;
       const modes = this.popModes(pop);
       for (const mode of MODES) {
         home.residentModes[mode] += modes[mode]; work.workerModes[mode] += modes[mode];
@@ -34,7 +41,7 @@ export class IntercityDemandModel {
     });
     this.pointById = new Map(this.clusters.map(cluster => [cluster.id, cluster]));
     this.stats = { points: this.clusters.filter(cluster => cluster.residents + cluster.workers > 0).length,
-      population: this.globalSummary.population, pops: raw.pops.length };
+      population: this.globalSummary.population, pops: this.globalSummary.pops };
     this.report = raw.report;
     this.policy = raw.policy;
   }
@@ -62,7 +69,7 @@ export class IntercityDemandModel {
 
   popDetails(index) {
     const pop = this.raw.pops[index];
-    if (!pop) return null;
+    if (!pop || this.raw.points[pop[2]][3] === this.raw.points[pop[3]][3]) return null;
     const endpoint = i => {
       const [id, longitude, latitude, tileId] = this.raw.points[i];
       return { id, location: [longitude, latitude], tileId, clusterName: this.clusters[this.raw.pointClusters[i]].name };
@@ -87,10 +94,26 @@ export class IntercityDemandModel {
   connections(pointId, viewMode) {
     const cluster = this.pointById.get(pointId), inbound = viewMode === 'workers';
     const indexes = cluster?.[inbound ? 'workPops' : 'homePops'] ?? [];
-    return { type: 'FeatureCollection', features: indexes.map(index => {
-      const pop = this.popDetails(index);
-      return { type: 'Feature', geometry: { type: 'LineString', coordinates: [pop.home.location, pop.work.location] },
-        properties: { kind: 'connection', mass: pop.mass, color: modeShareColor(pop.modeChoice), popIndex: index, popId: pop.id } };
+    const grouped = new Map();
+    for (const index of indexes) {
+      const pop = this.raw.pops[index], targetIndex = this.raw.pointClusters[pop[inbound ? 2 : 3]];
+      const group = grouped.get(targetIndex) ?? { mass: 0, popCount: 0, modes: emptyModes() };
+      group.mass += pop[1]; group.popCount++;
+      const modes = this.popModes(pop);
+      for (const mode of MODES) group.modes[mode] += modes[mode];
+      grouped.set(targetIndex, group);
+    }
+    return { type: 'FeatureCollection', features: [...grouped].flatMap(([targetIndex, group]) => {
+      const target = this.clusters[targetIndex], color = modeShareColor(group.modes);
+      const origin = inbound ? target : cluster, destination = inbound ? cluster : target;
+      return [
+        { type: 'Feature', geometry: { type: 'LineString', coordinates: [origin.location, destination.location] },
+          properties: { kind: 'connection', mass: group.mass, popCount: group.popCount, color,
+            originClusterId: origin.id, destinationClusterId: destination.id, view: INTERCITY_CONNECTIONS_VERSION } },
+        { type: 'Feature', geometry: { type: 'Point', coordinates: target.location },
+          properties: { kind: inbound ? 'home' : 'work', id: target.id, name: target.name,
+            mass: group.mass, color, view: INTERCITY_CONNECTIONS_VERSION } },
+      ];
     }) };
   }
 

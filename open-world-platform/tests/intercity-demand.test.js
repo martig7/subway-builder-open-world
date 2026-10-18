@@ -10,7 +10,7 @@ function fixture() {
   return { schemaVersion: 1, version: INTERCITY_DEMAND_VERSION,
     clusters: [['city-a', 'Alpha', 139, 35], ['city-b', 'Beta', 139.3, 35]], pointClusters: [0, 0, 1],
     points: [['a', 139.01, 35, 'same-prefecture', 10, 0], ['a2', 139.02, 35, 'same-prefecture', 20, 0],
-      ['b', 139.29, 35, 'same-prefecture', 0, 30]],
+      ['b', 139.29, 35, 'other-prefecture', 0, 30]],
     pops: [['one', 10, 0, 2, null], ['two', 20, 1, 2, null]], gateways: [], report: {} };
 }
 
@@ -21,13 +21,36 @@ test('city selection aggregates demand while individual lines retain original en
   assert.equal(model.summary('residents', 'city-a').population, 30);
   assert.deepEqual(model.summary('residents', 'city-a').modeChoice, { driving: 20, transit: 10, walking: 0 });
   assert.deepEqual(model.pointDetails('city-a', 'residents', 1, 1).pops.map(p => p.id), ['two']);
-  const lines = model.connections('city-a', 'residents').features;
-  assert.deepEqual(lines.map(f => f.geometry.coordinates), [
-    [[139.01, 35], [139.29, 35]], [[139.02, 35], [139.29, 35]],
-  ]);
-  assert.equal(lines.length, model.connections('city-b', 'workers').features.length);
-  assert.deepEqual(model.popSelection(1).features[0].geometry.coordinates, lines[1].geometry.coordinates);
+  const features = model.connections('city-a', 'residents').features;
+  const lines = features.filter(f => f.geometry.type === 'LineString');
+  assert.deepEqual(lines.map(f => f.geometry.coordinates), [[[139, 35], [139.3, 35]]]);
+  assert.equal(lines[0].properties.mass, 30);
+  assert.equal(lines[0].properties.popCount, 2);
+  assert.equal(lines[0].properties.originClusterId, 'city-a');
+  assert.equal(lines[0].properties.destinationClusterId, 'city-b');
+  assert.equal(features[1].properties.id, 'city-b');
+  assert.deepEqual(features[1].geometry.coordinates, [139.3, 35]);
+  assert.deepEqual(model.connections('city-b', 'workers').features[0].geometry.coordinates, lines[0].geometry.coordinates);
+  assert.deepEqual(model.popSelection(1).features[0].geometry.coordinates, [[139.02, 35], [139.29, 35]]);
   assert.equal(model.popDetails(1).work.clusterName, 'Beta');
+});
+
+test('same-tile commutes are excluded from cluster totals, lists, and both connection directions', () => {
+  const raw = fixture();
+  raw.points.push(['local-work', 139.28, 35, 'same-prefecture', 0, 1000]);
+  raw.pointClusters.push(1);
+  raw.pops.push(['within-tile', 1000, 0, 3, null]);
+  const model = new IntercityDemandModel(raw);
+  assert.equal(model.stats.population, 30);
+  assert.equal(model.stats.pops, 2);
+  assert.equal(model.summary('workers').population, 30);
+  assert.equal(model.pointDetails('city-a', 'residents').popCount, 2);
+  assert.equal(model.pointDetails('city-b', 'workers').population, 30);
+  assert.equal(model.popDetails(2), null);
+  assert.equal(model.popSelection(2).features.length, 0);
+  for (const [id, view] of [['city-a', 'residents'], ['city-b', 'workers']]) {
+    assert.equal(model.connections(id, view).features[0].properties.mass, 30);
+  }
 });
 
 function mapStub() {

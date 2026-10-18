@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { loadWorldDefinition } from '../../../../open-world-platform/src/contracts/load-world-definition.js';
 import { IntercityDemandModel, INTERCITY_DEMAND_VERSION } from '../../../../open-world-platform/src/runtime/intercity-demand-model.js';
 
-test('Japan enables centrally preprocessed city catchments including same-prefecture commutes', async () => {
+test('Japan connects city cluster centers across prefectures and excludes same-prefecture demand', async () => {
   const worldRoot = fileURLToPath(new URL('../../../../worlds/japan/', import.meta.url));
   const world = await loadWorldDefinition(worldRoot);
   assert.equal(world.definition.identity.manifestId, 'local.japan-open-world');
@@ -13,10 +13,16 @@ test('Japan enables centrally preprocessed city catchments including same-prefec
   assert.deepEqual(policy.labelLayers, ['city_labels']);
   assert.equal(policy.maxCatchmentKm, 50);
   const model = new IntercityDemandModel({ schemaVersion: 1, version: INTERCITY_DEMAND_VERSION,
-    clusters: [['tokyo', 'Tokyo', 139.76, 35.68], ['hachioji', 'Hachioji', 139.34, 35.66]], pointClusters: [0, 1],
-    points: [['home', 139.75, 35.68, 'JP_TOKYO_MAINLAND', 12, 0], ['work', 139.35, 35.66, 'JP_TOKYO_MAINLAND', 0, 12]],
-    pops: [['local', 12, 0, 1, null]], gateways: [] });
+    clusters: [['tokyo', 'Tokyo', 139.76, 35.68], ['yokohama', 'Yokohama', 139.64, 35.44], ['hachioji', 'Hachioji', 139.34, 35.66]],
+    pointClusters: [0, 1, 2],
+    points: [['home', 139.75, 35.68, 'JP_TOKYO_MAINLAND', 37, 0], ['work', 139.63, 35.45, 'JP_KANAGAWA_MAINLAND', 0, 12],
+      ['local-work', 139.35, 35.66, 'JP_TOKYO_MAINLAND', 0, 25]],
+    pops: [['cross', 12, 0, 1, null], ['local', 25, 0, 2, null]], gateways: [] });
   assert.equal(model.pointDetails('tokyo', 'residents').population, 12);
   assert.deepEqual(model.connections('tokyo', 'residents').features[0].geometry.coordinates,
-    [[139.75, 35.68], [139.35, 35.66]]);
+    [[139.76, 35.68], [139.64, 35.44]]);
+  assert.equal(model.summary('residents').population, 12);
+  assert.equal(model.pointDetails('hachioji', 'workers').popCount, 0);
+  assert.deepEqual(model.popSelection(0).features[0].geometry.coordinates,
+    [[139.75, 35.68], [139.63, 35.45]]);
 });
