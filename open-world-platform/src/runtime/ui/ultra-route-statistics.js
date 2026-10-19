@@ -1,6 +1,6 @@
 import { routeLoadStatisticsView } from '../route-load-statistics.js';
 
-export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v2-save-bootstrap';
+export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v3-departure-peaks';
 const OWNER = Symbol.for('open-world.ultra-route-panel');
 const VIEWS = new Map([['RouteLoadView', 'load'], ['RouteUtilizationView', 'utilization'], ['RouteReliabilityView', 'reliability']]);
 
@@ -35,7 +35,8 @@ export function UltraRouteStatistics({ React, bindings, getStatistics, view, rou
   if (view === 'reliability') return h('div', { 'data-mod-id': 'ultra-route-reliability', className: 'text-sm py-3' },
     h('div', { className: 'font-semibold' }, 'Train punctuality'), h('p', { className: 'text-muted-foreground mt-2' }, 'Unavailable in Ultra'));
   const periods = bindings.getTimeOfDayRanges(key => key), period = periods.find(p => p.key === navState?.utilizationPeriod);
-  const statistics = getStatistics(), result = routeLoadStatisticsView(statistics, route, period);
+  const peak = navState?.utilizationPeriod === 'peak';
+  const statistics = getStatistics(), result = routeLoadStatisticsView(statistics, route, peak ? { peak: true } : period);
   const directions = routeStatisticDirections(route, stations);
   const direction = directions.find(d => d.id === navState?.utilizationDirection);
   const byNode = new Map(stations.flatMap(s => s.stNodeIds.map(n => [n, s.name ?? '—'])));
@@ -50,15 +51,15 @@ export function UltraRouteStatistics({ React, bindings, getStatistics, view, rou
   return h('div', { 'data-mod-id': `ultra-route-${view}`, className: 'flex flex-col gap-3 text-xs' },
     h('p', { className: 'text-muted-foreground' }, `Ultra forecast${result?.complete === false ? ' · partial World coverage' : ''}`),
     directions.length > 0 && select('Direction', direction?.id ?? 'all', [['all', 'Both'], ...directions.map(d => [d.id, `→ ${d.name}`])], value => update({ utilizationDirection: value })),
-    select('Time of day', period?.key ?? 'all', [['all', 'All day'], ...periods.map(p => [p.key, `${p.start}:00 – ${p.end}:00`])], value => update({ utilizationPeriod: value })),
+    select('Time of day', peak ? 'peak' : period?.key ?? 'all', [['all', 'All day'], ['peak', 'Peak'], ...periods.filter(p => p.key !== 'all').map(p => [p.key, `${p.start}:00 – ${p.end}:00`])], value => update({ utilizationPeriod: value })),
     !result ? h('p', { className: 'text-muted-foreground' }, 'Preparing route statistics…') : h(React.Fragment, null,
-      h('div', { className: 'flex justify-between font-semibold' }, h('span', null, view === 'load' ? 'Maximum section load' : 'Peak seat utilization'), h('span', null, format(maximum))),
-      h('p', { className: 'text-muted-foreground' }, 'Forecast passengers by section departure time'),
+      h('div', { className: 'flex justify-between font-semibold' }, h('span', null, view === 'load' ? 'Maximum section load' : peak ? 'Peak seat utilization' : 'Maximum average utilization'), h('span', null, format(maximum))),
+      h('p', { className: 'text-muted-foreground' }, peak ? 'Fullest departure in each section · peak time in parentheses' : 'Forecast passengers by section departure time'),
       ...segments.map(s => {
         const value = view === 'load' ? s.passengers : s.utilizationPercent;
         const width = view === 'load' ? maximum > 0 ? value / maximum * 100 : 0 : value ?? 0;
         return h('div', { key: s.comboIdx, className: 'flex flex-col gap-1', 'data-ultra-section': s.comboIdx },
-          h('div', { className: 'flex justify-between gap-2' }, h('span', { className: 'min-w-0 truncate' }, `${byNode.get(s.fromNode) ?? '—'} → ${byNode.get(s.toNode) ?? '—'}`), h('span', { className: 'tabular-nums shrink-0' }, format(value))),
+          h('div', { className: 'flex justify-between gap-2' }, h('span', { className: 'min-w-0 truncate' }, `${byNode.get(s.fromNode) ?? '—'} → ${byNode.get(s.toNode) ?? '—'}${peak && s.peakTimeSeconds != null ? ` (${String(Math.floor(s.peakTimeSeconds / 3600)).padStart(2, '0')}:${String(Math.floor(s.peakTimeSeconds % 3600 / 60)).padStart(2, '0')})` : ''}`), h('span', { className: 'tabular-nums shrink-0' }, format(value))),
           h('div', { className: 'h-2 rounded bg-muted overflow-hidden' }, h('div', { className: 'h-full rounded', style: { width: `${Math.min(100, Math.max(0, width))}%`, backgroundColor: route.color ?? '#60a5fa' } })));
       })));
 }

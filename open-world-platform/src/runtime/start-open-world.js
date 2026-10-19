@@ -69,7 +69,7 @@ import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
 import { createNativeRoadLabelSourceGuard } from './native-road-label-source.js';
 import { registerIntercityTrains } from './intercity-trains.js';
 import { yieldBrowserPaint, runFrameBudgeted } from './frame-budget.js';
-import { routeLoadStatisticsSteps } from './route-load-statistics.js';
+import { routeLoadStatisticsSteps, routeLoadStatisticsView } from './route-load-statistics.js';
 import { installRendererMemoryDiagnostics } from './renderer-memory-diagnostics.js';
 import { installRendererDebugRecorder } from './renderer-debug-recorder.js';
 import { createRendererTileCacheBudget } from './renderer-tile-cache-budget.js';
@@ -969,15 +969,21 @@ export function startOpenWorld({
   });
   diagnostics.cachedSimulation = cachedSimulation.snapshot;
   let routeStatisticsPanel = null, routePanelBindings = null;
+  const currentRouteStatistics = () => {
+    const world = demandForecast.routeLoadStatistics();
+    if (world) return world;
+    const active = cachedSimulation.routeLoadStatistics();
+    return active ? { ...active, complete: false } : null;
+  };
+  diagnostics.inspectRouteUtilization = (routeId, period = {}) => {
+    const statistics = currentRouteStatistics();
+    const route = game.callbacks.getState().routes.find(route => route.id === routeId);
+    return statistics && route ? { version: statistics.version, ...routeLoadStatisticsView(statistics, route, period) } : null;
+  };
   const attachRouteStatistics = () => {
     if (!routePanelBindings || moduleDisposed || !isCurrent() || !ownsCurrentCity() || routeStatisticsPanel?.isAttached()) return;
     routeStatisticsPanel = attachUltraRoutePanel({ React: api.utils.React, bindings: routePanelBindings, simulation: cachedSimulation,
-      getStatistics: () => {
-        const world = demandForecast.routeLoadStatistics();
-        if (world) return world;
-        const active = cachedSimulation.routeLoadStatistics();
-        return active ? { ...active, complete: false } : null;
-      } });
+      getStatistics: currentRouteStatistics });
   };
   diagnostics.routeStatistics = () => ({ version: ULTRA_ROUTE_PANEL_VERSION,
     attached: routeStatisticsPanel?.isAttached() ?? false, ...routeStatisticsPanel?.snapshot(),

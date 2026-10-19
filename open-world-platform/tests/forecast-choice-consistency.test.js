@@ -5,9 +5,9 @@ import { createBoundedTransitSearch } from '../src/runtime/transit-search/index.
 import { beginCapacityEvaluation, TRANSIT_CAPACITY_VERSION } from '../src/runtime/transit-capacity.js';
 import { registerCrossDemandViewer } from '../src/runtime/ui/cross-demand-viewer.js';
 
-test('hot reload discards reservations made with the previous forecast timing convention', () => {
+test('hot reload discards reservations made with the previous allocation generation', () => {
   const key = Symbol.for('open-world.transit-capacity-budget'), previous = globalThis[key];
-  const old = { version: 'scheduled-segment-capacity-v2-stop-occurrence-service', scope: 'same-save', epoch: 1,
+  const old = { version: 'scheduled-segment-capacity-v3-consistent-forecast-inputs', scope: 'same-save', epoch: 1,
     sources: new Map([['cross', { versions: {}, reservations: [['OC', 123, 0, 100]] }]]) };
   globalThis[key] = old;
   try {

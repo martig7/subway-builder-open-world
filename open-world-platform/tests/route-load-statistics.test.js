@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { routeLoadStatisticsSteps, routeLoadStatisticsView, combineRouteLoadStatistics, validRouteLoadStatistics } from '../src/runtime/route-load-statistics.js';
+import { routeLoadStatisticsSteps, routeLoadStatisticsView, validRouteLoadStatistics } from '../src/runtime/route-load-statistics.js';
 import { createTransitCapacityLedger } from '../src/runtime/transit-capacity.js';
 import { compactRevenueProfile, createCompactDemandForecast } from '../src/runtime/compact-demand-forecast.js';
 import { cachedSimulationPosting } from '../src/runtime/cached-simulation-posting.js';
@@ -43,13 +43,14 @@ test('statistics use section departure hour, overnight phases, closures and chan
 });
 
 test('active, inactive and cross passenger claims sum once and offered seats remain one shared service', () => {
-  const loads = combineRouteLoadStatistics([10, 20, 30].map(n => ({ routeLoads: collect([['r', 25200, 0, n]]) })));
+  const steps = routeLoadStatisticsSteps([10, 20, 30].map(n => ({ capacityReservations: [['r', 25200, 0, n]] })), { A: { routes: [service] } });
+  let next; do { next = steps.next(); } while (!next.done); const loads = next.value;
   const result = routeLoadStatisticsView(loads, route, { start: 7, end: 8 });
   assert.equal(result.segments[0].passengers, 60);
   assert.equal(result.segments[0].seatCapacity, 600);
   assert.equal(result.segments[0].utilizationPercent, 10);
   assert.equal(loads.complete, true);
-  assert.equal(combineRouteLoadStatistics([{ routeLoads: loads }, {}]).complete, false);
+  assert.equal(routeLoadStatisticsView(loads, route, { peak: true }).segments[0].utilizationPercent, 60);
 });
 
 test('the World forecast publishes all three sources without modifying its financial timeline', async () => {
@@ -63,7 +64,7 @@ test('the World forecast publishes all three sources without modifying its finan
   runtime.world = world;
   const before = structuredClone(world), snapshot = await runtime.compactForecastSnapshot();
   assert.deepEqual(world, before);
-  const statistics = combineRouteLoadStatistics([...Object.values(snapshot.tiles), snapshot.cross]);
+  const statistics = snapshot.routeLoads;
   assert.equal(statistics.complete, true);
   assert.equal(routeLoadStatisticsView(statistics, route).segments[0].passengers, 60);
   assert.equal(routeLoadStatisticsView(statistics, route).segments[0].seatCapacity, 14400);
@@ -82,7 +83,7 @@ test('collecting statistics never consumes seats, changes assignments, or change
   const options = { cache: { read: async k => disk.get(k), write: async (k, v) => { disk.set(k, structuredClone(v)); return true; } },
     context: () => ({ worldId: 'world' }), getState: () => state, post: () => ({ applied: true }) };
   const forecast = createCompactDemandForecast(options);
-  await forecast.replace({ tiles: { A: p }, cross: { ...profile(), routeLoads: collect([]) } });
+  await forecast.replace({ tiles: { A: p }, cross: profile(), routeLoads: p.routeLoads });
   const restored = createCompactDemandForecast(options); assert.equal(await restored.restore(), true);
   assert.equal(routeLoadStatisticsView(restored.routeLoadStatistics(), route).segments[0].passengers, 40);
   state.gameSessionId = 'other'; assert.equal(restored.routeLoadStatistics(), null);
@@ -93,7 +94,7 @@ test('missing, malformed and unknown-capacity statistics do not become invented 
   assert.equal(routeLoadStatisticsView(collect([], [{ ...service, capacityPerTrain: null }]), route), null);
   assert.equal(validRouteLoadStatistics({ ...collect([]), rows: [['r', 'a', 'b', 0, NaN]] }), false);
   assert.equal(compactRevenueProfile({ ...profile(), routeLoads: { broken: true } }).routeLoads, undefined);
-  assert.equal(combineRouteLoadStatistics([{}]), null);
+  const missing = routeLoadStatisticsSteps({}, {}); assert.equal(missing.next().value, null);
   assert.equal(collect([['missing', 0, 0, 5]]).complete, false);
 });
 
@@ -122,7 +123,7 @@ test('mod panel attachment replaces the previous generation and disposal restore
   const jsx = (type, props, key) => ({ type, props, key }), jsxs = (...args) => jsx(...args);
   const runtime = { jsx, jsxs }, owner = Symbol.for('open-world.ultra-route-panel');
   let retired = 0;
-  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v1', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
+  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v2-save-bootstrap', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
   const bindings = { jsxRuntime: runtime }, React = { createElement: jsx };
   const panel = attachUltraRoutePanel({ React, bindings, simulation: {}, getStatistics: () => null });
   assert.equal(retired, 1); assert.notEqual(runtime.jsx, jsx); assert.notEqual(runtime.jsxs, jsxs);

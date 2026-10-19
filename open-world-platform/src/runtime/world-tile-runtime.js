@@ -703,15 +703,11 @@ export class WorldTileRuntime {
       await checkpoint();
     }
     const networks = Object.fromEntries(Object.entries(world.tiles ?? {}).map(([id, tile]) => [id, tile.networkProfile]));
-    const withLoads = {};
-    for (const [id, profile] of Object.entries(tiles)) {
-      const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(profile, { [id]: networks[id] }));
-      if (this.world !== world) return null;
-      withLoads[id] = { ...profile, ...(routeLoads ? { routeLoads } : {}) };
-    }
-    const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(world.crossModeShare, networks));
+    // Per-source peaks cannot be added: sources may occupy the same departure.
+    // Reduce the shared claims once, retaining only aggregate chart data.
+    const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps([...Object.values(tiles), world.crossModeShare], networks));
     if (this.world !== world) return null;
-    return { tiles: withLoads, cross: { hourly, ...(routeLoads ? { routeLoads } : {}) } };
+    return { tiles, cross: { hourly }, ...(routeLoads ? { routeLoads } : {}) };
   }
   view({ includeDemandDetails = true } = {}) {
     const world = this.world ?? this.viewWorldFallback;

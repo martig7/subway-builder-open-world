@@ -1,6 +1,6 @@
 import { derivedDemandContextKey } from './derived-demand-cache.js';
 import { cachedSimulationPosting } from './cached-simulation-posting.js';
-import { combineRouteLoadStatistics, validRouteLoadStatistics } from './route-load-statistics.js';
+import { validRouteLoadStatistics } from './route-load-statistics.js';
 
 export const COMPACT_DEMAND_FORECAST_VERSION = 'compact-demand-forecast-v1';
 
@@ -79,21 +79,22 @@ export function createCompactDemandForecast({ cache, context, worldId = () => co
       key = candidateKey;
       session = nativeSession; identity = expected.worldId; cursor = getState().timeConfig.elapsedSeconds;
       if (!validate(value)) { stats.misses++; return false; }
-      forecast = value; routeLoads = combineRouteLoadStatistics([...Object.values(forecast.tiles), forecast.cross]);
+      forecast = value; routeLoads = validRouteLoadStatistics(value.routeLoads) ? value.routeLoads : null;
       stats.hits++; onReplace(); return true;
     },
-    async replace({ tiles, cross }, { isCurrent = () => true } = {}) {
+    async replace({ tiles, cross, routeLoads: combinedLoads }, { isCurrent = () => true } = {}) {
       const token = ++operation;
       const expected = context(), nativeSession = getState().gameSessionId;
       const next = { version: COMPACT_DEMAND_FORECAST_VERSION,
         tiles: Object.fromEntries(Object.entries(tiles).map(([id, profile]) => [id, compactRevenueProfile(profile)])),
-        cross: compactRevenueProfile(cross) };
+        cross: compactRevenueProfile(cross),
+        ...(validRouteLoadStatistics(combinedLoads) ? { routeLoads: structuredClone(combinedLoads) } : {}) };
       if (!validate(next)) throw Error('Invalid compact demand forecast');
       const nextKey = await derivedDemandContextKey({ version: COMPACT_DEMAND_FORECAST_VERSION, ...expected });
       if (token !== operation || !isCurrent() || nativeSession !== getState().gameSessionId || expected.worldId !== worldId()) return false;
       flush();
       const initialCursor = !forecast && current() ? cursor : null;
-      forecast = next; routeLoads = combineRouteLoadStatistics([...Object.values(next.tiles), next.cross]);
+      forecast = next; routeLoads = next.routeLoads ?? null;
       background = null; session = nativeSession; identity = expected.worldId; key = nextKey;
       cursor = initialCursor ?? getState().timeConfig.elapsedSeconds;
       // A genuine first run has no rates yet. Only this owner's unpaid

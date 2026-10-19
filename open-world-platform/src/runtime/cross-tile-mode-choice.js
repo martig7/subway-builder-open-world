@@ -6,7 +6,7 @@ import { demandDepartureSeconds } from './demand-departure-time.js';
 import { trainCountTimetable, serviceHeadway, nextServiceDeparture } from './scheduled-transit-service.js';
 import { createTransitCapacityLedger, TRANSIT_CAPACITY_VERSION } from './transit-capacity.js';
 import { CROSS_MODE_CHOICE_CALCULATION_VERSION, packCalculationPath, unpackCalculationPath, recordModeChoiceCalculation } from './cross-mode-choice-calculation.js';
-export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v8-consistent-forecast-inputs';
+export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v9-all-path-route-alternatives';
 const EARTH_RADIUS_M = 6_371_000;
 // Subway Builder's straight-line station catchment uses RULES.WALKING_SPEED
 // (1 m/s), not WALKING_SPEED_ACCURATE_PATH (1.5 m/s).
@@ -1375,7 +1375,7 @@ function alternateContext(context, routeId) {
 }
 function alternativesFor(context, pop, popIndex, prepare = preparePopModeChoice) {
   const cache = new Map();
-  return routeId => {
+  const alternative = routeId => {
     if (!routeId || context.routers.routeById.size < 2) return null;
     if (!cache.has(routeId)) {
       const alt = prepare({ ...alternateContext(context, routeId), pop, popIndex });
@@ -1383,6 +1383,9 @@ function alternativesFor(context, pop, popIndex, prepare = preparePopModeChoice)
     }
     return cache.get(routeId);
   };
+  alternative.all = prepared => [...new Set(capacitySegments(prepared.transitPath).map(s => s.routeId)
+    .filter(id => context.routers.routeById.get(id)?.capacityPerTrain > 0))].map(alternative).filter(Boolean);
+  return alternative;
 }
 function allocatePrepared(prepared, fareQuote, ledger, chooser, alternative = () => null) {
   const raw = { ...prepared.rawInputs, transitCost: fareQuote?.total ?? prepared.rawInputs.transitCost };
@@ -1397,14 +1400,13 @@ function allocatePrepared(prepared, fareQuote, ledger, chooser, alternative = ()
       let offer = ledger.nextOffer(segments);
       if (!offer || offer.queueSeconds > 0) {
         const blocked = offer?.blockedRouteId ?? segments.find(s => !s.isWalking && !s.isDriving)?.routeId;
-        const alt = alternative(blocked);
-        if (alt?.transitPath.available) {
+        for (const alt of alternative.all?.(prepared) ?? [alternative(blocked)]) if (alt?.transitPath.available) {
           const altOffer = ledger.nextOffer(capacitySegments(alt.transitPath));
           const value = incomeForPerson(Math.floor((prepared.population - 1) / 2), prepared.population, raw.pathfindingRules)
             / raw.pathfindingRules.HOURS_WORKED_PER_YEAR / 3600;
           const cost = (p,q,o) => o ? (p.rawInputs.transitTime + o.queueSeconds * raw.pathfindingRules.PERCEIVED_TIME.WAIT_MULTIPLIER) * value
             + (q?.total ?? p.rawInputs.transitCost) : Infinity;
-          if (cost(alt, alt.fareQuote, altOffer) < cost(prepared, fareQuote, offer)) {
+          if (cost(alt, alt.fareQuote, altOffer) < cost(selected, quote, offer)) {
             selected = alt; quote = alt.fareQuote; offer = altOffer;
           }
         }
@@ -1564,8 +1566,7 @@ export function createCrossTileModeSharePreparation(input) {
     for (const [popIndex, pop] of pops.entries()) {
       const prepared = preparePopModeChoice({ ...context, pop, popIndex });
       const alternate = alternativesFor(context, pop, popIndex);
-      prepared.alternatives = [...new Set(capacitySegments(prepared.transitPath).map(s => s.routeId)
-        .filter(id => context.routers.routeById.get(id)?.capacityPerTrain > 0))].slice(0, 2).map(alternate).filter(Boolean);
+      prepared.alternatives = alternate.all(prepared);
       for (const candidate of [prepared, ...prepared.alternatives]) {
         if (candidate.transitPath.available && candidate.stationRoutes.length > 0) {
           candidate.fareKey = JSON.stringify(candidate.stationRoutes);
@@ -1604,6 +1605,7 @@ export function finishCrossTileModeShares(prepared, fareQuotes = new Map()) {
     const quote = fareQuotes.get(entry.fareKey) ?? entry.fareQuote;
     for (const alt of entry.alternatives ?? []) alt.fareQuote = fareQuotes.get(alt.fareKey) ?? alt.fareQuote;
     const alternative = id => entry.alternatives?.find(alt => alt.excludedRouteId === id);
+    alternative.all = () => entry.alternatives ?? [];
     const outcome = allocatePrepared(entry, quote, ledger, prepared.modeChooser, alternative);
     addPreparedModeChoice(result, entry, quote, prepared.modeChooser, outcome, alternative);
   }
