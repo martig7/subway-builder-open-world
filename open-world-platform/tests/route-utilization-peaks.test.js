@@ -28,15 +28,16 @@ test('occupied through departures across a frequency change add capacity exactly
   assert.deepEqual(profiles, before);
 });
 
-test('Peak combines claims on the same departure and reports each section’s own earliest peak time', () => {
+test('Peak combines all sources before comparing the average in each time-of-day period', () => {
   const statistics = collect([
     { capacityReservations: [['r', 25200, 0, 60], ['r', 28800, 0, 30], ['r', 28200, 1, 40]] },
     { capacityReservations: [['r', 25200, 0, 40], ['r', 28800, 0, 70], ['r', 28200, 1, 60]] },
   ]);
   const disk = JSON.parse(JSON.stringify(statistics));
-  const result = routeLoadStatisticsView(disk, route, { peak: true });
-  assert.deepEqual(result.segments.map(s => s.utilizationPercent), [100, 100]);
-  assert.deepEqual(result.segments.map(s => s.peakTimeSeconds), [25200, 29100]);
+  const periods = [{ key: 'seven', start: 7, end: 8 }, { key: 'eight', start: 8, end: 9 }];
+  const result = routeLoadStatisticsView(disk, route, { peak: true, periods });
+  assert.deepEqual(result.segments.map(s => s.utilizationPercent), [100 / 300 * 100, 25]);
+  assert.deepEqual(result.segments.map(s => s.peakPeriod), [periods[1], periods[1]]);
   assert.equal(JSON.stringify(disk).includes('capacityReservations'), false);
 });
 
@@ -56,7 +57,7 @@ test('through passengers retain counted capacity during a closure, and repeated 
   assert.equal(result.segments[0].passengers, 150); assert.equal(result.segments[0].seatCapacity, 1200);
 });
 
-test('Peak UI exposes the option and puts each peak clock in parentheses beside its station pair', () => {
+test('Peak UI exposes the option and puts each peak period in parentheses beside its station pair', () => {
   const statistics = collect({ capacityReservations: [['r', 25200, 0, 100], ['r', 28200, 1, 100]] });
   const changes = [], React = { createElement: (type, props, ...children) => ({ type, props, children }) };
   const bindings = { useRoutes: () => [route], useStations: () => ['a', 'b', 'c'].map(id => ({ id, name: id.toUpperCase(), stNodeIds: [id] })),
@@ -66,7 +67,9 @@ test('Peak UI exposes the option and puts each peak clock in parentheses beside 
   const text = JSON.stringify(node);
   const content = node => Array.isArray(node) ? node.map(content).join('') : node && typeof node === 'object' ? content(node.children) : node == null ? '' : String(node);
   assert.match(text, /"value":"peak"/);
-  assert.match(content(node), /A → B \(07:00\)/);
-  assert.match(content(node), /B → C \(08:05\)/);
-  assert.match(text, /100.0%/);
+  assert.match(content(node), /A → B \(07:00–10:00\)/);
+  assert.match(content(node), /B → C \(07:00–10:00\)/);
+  assert.match(text, /8.3%/);
+  assert.match(text, /7.7%/);
+  assert.match(content(node), /Peak average utilization/);
 });

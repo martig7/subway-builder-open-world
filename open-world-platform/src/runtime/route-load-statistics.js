@@ -1,6 +1,14 @@
 import { serviceHeadway } from './scheduled-transit-service.js';
 
 export const ROUTE_LOAD_STATISTICS_VERSION = 'ultra-route-load-statistics-v2-departure-peaks';
+// The native utilization selector uses finer periods than the service schedule.
+// Keep its default ranges available to headless diagnostic consumers as well.
+export const NATIVE_UTILIZATION_PERIODS = Object.freeze([
+  ['LateNight', 0, 3], ['EarlyMorning', 3, 6], ['EarlyMorningRush', 6, 7],
+  ['PeakMorningRush', 7, 10], ['LateMorningRush', 10, 11], ['Midday', 11, 15],
+  ['EarlyEveningRush', 15, 16], ['PeakEveningRush', 16, 19], ['LateEveningRush', 19, 20],
+  ['EarlyNight', 20, 23], ['Night', 23, 24],
+].map(([key, start, end]) => Object.freeze({ key, start, end })));
 const daySecond = t => ((t % 86400) + 86400) % 86400;
 const sectionKey = (route, from, to) => JSON.stringify([route, from, to]);
 
@@ -83,17 +91,34 @@ function offeredSeats(route, offset, start, end) {
 }
 
 /** A forecast view only. Nothing here posts income, riders or native samples. */
-export function routeLoadStatisticsView(statistics, route, { start = 0, end = 24, peak = false } = {}) {
+export function routeLoadStatisticsView(statistics, route, { start = 0, end = 24, peak = false, periods = NATIVE_UTILIZATION_PERIODS } = {}) {
   if (!statistics || statistics.version !== ROUTE_LOAD_STATISTICS_VERSION || !route) return null;
   const service = statistics.services.find(r => r.id === (route.tempParentId ?? route.id));
   if (!service || !(service.capacityPerTrain > 0)) return null;
+  if (peak) {
+    // A World can contain tens of thousands of rows. Scan it once per view,
+    // then compare periods using only this route's small hourly table.
+    const ownStatistics = { ...statistics, rows: statistics.rows.filter(row => row[0] === service.id) };
+    const views = periods.filter(p => p.key !== 'all' && Number.isInteger(p.start) && Number.isInteger(p.end)
+      && p.start >= 0 && p.end <= 24 && p.start < p.end).sort((a, b) => a.start - b.start)
+      .map(({ key, start, end }) => ({ period: { key, start, end }, view: routeLoadStatisticsView(ownStatistics, route, { start, end }) }));
+    const segments = (route.stCombos ?? []).map((combo, comboIdx) => {
+      let best = null;
+      for (const { period, view } of views) {
+        const section = view.segments[comboIdx];
+        if (section.utilizationPercent != null && (!best || section.utilizationPercent > best.utilizationPercent)) {
+          best = { ...section, peakPeriod: section.passengers > 0 ? period : null };
+        }
+      }
+      return best ?? { comboIdx, fromNode: combo.startStNodeId, toNode: combo.endStNodeId,
+        passengers: 0, seatCapacity: 0, averageLoad: null, utilizationPercent: null, peakPeriod: null };
+    });
+    return summarize(segments, statistics);
+  }
   const loads = new Map();
-  for (const [id, from, to, hour, people, extraSeats, peakPeople, peakSecond] of statistics.rows) if (id === service.id && (peak || (hour >= start && hour < end))) {
-    const key = sectionKey(id, from, to), value = loads.get(key) ?? { people: 0, extraSeats: 0, peakPeople: 0, peakTimeSeconds: null };
+  for (const [id, from, to, hour, people, extraSeats] of statistics.rows) if (id === service.id && hour >= start && hour < end) {
+    const key = sectionKey(id, from, to), value = loads.get(key) ?? { people: 0, extraSeats: 0 };
     value.people += people; value.extraSeats += extraSeats;
-    if (peakPeople > value.peakPeople || (peakPeople === value.peakPeople && peakSecond < value.peakTimeSeconds)) {
-      value.peakPeople = peakPeople; value.peakTimeSeconds = peakSecond;
-    }
     loads.set(key, value);
   }
   const segments = (route.stCombos ?? []).map((combo, comboIdx) => {
@@ -101,12 +126,16 @@ export function routeLoadStatisticsView(statistics, route, { start = 0, end = 24
     const offsets = indices.map(index => service.stComboTimings?.find(t => t.stNodeIndex === index)?.departureTime);
     const load = loads.get(sectionKey(service.id, combo.startStNodeId, combo.endStNodeId));
     const capacity = !offsets.length || offsets.some(n => !Number.isFinite(n)) ? null
-      : peak ? service.capacityPerTrain : offsets.reduce((n, offset) => n + offeredSeats(service, offset, start, end), load?.extraSeats ?? 0);
-    const passengers = (peak ? load?.peakPeople : load?.people) ?? 0;
+      : offsets.reduce((n, offset) => n + offeredSeats(service, offset, start, end), load?.extraSeats ?? 0);
+    const passengers = load?.people ?? 0;
     return { comboIdx, fromNode: combo.startStNodeId, toNode: combo.endStNodeId, passengers,
       seatCapacity: capacity, utilizationPercent: capacity > 0 ? passengers / capacity * 100 : null,
-      peakTimeSeconds: peak ? load?.peakTimeSeconds ?? null : null };
+      averageLoad: capacity > 0 ? passengers / (capacity / service.capacityPerTrain) : null, peakPeriod: null };
   });
+  return summarize(segments, statistics);
+}
+
+function summarize(segments, statistics) {
   return { segments, maxLoad: Math.max(0, ...segments.map(s => s.passengers)),
     peakUtilizationPercent: segments.reduce((n, s) => s.utilizationPercent == null ? n : Math.max(n ?? 0, s.utilizationPercent), null),
     complete: statistics.complete !== false };

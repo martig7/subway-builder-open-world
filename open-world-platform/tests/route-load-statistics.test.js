@@ -50,7 +50,7 @@ test('active, inactive and cross passenger claims sum once and offered seats rem
   assert.equal(result.segments[0].seatCapacity, 600);
   assert.equal(result.segments[0].utilizationPercent, 10);
   assert.equal(loads.complete, true);
-  assert.equal(routeLoadStatisticsView(loads, route, { peak: true }).segments[0].utilizationPercent, 60);
+  assert.equal(routeLoadStatisticsView(loads, route, { peak: true }).segments[0].utilizationPercent, 60 / 1800 * 100);
 });
 
 test('the World forecast publishes all three sources without modifying its financial timeline', async () => {
@@ -123,7 +123,7 @@ test('mod panel attachment replaces the previous generation and disposal restore
   const jsx = (type, props, key) => ({ type, props, key }), jsxs = (...args) => jsx(...args);
   const runtime = { jsx, jsxs }, owner = Symbol.for('open-world.ultra-route-panel');
   let retired = 0;
-  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v3-departure-peaks', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
+  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v4-visible-peak-times', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
   const bindings = { jsxRuntime: runtime }, React = { createElement: jsx };
   const panel = attachUltraRoutePanel({ React, bindings, simulation: {}, getStatistics: () => null });
   assert.equal(retired, 1); assert.notEqual(runtime.jsx, jsx); assert.notEqual(runtime.jsxs, jsxs);

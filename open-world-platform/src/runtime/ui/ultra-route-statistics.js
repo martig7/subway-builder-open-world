@@ -1,9 +1,9 @@
 import { routeLoadStatisticsView } from '../route-load-statistics.js';
 
-export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v4-visible-peak-times';
+export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v5-period-average-peaks';
 const OWNER = Symbol.for('open-world.ultra-route-panel');
 const VIEWS = new Map([['RouteLoadView', 'load'], ['RouteUtilizationView', 'utilization'], ['RouteReliabilityView', 'reliability']]);
-const peakClock = seconds => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
+const periodClock = hour => `${String(hour).padStart(2, '0')}:00`;
 
 export function routeStatisticDirections(route, stations) {
   const byNode = new Map(stations.flatMap(s => s.stNodeIds.map(n => [n, s])));
@@ -37,13 +37,14 @@ export function UltraRouteStatistics({ React, bindings, getStatistics, view, rou
     h('div', { className: 'font-semibold' }, 'Train punctuality'), h('p', { className: 'text-muted-foreground mt-2' }, 'Unavailable in Ultra'));
   const periods = bindings.getTimeOfDayRanges(key => key), period = periods.find(p => p.key === navState?.utilizationPeriod);
   const peak = navState?.utilizationPeriod === 'peak';
-  const statistics = getStatistics(), result = routeLoadStatisticsView(statistics, route, peak ? { peak: true } : period);
+  const statistics = getStatistics(), result = routeLoadStatisticsView(statistics, route, peak ? { peak: true, periods } : period);
   const directions = routeStatisticDirections(route, stations);
   const direction = directions.find(d => d.id === navState?.utilizationDirection);
   const byNode = new Map(stations.flatMap(s => s.stNodeIds.map(n => [n, s.name ?? '—'])));
   const update = patch => { if (navState && groupId) ui.pushNavStateInGroup(groupId, { ...navState, ...patch }, { ignoreLastItemIfSameType: true }); };
   const segments = result?.segments.filter(s => !direction || direction.indices.includes(s.comboIdx)) ?? [];
-  const maximum = view === 'load' ? Math.max(0, ...segments.map(s => s.passengers))
+  const loadValue = s => peak ? s.averageLoad : s.passengers;
+  const maximum = view === 'load' ? Math.max(0, ...segments.map(s => loadValue(s) ?? 0))
     : segments.reduce((n, s) => s.utilizationPercent == null ? n : Math.max(n ?? 0, s.utilizationPercent), null);
   const format = n => n == null ? '—' : view === 'load' ? Math.round(n).toLocaleString() : `${n.toFixed(1)}%`;
   const select = (label, value, choices, change) => h('label', { className: 'flex flex-col gap-1 text-xs' }, label,
@@ -54,15 +55,15 @@ export function UltraRouteStatistics({ React, bindings, getStatistics, view, rou
     directions.length > 0 && select('Direction', direction?.id ?? 'all', [['all', 'Both'], ...directions.map(d => [d.id, `→ ${d.name}`])], value => update({ utilizationDirection: value })),
     select('Time of day', peak ? 'peak' : period?.key ?? 'all', [['all', 'All day'], ['peak', 'Peak'], ...periods.filter(p => p.key !== 'all').map(p => [p.key, `${p.start}:00 – ${p.end}:00`])], value => update({ utilizationPeriod: value })),
     !result ? h('p', { className: 'text-muted-foreground' }, 'Preparing route statistics…') : h(React.Fragment, null,
-      h('div', { className: 'flex justify-between font-semibold' }, h('span', null, view === 'load' ? 'Maximum section load' : peak ? 'Peak seat utilization' : 'Maximum average utilization'), h('span', null, format(maximum))),
-      h('p', { className: 'text-muted-foreground' }, peak ? 'Fullest departure in each section · peak time in parentheses' : 'Forecast passengers by section departure time'),
+      h('div', { className: 'flex justify-between font-semibold' }, h('span', null, view === 'load' ? peak ? 'Peak average section load' : 'Maximum section load' : peak ? 'Peak average utilization' : 'Maximum average utilization'), h('span', null, format(maximum))),
+      h('p', { className: 'text-muted-foreground' }, peak ? 'Highest average across time-of-day periods · period in parentheses' : 'Forecast passengers by section departure time'),
       ...segments.map(s => {
-        const value = view === 'load' ? s.passengers : s.utilizationPercent;
+        const value = view === 'load' ? loadValue(s) : s.utilizationPercent;
         const width = view === 'load' ? maximum > 0 ? value / maximum * 100 : 0 : value ?? 0;
         return h('div', { key: s.comboIdx, className: 'flex flex-col gap-1', 'data-ultra-section': s.comboIdx },
           h('div', { className: 'flex justify-between gap-2' },
             h('span', { className: 'min-w-0 break-words' }, `${byNode.get(s.fromNode) ?? '—'} → ${byNode.get(s.toNode) ?? '—'}`,
-              peak && s.peakTimeSeconds != null && h('span', { className: 'whitespace-nowrap' }, ` (${peakClock(s.peakTimeSeconds)})`)),
+              peak && s.peakPeriod && h('span', { className: 'whitespace-nowrap' }, ` (${periodClock(s.peakPeriod.start)}–${periodClock(s.peakPeriod.end)})`)),
             h('span', { className: 'tabular-nums shrink-0' }, format(value))),
           h('div', { className: 'h-2 rounded bg-muted overflow-hidden' }, h('div', { className: 'h-full rounded', style: { width: `${Math.min(100, Math.max(0, width))}%`, backgroundColor: route.color ?? '#60a5fa' } })));
       })));

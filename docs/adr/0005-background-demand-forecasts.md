@@ -42,8 +42,16 @@ passenger identities never enter the compact forecast. Period denominators count
 the shared scheduled service plus distinct occupied through departures retaining
 an earlier phase across a frequency change or closure. These extra trains count
 once across all demand sources. Repeated traversals of a directed section each
-contribute offered capacity. Peak views show the maximum individual departure
-load, with its earliest time on ties, separately from period averages.
+contribute offered capacity. Peak views compare each section's average utilization
+across the native time-of-day periods and show its winning period. Offered
+capacity includes empty services; averages divide total passengers by total
+offered capacity, rather than averaging departure percentages or selecting the
+fullest train. Ties use the earliest period. The Load view uses average passengers
+per offered departure for Peak, while ordinary periods retain passenger totals.
+Cached departure maxima remain backward-compatible auxiliary data and do not
+determine Peak. Displayed percentages are not clamped at 100%. Boarding still
+respects the rated native capacity; native same-tick double credit for alighting
+passengers is not treated as a crowding policy.
 The aggregate World statistics are stored once at the forecast root; independently
 reduced source peaks cannot be added. Older cached rates remain valid while
 versioned section statistics rebuild. These presentation totals never enter the

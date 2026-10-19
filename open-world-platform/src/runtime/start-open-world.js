@@ -978,7 +978,8 @@ export function startOpenWorld({
   diagnostics.inspectRouteUtilization = (routeId, period = {}) => {
     const statistics = currentRouteStatistics();
     const route = game.callbacks.getState().routes.find(route => route.id === routeId);
-    return statistics && route ? { version: statistics.version, ...routeLoadStatisticsView(statistics, route, period) } : null;
+    return statistics && route ? { version: statistics.version, ...routeLoadStatisticsView(statistics, route,
+      { periods: routePanelBindings?.getTimeOfDayRanges(key => key), ...period }) } : null;
   };
   const attachRouteStatistics = () => {
     if (!routePanelBindings || moduleDisposed || !isCurrent() || !ownsCurrentCity() || routeStatisticsPanel?.isAttached()) return;
