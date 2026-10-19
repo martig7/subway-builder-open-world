@@ -123,8 +123,8 @@ def _build(tile: dict, depot_code: str, osm_sources: dict[str, Path], by_id: dic
         create_building_foundations=False,
         create_ocean_foundations=False,
         maxzoom=15,
-        ncores=8,
-        RAM=12,
+        ncores=int(os.environ.get("NEC_DEPOT_CORES", "8")),
+        RAM=int(os.environ.get("NEC_DEPOT_RAM_GB", "12")),
         cleanup_files=True,
         verb=True,
     )
