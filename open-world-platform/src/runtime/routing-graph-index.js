@@ -98,7 +98,7 @@ export function compileRoutingCorridors(adjacency) {
       const nextEdges = adjacency.get(last.to) ?? [];
       if (nextEdges.length !== 1) break;
       const next = nextEdges[0];
-      if (next.type !== 'ride' || next.routeStateId !== edge.routeStateId || seen.has(next.to)) break;
+      if (next.type !== 'ride' || (next.fromRouteStateId ?? next.routeStateId) !== last.routeStateId || seen.has(next.to)) break;
       chain.push(next); seen.add(next.to); last = next;
     }
     if (chain.length > 1) corridors.set(edge, chain);

@@ -20,6 +20,13 @@ router's queue/tie order. Partition bounds from the complete graph remain
 optimistic after removing edges. The JavaScript fallback applies the same
 exclusion without copying adjacency lists.
 
-`kernel-bytes.js` embeds the 3,508-byte kernel, with SHA-256 `b479a4225cb9474dad6a2881f793aae4b0ea68ffbb1d2267c7ee2a1f3f3257db`. Its import-free decoding works in Node and browser workers without a fetch or special bundler loader. No runtime imports point into the experiments directory.
+`kernel-bytes.js` embeds the 3,868-byte kernel, with SHA-256 `d8804e980c7eaad806860117e105a19b3e5a0388e93507415e9ad87982925a95`. Its import-free decoding works in Node and browser workers without a fetch or special bundler loader. No runtime imports point into the experiments directory.
+
+Timed edges retain separate boarding and arrival stop-occurrence identities.
+Remaining onboard requires the exact next occurrence, including repeated visits
+to one physical station. The packed kernel and JavaScript fallback use the same
+service-boundary rules as seat allocation; an already boarded train retains its
+departure phase across a frequency change. `routing-accuracy.test.js` checks
+these behaviors through JavaScript, Wasm, quoted worker preparation and capacity.
 
 To rebuild, set `WASM_CLANG` to the WASI SDK clang executable and run `node build.mjs` from this directory. To regenerate only the embedded module from the checked-in binary, run `node build.mjs --embed-only`. The binary's linker maximum is intentionally unchanged from the measured artifact; the wrapper applies the smaller configured allocation limit before every growth request.

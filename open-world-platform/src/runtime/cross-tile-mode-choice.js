@@ -3,9 +3,9 @@ import { RoutingLRU, indexRoutingGraph, compileRoutingCorridors } from './routin
 import { createBoundedModeChooser } from './bounded-mode-choice.js';
 import { createBoundedTransitSearch } from './transit-search/index.js';
 import { demandDepartureSeconds } from './demand-departure-time.js';
-import { trainCountTimetable, serviceHeadway } from './scheduled-transit-service.js';
+import { trainCountTimetable, serviceHeadway, nextServiceDeparture } from './scheduled-transit-service.js';
 import { createTransitCapacityLedger, TRANSIT_CAPACITY_VERSION } from './transit-capacity.js';
-export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v6-continuous';
+export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v7-stop-occurrence-service';
 const EARTH_RADIUS_M = 6_371_000;
 // Subway Builder's straight-line station catchment uses RULES.WALKING_SPEED
 // (1 m/s), not WALKING_SPEED_ACCURATE_PATH (1.5 m/s).
@@ -254,20 +254,8 @@ function periodContains(period, hour) {
   return start <= end ? hour >= start && hour < end : hour >= start || hour < end;
 }
 
-function routeHeadwaySeconds(route, timeSeconds) { return serviceHeadway(route, timeSeconds); }
-
 function nextScheduledDeparture(route, departureNodeId, departureOffsetSeconds, readySeconds) {
-  const headwaySeconds = routeHeadwaySeconds(route, readySeconds);
-  if (!(headwaySeconds > 0)) return null;
-  const phases = route.departureAnchorsByNode?.[departureNodeId];
-  if (phases?.length && route.cycleTimeSeconds > 0) {
-    return phases.reduce((next, phase) => {
-      const cycles = Math.max(0, Math.ceil((readySeconds - phase) / route.cycleTimeSeconds));
-      return Math.min(next, phase + cycles * route.cycleTimeSeconds);
-    }, Infinity);
-  }
-  const cycles = Math.max(0, Math.ceil((readySeconds - departureOffsetSeconds) / headwaySeconds));
-  return departureOffsetSeconds + cycles * headwaySeconds;
+  return nextServiceDeparture(route, departureOffsetSeconds, readySeconds, departureNodeId);
 }
 
 const STATION_INDEX_CELL_DEGREES = 0.02;
@@ -434,10 +422,11 @@ function buildGlobalRouter(networkProfiles) {
         const left = stops[index - 1]; const right = stops[index];
         const fromTiming = timings.get(left.routeIndex); const toTiming = timings.get(right.routeIndex);
         const inVehicleSeconds = finite(toTiming?.arrivalTime, NaN) - finite(fromTiming?.departureTime, NaN);
-        if (left.stationId === right.stationId || !(inVehicleSeconds >= 0)) continue;
+        if (!(inVehicleSeconds >= 0)) continue;
         addEdge(adjacency, left.stationId, {
           type: 'ride', to: right.stationId, route: compiledRoute,
-          routeStateId: `${route.id}:forward`,
+          fromRouteStateId: `${route.id}:stop:${left.routeIndex}`,
+          routeStateId: `${route.id}:stop:${right.routeIndex}`,
           departureNodeId: left.nodeId,
           departureOffsetSeconds: fromTiming.departureTime,
           capacitySegmentIndex: left.routeIndex,
@@ -599,7 +588,7 @@ function advanceRouteLabel(currentLabel, edge, rules, bestPerceivedSeconds = Inf
       networkTileIds: currentLabel.networkTileIds,
     };
   }
-  const continuing = currentLabel.currentRouteId === edge.routeStateId;
+  const continuing = currentLabel.currentRouteId === (edge.fromRouteStateId ?? edge.routeStateId);
   let departure; let departureShiftSeconds; let waitSeconds; let vehicleSeconds;
   if (continuing) {
     departure = currentLabel.actualTime + edge.dwellSeconds;

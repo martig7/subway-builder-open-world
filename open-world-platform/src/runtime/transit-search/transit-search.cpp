@@ -51,7 +51,7 @@ static HeapEntry pop(HeapEntry* heap, int& size) {
   return root;
 }
 
-static double departure(const double* edge, const double* periods, const double* phases, double ready) {
+static double headwayAt(const double* edge, const double* periods, double ready) {
   double headway = edge[6] > 0 && edge[7] > 0 ? edge[6] / edge[7] : 0;
   int periodCount = (int)edge[9];
   if (periodCount >= 0) {
@@ -64,18 +64,43 @@ static double departure(const double* edge, const double* periods, const double*
       if (includes) { headway = period[2]; break; }
     }
   }
-  if (!(headway > 0)) return infinity();
-  if (edge[11] > 0 && edge[6] > 0) {
-    double next = infinity();
-    for (int i = 0; i < (int)edge[11]; ++i) {
-      double phase = phases[(int)edge[10] + i];
-      double cycles = maximum(0, __builtin_ceil((ready - phase) / edge[6]));
-      next = minimum(next, phase + cycles * edge[6]);
+  return headway;
+}
+
+// Match scheduled-transit-service.js, including period boundaries, phase
+// anchors, recurring offsets before cycle zero, and floating-point tolerance.
+static double departure(const double* edge, const double* periods, const double* phases, double ready) {
+  int periodCount = (int)edge[9];
+  int checks = (periodCount > 0 ? periodCount : 0) * 2 + 2;
+  for (int check = 0; check < checks; ++check) {
+    double headway = headwayAt(edge, periods, ready);
+    if (!(headway > 0)) return infinity();
+    double next;
+    if (edge[11] > 0 && edge[6] > 0) {
+      next = infinity();
+      for (int i = 0; i < (int)edge[11]; ++i) {
+        double phase = phases[(int)edge[10] + i];
+        double cycles = maximum(0, __builtin_ceil((ready - phase - 1e-7) / edge[6]));
+        next = minimum(next, phase + cycles * edge[6]);
+      }
+    } else {
+      next = edge[5] + __builtin_ceil((ready - edge[5] - 1e-7) / headway) * headway;
     }
-    return next;
+    double boundary = infinity();
+    double day = __builtin_floor(ready / 86400.0) * 86400.0;
+    for (int i = 0; i < periodCount; ++i) {
+      const double* period = periods + ((int)edge[8] + i) * 3;
+      for (int end = 0; end < 2; ++end) {
+        double hour = period[end] - __builtin_floor(period[end] / 24.0) * 24.0;
+        double at = day + hour * 3600.0;
+        if (at <= ready + 1e-7) at += 86400.0;
+        boundary = minimum(boundary, at);
+      }
+    }
+    if (next < boundary) return maximum(ready, next);
+    ready = boundary;
   }
-  double cycles = maximum(0, __builtin_ceil((ready - edge[5]) / headway));
-  return edge[5] + cycles * headway;
+  return infinity();
 }
 
 extern "C" int label_size() { return sizeof(Label); }
@@ -83,7 +108,7 @@ extern "C" int heap_entry_size() { return sizeof(HeapEntry); }
 
 // Edge layout: destination, state, route-state (0 = walk), seconds, dwell,
 // offset, cycle, service-count, period-offset/count, departure-phase-offset/count,
-// route identity (all directions/states of one excluded route).
+// route identity (all directions/states of one excluded route), boarding state.
 // Result: status (-1 = capacity fallback), source-index, egress, edge-count,
 // relaxed-edges, settled-states, created-labels, contracted-edges.
 extern "C" int search(int states, int capacity, const int* offsets, const double* edges,
@@ -126,7 +151,7 @@ extern "C" int search(int states, int capacity, const int* offsets, const double
       int end = uncontracted ? 1 : chainOffsets[first + 1];
       for (int ci = begin; ci < end; ++ci) {
         int edgeId = uncontracted ? first : chains[ci];
-        const double* edge = edges + edgeId * 13;
+        const double* edge = edges + edgeId * 14;
         if (excludedRoute && (int)edge[12] == excludedRoute) break;
         const Label& previous = labels[previousIndex];
         int station = (int)edge[0], state = (int)edge[1], route = (int)edge[2];
@@ -138,7 +163,7 @@ extern "C" int search(int states, int capacity, const int* offsets, const double
           cost = previous.cost + edge[3] * walkWeight;
         } else {
           double leave, shift, wait, vehicle;
-          if (previous.route == route) {
+          if (previous.route == (int)edge[13]) {
             leave = previous.actual + edge[4]; shift = 0; wait = 0; vehicle = edge[4] + edge[3];
           } else {
             double arrivalGap = previous.boarded ? 0 : gap;

@@ -1,6 +1,6 @@
 import { nextServiceDeparture } from './scheduled-transit-service.js';
 
-export const TRANSIT_CAPACITY_VERSION = 'scheduled-segment-capacity-v1';
+export const TRANSIT_CAPACITY_VERSION = 'scheduled-segment-capacity-v2-stop-occurrence-service';
 const MAX_SEGMENT_RESERVATIONS = 500000;
 const routeVersion = route => JSON.stringify([route.stNodeIds, route.stComboTimings,
   route.configuredServiceCount ?? route.serviceCount, route.timetableSchedule, route.capacityPerTrain]);

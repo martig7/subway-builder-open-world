@@ -21,16 +21,37 @@ export function serviceHeadway(route, time) {
   }
   return cycle > 0 && route.serviceCount > 0 ? cycle / route.serviceCount : 0;
 }
-export function nextServiceDeparture(route, offset, ready) {
-  const headway = serviceHeadway(route, ready);
-  if (!(headway > 0)) return null;
-  const departure = offset + Math.ceil((ready - offset - 1e-7) / headway) * headway;
-  // A departure may cross a period boundary into a closure or a new frequency.
-  const nextHeadway = serviceHeadway(route, departure);
-  if (!(nextHeadway > 0)) return null;
-  if (nextHeadway !== headway) {
-    const adjusted = offset + Math.ceil((departure - offset - 1e-7) / nextHeadway) * nextHeadway;
-    return serviceHeadway(route, adjusted) > 0 ? adjusted : null;
+function nextServiceBoundary(route, ready) {
+  if (route.timetableSchedule?.mode !== 'timetable') return Infinity;
+  const day = Math.floor(ready / 86400) * 86400;
+  let next = Infinity;
+  for (const period of route.timetableSchedule.periods ?? []) for (let end = 0; end < 2; end++) {
+    const hour = end ? period.endHour : period.startHour;
+    if (!Number.isFinite(hour)) continue;
+    let boundary = day + ((hour % 24 + 24) % 24) * 3600;
+    if (boundary <= ready + 1e-7) boundary += 86400;
+    next = Math.min(next, boundary);
   }
-  return departure;
+  return next;
+}
+
+// Headways apply at the actual boarding time. Check each intervening service
+// boundary so a new frequency cannot skip its first usable departure. A closure
+// ends this boarding opportunity; onboard continuations never call this helper.
+// The Wasm kernel ports this same calculation and is checked against it.
+export function nextServiceDeparture(route, offset, ready, departureNodeId = null) {
+  const cycle = route.cycleTimeSeconds ?? route.stComboTimings?.at(-1)?.departureTime;
+  const phases = route.departureAnchorsByNode?.[departureNodeId];
+  const checks = (route.timetableSchedule?.periods?.length ?? 0) * 2 + 2;
+  for (let i = 0; i < checks; i++) {
+    const headway = serviceHeadway(route, ready);
+    if (!(headway > 0)) return null;
+    const departure = phases?.length && cycle > 0
+      ? phases.reduce((next, phase) => Math.min(next, phase + Math.max(0, Math.ceil((ready - phase - 1e-7) / cycle)) * cycle), Infinity)
+      : offset + Math.ceil((ready - offset - 1e-7) / headway) * headway;
+    const boundary = nextServiceBoundary(route, ready);
+    if (departure < boundary) return Math.max(ready, departure);
+    ready = boundary;
+  }
+  return null;
 }

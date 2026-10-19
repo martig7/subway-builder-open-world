@@ -52,9 +52,9 @@ test('route exclusions share the packed graph and exclude every state of the rou
 
 test('embedded browser-compatible bytes retain the measured kernel hash and no imports', () => {
   const bytes = transitSearchBytes();
-  assert.equal(bytes.length, 3508);
+  assert.equal(bytes.length, 3868);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), TRANSIT_SEARCH_WASM_SHA256);
-  assert.equal(TRANSIT_SEARCH_WASM_SHA256, 'b479a4225cb9474dad6a2881f793aae4b0ea68ffbb1d2267c7ee2a1f3f3257db');
+  assert.equal(TRANSIT_SEARCH_WASM_SHA256, 'd8804e980c7eaad806860117e105a19b3e5a0388e93507415e9ad87982925a95');
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(bytes)), []);
 });
 
