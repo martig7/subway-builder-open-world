@@ -15,6 +15,47 @@ The grid intentionally reuses the New York canary contract:
 
 The background uses [OpenStreetMap](https://www.openstreetmap.org/) tiles and displays the required attribution. The tile polygons are converted from the NY canary's EPSG:26918 coordinates to WGS84 before Leaflet places them on its Web Mercator map, so Virginia, Washington, DC, Baltimore, Philadelphia, New York, and Boston sit in their geographic positions. See the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) for the service requirements.
 
+## Westward expansion to Madison
+
+The selected footprint now contains **164 cells**, extending every existing row
+west through column `-16`, which contains Madison, Wisconsin in row `3`.
+The north/south row range (`-4` through `4`), existing tile IDs, projected grid,
+and initial camera view stay fixed. Of 112 candidate cells, 105 contain US land
+or territorial waters and seven contain no US territory and are omitted.
+US Great Lakes water cells remain selected. Evidence, the exact excluded IDs,
+and the pinned Census TIGER/Line boundary hash are in
+`worlds/nec-corridor/geography/westward-expansion.json`.
+
+The build uses the existing LODES, Depot, basemap, OSRM, and route archive
+processors. Acquisition is limited to 21 US states/DC; no Canadian source set or
+demand processing is configured. IL, IN, KY, MI, OH, TN, and WI are the new
+workplace jurisdictions. Michigan has no 2022/2023 OD/WAC data, so its workplace
+OD files use 2021 from the same LODES8 release; all other states retain 2023.
+The exception is explicit in `worlds/nec-corridor/demand.json` and the acquisition
+lock, and inventory/demand reports retain the years by workplace-state FIPS.
+This is a mixed-year observed job set, not a uniform 2023 employment snapshot.
+
+Heavy production runs on `ssh gianc@richmpc` in an isolated workspace using
+`map-creator/scripts/run_nec_expansion.py`. Its stage journal is resumable;
+separate map shards use independent Planetiler caches. It preserves the existing
+59 map packages, downloads only missing US source inputs, regenerates all demand,
+builds an expanded OSRM dataset, audits demand conservation, and writes fresh
+route archives. It does not install into the game. A running job or completed
+catalog is not a completed consumer publication: retrieve and verify the full
+artifact set, refresh the World vegetation footprint, rebuild/install the NEC
+consumer, and verify the reloaded game before treating the expansion as delivered.
+
+Reproduce the selection with the existing catalog compiler:
+
+```powershell
+python map-creator/scripts/expand_nec_west.py `
+  --boundary <tl_2024_us_state.zip> --apply
+```
+
+The sections below describe the completed **59-tile baseline**, before the
+Madison expansion. Their measured demand/routing totals are historical and must
+be replaced only by verified expanded artifacts.
+
 ## Implementation started
 
 The current footprint contains 59 tiles. The latest expansion adds a one-cell

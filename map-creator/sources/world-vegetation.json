@@ -29,9 +29,9 @@
     },
     "nec-corridor-world": {
       "artifact": "modis-igbp-2023-v1.nec-corridor-world.geojson.gz",
-      "artifactSha256": "772d18356ef45ff6a7512e6d2fc13c583e1d3285441935b06f868108a7f6c6f9",
+      "artifactSha256": "722c4f87b9905173541d0f55014b63bc3a269b6752cc631eace0b4b88f33dcf0",
       "sourceSha256": "fba702594373407e297e72edb2e44212907eebfcf41822d161f9cd59ab911ae5",
-      "focusInputSha256": "6537b630aa74a0089cfc7afaa3d914406f02a60be6d32e0ea366b05302187702"
+      "focusInputSha256": "1374ffe18e5b327a3e1591edee3d86d38d65d4d0fab7a0a066daebcf0b84bafd"
     }
   }
 }

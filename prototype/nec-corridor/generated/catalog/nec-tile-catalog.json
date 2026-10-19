@@ -2,7 +2,7 @@
   "crs": "EPSG:26918",
   "grid": {
     "bboxColumns": [
-      -5,
+      -16,
       5
     ],
     "bboxRows": [
@@ -32,23 +32,906 @@
       "CT",
       "DC",
       "DE",
+      "IL",
+      "IN",
+      "KY",
       "MA",
       "MD",
       "ME",
+      "MI",
       "NH",
       "NJ",
       "NY",
+      "OH",
       "PA",
       "RI",
+      "TN",
       "VA",
       "VT",
+      "WI",
       "WV"
     ],
-    "selectedCount": 59,
+    "selectedCount": 164,
     "sourceSchemaVersion": "0.1.0",
     "sourceWorldId": "NEC_CORRIDOR_TILE_PLANNER"
   },
   "tiles": [
+    {
+      "boundary": [
+        [
+          -87.36515114,
+          36.34606278
+        ],
+        [
+          -87.50572547,
+          37.2025665
+        ],
+        [
+          -88.3585182,
+          37.10788638
+        ],
+        [
+          -88.20902695,
+          36.25426772
+        ],
+        [
+          -87.36515114,
+          36.34606278
+        ]
+      ],
+      "bounds": [
+        -88.3585182,
+        36.25426772,
+        -87.36515114,
+        37.2025665
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RM04",
+      "haloProjected": [
+        -691800.0,
+        4092100.0,
+        -610100.0,
+        4193400.0
+      ],
+      "id": "NEC_CM16_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 36.72848845,
+        "longitude": -87.85958238,
+        "zoom": 9
+      },
+      "name": "Grid -16, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4094100,
+        -612100,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 4821.233838,
+          "postal": "KY"
+        },
+        {
+          "fips": "47",
+          "intersectionKm2": 2738.976162,
+          "postal": "TN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.51756929,
+          36.43205698
+        ],
+        [
+          -86.64906282,
+          37.29126984
+        ],
+        [
+          -87.50572547,
+          37.2025665
+        ],
+        [
+          -87.36515114,
+          36.34606278
+        ],
+        [
+          -86.51756929,
+          36.43205698
+        ]
+      ],
+      "bounds": [
+        -87.50572547,
+        36.34606278,
+        -86.51756929,
+        37.29126984
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RM04",
+      "haloProjected": [
+        -614100.0,
+        4092100.0,
+        -532400.0,
+        4193400.0
+      ],
+      "id": "NEC_CM15_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 36.81878898,
+        "longitude": -87.00935683,
+        "zoom": 9
+      },
+      "name": "Grid -15, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4094100,
+        -534400,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 5309.917128,
+          "postal": "KY"
+        },
+        {
+          "fips": "47",
+          "intersectionKm2": 2250.292872,
+          "postal": "TN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.66650975,
+          36.51216986
+        ],
+        [
+          -85.78876755,
+          37.37391217
+        ],
+        [
+          -86.64906282,
+          37.29126984
+        ],
+        [
+          -86.51756929,
+          36.43205698
+        ],
+        [
+          -85.66650975,
+          36.51216986
+        ]
+      ],
+      "bounds": [
+        -86.64906282,
+        36.43205698,
+        -85.66650975,
+        37.37391217
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RM04",
+      "haloProjected": [
+        -536400.0,
+        4092100.0,
+        -454700.0,
+        4193400.0
+      ],
+      "id": "NEC_CM14_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 36.90315912,
+        "longitude": -86.1554595,
+        "zoom": 9
+      },
+      "name": "Grid -14, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4094100,
+        -456700,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 6126.552601,
+          "postal": "KY"
+        },
+        {
+          "fips": "47",
+          "intersectionKm2": 1433.657399,
+          "postal": "TN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.81220719,
+          36.58632588
+        ],
+        [
+          -84.92508379,
+          37.45041438
+        ],
+        [
+          -85.78876755,
+          37.37391217
+        ],
+        [
+          -85.66650975,
+          36.51216986
+        ],
+        [
+          -84.81220719,
+          36.58632588
+        ]
+      ],
+      "bounds": [
+        -85.78876755,
+        36.51216986,
+        -84.81220719,
+        37.45041438
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RM04",
+      "haloProjected": [
+        -458700.0,
+        4092100.0,
+        -377000.0,
+        4193400.0
+      ],
+      "id": "NEC_CM13_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 36.98151903,
+        "longitude": -85.29812652,
+        "zoom": 9
+      },
+      "name": "Grid -13, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4094100,
+        -379000,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 6958.464555,
+          "postal": "KY"
+        },
+        {
+          "fips": "47",
+          "intersectionKm2": 601.745445,
+          "postal": "TN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.95490219,
+          36.65445459
+        ],
+        [
+          -84.05826206,
+          37.5207027
+        ],
+        [
+          -84.92508379,
+          37.45041438
+        ],
+        [
+          -84.81220719,
+          36.58632588
+        ],
+        [
+          -83.95490219,
+          36.65445459
+        ]
+      ],
+      "bounds": [
+        -84.92508379,
+        36.58632588,
+        -83.95490219,
+        37.5207027
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RM04",
+      "haloProjected": [
+        -381000.0,
+        4092100.0,
+        -299300.0,
+        4193400.0
+      ],
+      "id": "NEC_CM12_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.05379396,
+        "longitude": -84.43760035,
+        "zoom": 9
+      },
+      "name": "Grid -12, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4094100,
+        -301300,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 7544.859576,
+          "postal": "KY"
+        },
+        {
+          "fips": "47",
+          "intersectionKm2": 15.350424,
+          "postal": "TN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.09484094,
+          36.71649084
+        ],
+        [
+          -83.18855892,
+          37.58470889
+        ],
+        [
+          -84.05826206,
+          37.5207027
+        ],
+        [
+          -83.95490219,
+          36.65445459
+        ],
+        [
+          -83.09484094,
+          36.71649084
+        ]
+      ],
+      "bounds": [
+        -84.05826206,
+        36.65445459,
+        -83.09484094,
+        37.58470889
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RM04",
+      "haloProjected": [
+        -303300.0,
+        4092100.0,
+        -221600.0,
+        4193400.0
+      ],
+      "id": "NEC_CM11_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.11991448,
+        "longitude": -83.57412947,
+        "zoom": 9
+      },
+      "name": "Grid -11, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4094100,
+        -223600,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 7493.957532,
+          "postal": "KY"
+        },
+        {
+          "fips": "51",
+          "intersectionKm2": 66.252468,
+          "postal": "VA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.23227476,
+          36.77237496
+        ],
+        [
+          -82.31623651,
+          37.6423704
+        ],
+        [
+          -83.18855892,
+          37.58470889
+        ],
+        [
+          -83.09484094,
+          36.71649084
+        ],
+        [
+          -82.23227476,
+          36.77237496
+        ]
+      ],
+      "bounds": [
+        -83.18855892,
+        36.71649084,
+        -82.23227476,
+        37.6423704
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RM04",
+      "haloProjected": [
+        -225600.0,
+        4092100.0,
+        -143900.0,
+        4193400.0
+      ],
+      "id": "NEC_CM10_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.17981666,
+        "longitude": -82.70796794,
+        "zoom": 9
+      },
+      "name": "Grid -10, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4094100,
+        -145900,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 4687.671278,
+          "postal": "KY"
+        },
+        {
+          "fips": "51",
+          "intersectionKm2": 2872.538722,
+          "postal": "VA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.36745975,
+          36.82205286
+        ],
+        [
+          -81.44156212,
+          37.69363056
+        ],
+        [
+          -82.31623651,
+          37.6423704
+        ],
+        [
+          -82.23227476,
+          36.77237496
+        ],
+        [
+          -81.36745975,
+          36.82205286
+        ]
+      ],
+      "bounds": [
+        -82.31623651,
+        36.77237496,
+        -81.36745975,
+        37.69363056
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RM04",
+      "haloProjected": [
+        -147900.0,
+        4092100.0,
+        -66200.0,
+        4193400.0
+      ],
+      "id": "NEC_CM09_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.23344225,
+        "longitude": -81.839375,
+        "zoom": 9
+      },
+      "name": "Grid -9, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4094100,
+        -68200,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 549.033592,
+          "postal": "KY"
+        },
+        {
+          "fips": "51",
+          "intersectionKm2": 4579.445917,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 2431.73049,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.50065629,
+          36.86547626
+        ],
+        [
+          -80.5648077,
+          37.73843875
+        ],
+        [
+          -81.44156212,
+          37.69363056
+        ],
+        [
+          -81.36745975,
+          36.82205286
+        ],
+        [
+          -80.50065629,
+          36.86547626
+        ]
+      ],
+      "bounds": [
+        -81.44156212,
+        36.82205286,
+        -80.50065629,
+        37.73843875
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RM04",
+      "haloProjected": [
+        -70200.0,
+        4092100.0,
+        11500.0,
+        4193400.0
+      ],
+      "id": "NEC_CM08_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.28073882,
+        "longitude": -80.96861458,
+        "zoom": 9
+      },
+      "name": "Grid -8, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4094100,
+        9500,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "51",
+          "intersectionKm2": 4267.182907,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 3293.027093,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.63212861,
+          36.90260276
+        ],
+        [
+          -79.68624936,
+          37.77675051
+        ],
+        [
+          -80.5648077,
+          37.73843875
+        ],
+        [
+          -80.50065629,
+          36.86547626
+        ],
+        [
+          -79.63212861,
+          36.90260276
+        ]
+      ],
+      "bounds": [
+        -80.5648077,
+        36.86547626,
+        -79.63212861,
+        37.77675051
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RM04",
+      "haloProjected": [
+        7500.0,
+        4092100.0,
+        89200.0,
+        4193400.0
+      ],
+      "id": "NEC_CM07_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.3216599,
+        "longitude": -80.09595487,
+        "zoom": 9
+      },
+      "name": "Grid -7, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4094100,
+        87200,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "51",
+          "intersectionKm2": 6806.642971,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 753.567029,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.76214429,
+          36.93339595
+        ],
+        [
+          -78.80616682,
+          37.80852769
+        ],
+        [
+          -79.68624936,
+          37.77675051
+        ],
+        [
+          -79.63212861,
+          36.90260276
+        ],
+        [
+          -78.76214429,
+          36.93339595
+        ]
+      ],
+      "bounds": [
+        -79.68624936,
+        36.90260276,
+        -78.76214429,
+        37.80852769
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RM04",
+      "haloProjected": [
+        85200.0,
+        4092100.0,
+        166900.0,
+        4193400.0
+      ],
+      "id": "NEC_CM06_RM04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.35616512,
+        "longitude": -79.22166779,
+        "zoom": 9
+      },
+      "name": "Grid -6, -4",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RM03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4094100,
+        164900,
+        4191400
+      ],
+      "row": -4,
+      "stateTouches": [
+        {
+          "fips": "51",
+          "intersectionKm2": 7560.21,
+          "postal": "VA"
+        }
+      ],
+      "status": "selected"
+    },
     {
       "boundary": [
         [
@@ -102,6 +985,10 @@
         {
           "direction": "east",
           "tileId": "NEC_CM04_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RM04"
         }
       ],
       "ownershipProjected": [
@@ -264,7 +1151,7 @@
       "stateTouches": [
         {
           "fips": "51",
-          "intersectionKm2": 5493.685178,
+          "intersectionKm2": 7560.21,
           "postal": "VA"
         }
       ],
@@ -335,8 +1222,928 @@
       "stateTouches": [
         {
           "fips": "51",
-          "intersectionKm2": 1857.464336,
+          "intersectionKm2": 4558.646174,
           "postal": "VA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.50572547,
+          37.2025665
+        ],
+        [
+          -87.65237077,
+          38.05847148
+        ],
+        [
+          -88.51444149,
+          37.96084336
+        ],
+        [
+          -88.3585182,
+          37.10788638
+        ],
+        [
+          -87.50572547,
+          37.2025665
+        ]
+      ],
+      "bounds": [
+        -88.51444149,
+        37.10788638,
+        -87.50572547,
+        38.05847148
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RM03",
+      "haloProjected": [
+        -691800.0,
+        4189400.0,
+        -610100.0,
+        4290700.0
+      ],
+      "id": "NEC_CM16_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.58325743,
+        "longitude": -88.00774885,
+        "zoom": 9
+      },
+      "name": "Grid -16, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RM04"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4191400,
+        -612100,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 2116.076378,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 744.777443,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 4699.356179,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.64906282,
+          37.29126984
+        ],
+        [
+          -86.78625505,
+          38.14994367
+        ],
+        [
+          -87.65237077,
+          38.05847148
+        ],
+        [
+          -87.50572547,
+          37.2025665
+        ],
+        [
+          -86.64906282,
+          37.29126984
+        ]
+      ],
+      "bounds": [
+        -87.65237077,
+        37.2025665,
+        -86.64906282,
+        38.14994367
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RM03",
+      "haloProjected": [
+        -614100.0,
+        4189400.0,
+        -532400.0,
+        4290700.0
+      ],
+      "id": "NEC_CM15_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.67638623,
+        "longitude": -87.14834077,
+        "zoom": 9
+      },
+      "name": "Grid -15, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4191400,
+        -534400,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 1742.017711,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 5818.192289,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.78876755,
+          37.37391217
+        ],
+        [
+          -85.91634113,
+          38.23517174
+        ],
+        [
+          -86.78625505,
+          38.14994367
+        ],
+        [
+          -86.64906282,
+          37.29126984
+        ],
+        [
+          -85.78876755,
+          37.37391217
+        ]
+      ],
+      "bounds": [
+        -86.78625505,
+        37.29126984,
+        -85.78876755,
+        38.23517174
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RM03",
+      "haloProjected": [
+        -536400.0,
+        4189400.0,
+        -454700.0,
+        4290700.0
+      ],
+      "id": "NEC_CM14_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.76340516,
+        "longitude": -86.285096,
+        "zoom": 9
+      },
+      "name": "Grid -14, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4191400,
+        -456700,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 1588.855416,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 5971.354584,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.92508379,
+          37.45041438
+        ],
+        [
+          -85.04288317,
+          38.31407284
+        ],
+        [
+          -85.91634113,
+          38.23517174
+        ],
+        [
+          -85.78876755,
+          37.37391217
+        ],
+        [
+          -84.92508379,
+          37.45041438
+        ]
+      ],
+      "bounds": [
+        -85.91634113,
+        37.37391217,
+        -84.92508379,
+        38.31407284
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RM03",
+      "haloProjected": [
+        -458700.0,
+        4189400.0,
+        -377000.0,
+        4290700.0
+      ],
+      "id": "NEC_CM13_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.84423059,
+        "longitude": -85.41826015,
+        "zoom": 9
+      },
+      "name": "Grid -13, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4191400,
+        -379000,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 25.178772,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 7535.031228,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.05826206,
+          37.5207027
+        ],
+        [
+          -84.16614225,
+          38.38656968
+        ],
+        [
+          -85.04288317,
+          38.31407284
+        ],
+        [
+          -84.92508379,
+          37.45041438
+        ],
+        [
+          -84.05826206,
+          37.5207027
+        ]
+      ],
+      "bounds": [
+        -85.04288317,
+        37.45041438,
+        -84.05826206,
+        38.38656968
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RM03",
+      "haloProjected": [
+        -381000.0,
+        4189400.0,
+        -299300.0,
+        4290700.0
+      ],
+      "id": "NEC_CM12_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.91878425,
+        "longitude": -84.5480857,
+        "zoom": 9
+      },
+      "name": "Grid -12, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4191400,
+        -301300,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 7560.21,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.18855892,
+          37.58470889
+        ],
+        [
+          -83.28638598,
+          38.45259074
+        ],
+        [
+          -84.16614225,
+          38.38656968
+        ],
+        [
+          -84.05826206,
+          37.5207027
+        ],
+        [
+          -83.18855892,
+          37.58470889
+        ]
+      ],
+      "bounds": [
+        -84.16614225,
+        37.5207027,
+        -83.18855892,
+        38.45259074
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RM03",
+      "haloProjected": [
+        -303300.0,
+        4189400.0,
+        -221600.0,
+        4290700.0
+      ],
+      "id": "NEC_CM11_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 37.98699341,
+        "longitude": -83.6748316,
+        "zoom": 9
+      },
+      "name": "Grid -11, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4191400,
+        -223600,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 7560.21,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.31623651,
+          37.6423704
+        ],
+        [
+          -82.40388804,
+          38.51207046
+        ],
+        [
+          -83.28638598,
+          38.45259074
+        ],
+        [
+          -83.18855892,
+          37.58470889
+        ],
+        [
+          -82.31623651,
+          37.6423704
+        ]
+      ],
+      "bounds": [
+        -83.28638598,
+        37.58470889,
+        -82.31623651,
+        38.51207046
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RM03",
+      "haloProjected": [
+        -225600.0,
+        4189400.0,
+        -143900.0,
+        4290700.0
+      ],
+      "id": "NEC_CM10_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.04879107,
+        "longitude": -82.79876288,
+        "zoom": 9
+      },
+      "name": "Grid -10, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4191400,
+        -145900,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 6293.796784,
+          "postal": "KY"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 182.869408,
+          "postal": "OH"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 1083.543808,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.44156212,
+          37.69363056
+        ],
+        [
+          -81.51892766,
+          38.56494945
+        ],
+        [
+          -82.40388804,
+          38.51207046
+        ],
+        [
+          -82.31623651,
+          37.6423704
+        ],
+        [
+          -81.44156212,
+          37.69363056
+        ]
+      ],
+      "bounds": [
+        -82.40388804,
+        37.6423704,
+        -81.44156212,
+        38.56494945
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RM03",
+      "haloProjected": [
+        -147900.0,
+        4189400.0,
+        -66200.0,
+        4290700.0
+      ],
+      "id": "NEC_CM09_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.10411617,
+        "longitude": -81.92015011,
+        "zoom": 9
+      },
+      "name": "Grid -9, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4191400,
+        -68200,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 29.874372,
+          "postal": "KY"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 65.570852,
+          "postal": "OH"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 7464.764776,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.5648077,
+          37.73843875
+        ],
+        [
+          -80.63178914,
+          38.61117461
+        ],
+        [
+          -81.51892766,
+          38.56494945
+        ],
+        [
+          -81.44156212,
+          37.69363056
+        ],
+        [
+          -80.5648077,
+          37.73843875
+        ]
+      ],
+      "bounds": [
+        -81.51892766,
+        37.69363056,
+        -80.5648077,
+        38.61117461
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RM03",
+      "haloProjected": [
+        -70200.0,
+        4189400.0,
+        11500.0,
+        4290700.0
+      ],
+      "id": "NEC_CM08_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.15291375,
+        "longitude": -81.03926903,
+        "zoom": 9
+      },
+      "name": "Grid -8, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4191400,
+        9500,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "54",
+          "intersectionKm2": 7560.21,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.68624936,
+          37.77675051
+        ],
+        [
+          -79.74276129,
+          38.65069931
+        ],
+        [
+          -80.63178914,
+          38.61117461
+        ],
+        [
+          -80.5648077,
+          37.73843875
+        ],
+        [
+          -79.68624936,
+          37.77675051
+        ]
+      ],
+      "bounds": [
+        -80.63178914,
+        37.73843875,
+        -79.68624936,
+        38.65069931
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RM03",
+      "haloProjected": [
+        7500.0,
+        4189400.0,
+        89200.0,
+        4290700.0
+      ],
+      "id": "NEC_CM07_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.19513509,
+        "longitude": -80.15639992,
+        "zoom": 9
+      },
+      "name": "Grid -7, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4191400,
+        87200,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "51",
+          "intersectionKm2": 1635.307779,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 5924.902221,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.80616682,
+          37.80852769
+        ],
+        [
+          -78.85213684,
+          38.68348353
+        ],
+        [
+          -79.74276129,
+          38.65069931
+        ],
+        [
+          -79.68624936,
+          37.77675051
+        ],
+        [
+          -78.80616682,
+          37.80852769
+        ]
+      ],
+      "bounds": [
+        -79.74276129,
+        37.77675051,
+        -78.80616682,
+        38.68348353
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RM03",
+      "haloProjected": [
+        85200.0,
+        4189400.0,
+        166900.0,
+        4290700.0
+      ],
+      "id": "NEC_CM06_RM03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.23073784,
+        "longitude": -79.27182717,
+        "zoom": 9
+      },
+      "name": "Grid -6, -3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RM02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RM03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4191400,
+        164900,
+        4288700
+      ],
+      "row": -3,
+      "stateTouches": [
+        {
+          "fips": "51",
+          "intersectionKm2": 6563.87668,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 996.33332,
+          "postal": "WV"
         }
       ],
       "status": "selected"
@@ -398,6 +2205,10 @@
         {
           "direction": "south",
           "tileId": "NEC_CM05_RM04"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RM03"
         }
       ],
       "ownershipProjected": [
@@ -489,12 +2300,12 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 446.559534,
+          "intersectionKm2": 648.502654,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 6883.753141,
+          "intersectionKm2": 6911.707346,
           "postal": "VA"
         }
       ],
@@ -573,12 +2384,12 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 3172.533366,
+          "intersectionKm2": 5572.819263,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 1858.187367,
+          "intersectionKm2": 1987.390737,
           "postal": "VA"
         }
       ],
@@ -657,17 +2468,17 @@
       "stateTouches": [
         {
           "fips": "10",
-          "intersectionKm2": 1198.129117,
+          "intersectionKm2": 1198.126252,
           "postal": "DE"
         },
         {
           "fips": "24",
-          "intersectionKm2": 4472.906681,
+          "intersectionKm2": 5524.291292,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 481.320592,
+          "intersectionKm2": 837.752076,
           "postal": "VA"
         }
       ],
@@ -738,18 +2549,943 @@
       "stateTouches": [
         {
           "fips": "10",
-          "intersectionKm2": 622.041554,
+          "intersectionKm2": 810.779417,
           "postal": "DE"
         },
         {
           "fips": "24",
-          "intersectionKm2": 595.854224,
+          "intersectionKm2": 881.950496,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 6.628534,
+          "intersectionKm2": 77.234835,
           "postal": "VA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.65237077,
+          38.05847148
+        ],
+        [
+          -87.80536177,
+          38.91375069
+        ],
+        [
+          -88.67708555,
+          38.81310826
+        ],
+        [
+          -88.51444149,
+          37.96084336
+        ],
+        [
+          -87.65237077,
+          38.05847148
+        ]
+      ],
+      "bounds": [
+        -88.67708555,
+        37.96084336,
+        -87.65237077,
+        38.91375069
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RM02",
+      "haloProjected": [
+        -691800.0,
+        4286700.0,
+        -610100.0,
+        4388000.0
+      ],
+      "id": "NEC_CM16_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.43738217,
+        "longitude": -88.16230828,
+        "zoom": 9
+      },
+      "name": "Grid -16, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RM03"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4288700,
+        -612100,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 6678.744015,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 881.465985,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.78625505,
+          38.14994367
+        ],
+        [
+          -86.92940583,
+          39.00805467
+        ],
+        [
+          -87.80536177,
+          38.91375069
+        ],
+        [
+          -87.65237077,
+          38.05847148
+        ],
+        [
+          -86.78625505,
+          38.14994367
+        ]
+      ],
+      "bounds": [
+        -87.80536177,
+        38.05847148,
+        -86.78625505,
+        39.00805467
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RM02",
+      "haloProjected": [
+        -614100.0,
+        4286700.0,
+        -532400.0,
+        4388000.0
+      ],
+      "id": "NEC_CM15_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.53340225,
+        "longitude": -87.29334375,
+        "zoom": 9
+      },
+      "name": "Grid -15, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4288700,
+        -534400,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 872.163437,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 6688.046563,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.91634113,
+          38.23517174
+        ],
+        [
+          -86.0494746,
+          39.09592786
+        ],
+        [
+          -86.92940583,
+          39.00805467
+        ],
+        [
+          -86.78625505,
+          38.14994367
+        ],
+        [
+          -85.91634113,
+          38.23517174
+        ]
+      ],
+      "bounds": [
+        -86.92940583,
+        38.14994367,
+        -85.91634113,
+        39.09592786
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RM02",
+      "haloProjected": [
+        -536400.0,
+        4286700.0,
+        -454700.0,
+        4388000.0
+      ],
+      "id": "NEC_CM14_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.62312957,
+        "longitude": -86.42036627,
+        "zoom": 9
+      },
+      "name": "Grid -14, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4288700,
+        -456700,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7558.91837,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 1.29163,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.04288317,
+          38.31407284
+        ],
+        [
+          -85.16583286,
+          39.17728343
+        ],
+        [
+          -86.0494746,
+          39.09592786
+        ],
+        [
+          -85.91634113,
+          38.23517174
+        ],
+        [
+          -85.04288317,
+          38.31407284
+        ]
+      ],
+      "bounds": [
+        -86.0494746,
+        38.23517174,
+        -85.04288317,
+        39.17728343
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RM02",
+      "haloProjected": [
+        -458700.0,
+        4286700.0,
+        -377000.0,
+        4388000.0
+      ],
+      "id": "NEC_CM13_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.70647655,
+        "longitude": -85.54363149,
+        "zoom": 9
+      },
+      "name": "Grid -13, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4288700,
+        -379000,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 5568.820306,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 1991.389694,
+          "postal": "KY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.16614225,
+          38.38656968
+        ],
+        [
+          -84.27875295,
+          39.2520404
+        ],
+        [
+          -85.16583286,
+          39.17728343
+        ],
+        [
+          -85.04288317,
+          38.31407284
+        ],
+        [
+          -84.16614225,
+          38.38656968
+        ]
+      ],
+      "bounds": [
+        -85.16583286,
+        38.31407284,
+        -84.16614225,
+        39.2520404
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RM02",
+      "haloProjected": [
+        -381000.0,
+        4286700.0,
+        -299300.0,
+        4388000.0
+      ],
+      "id": "NEC_CM12_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.78336118,
+        "longitude": -84.66340252,
+        "zoom": 9
+      },
+      "name": "Grid -12, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4288700,
+        -301300,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 1239.545839,
+          "postal": "IN"
+        },
+        {
+          "fips": "21",
+          "intersectionKm2": 5472.527854,
+          "postal": "KY"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 848.136307,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.28638598,
+          38.45259074
+        ],
+        [
+          -83.38851424,
+          39.32012379
+        ],
+        [
+          -84.27875295,
+          39.2520404
+        ],
+        [
+          -84.16614225,
+          38.38656968
+        ],
+        [
+          -83.28638598,
+          38.45259074
+        ]
+      ],
+      "bounds": [
+        -84.27875295,
+        38.38656968,
+        -83.28638598,
+        39.32012379
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RM02",
+      "haloProjected": [
+        -303300.0,
+        4286700.0,
+        -221600.0,
+        4388000.0
+      ],
+      "id": "NEC_CM11_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.85370724,
+        "longitude": -83.77994948,
+        "zoom": 9
+      },
+      "name": "Grid -11, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4288700,
+        -223600,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 2571.276213,
+          "postal": "KY"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 4988.933787,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.40388804,
+          38.51207046
+        ],
+        [
+          -82.4954027,
+          39.38146486
+        ],
+        [
+          -83.38851424,
+          39.32012379
+        ],
+        [
+          -83.28638598,
+          38.45259074
+        ],
+        [
+          -82.40388804,
+          38.51207046
+        ]
+      ],
+      "bounds": [
+        -83.38851424,
+        38.45259074,
+        -82.40388804,
+        39.38146486
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RM02",
+      "haloProjected": [
+        -225600.0,
+        4286700.0,
+        -143900.0,
+        4388000.0
+      ],
+      "id": "NEC_CM10_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.91744449,
+        "longitude": -82.89354903,
+        "zoom": 9
+      },
+      "name": "Grid -10, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4288700,
+        -145900,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "21",
+          "intersectionKm2": 1039.965447,
+          "postal": "KY"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 6520.244553,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.51892766,
+          38.56494945
+        ],
+        [
+          -81.59971034,
+          39.4360013
+        ],
+        [
+          -82.4954027,
+          39.38146486
+        ],
+        [
+          -82.40388804,
+          38.51207046
+        ],
+        [
+          -81.51892766,
+          38.56494945
+        ]
+      ],
+      "bounds": [
+        -82.4954027,
+        38.51207046,
+        -81.51892766,
+        39.4360013
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RM02",
+      "haloProjected": [
+        -147900.0,
+        4286700.0,
+        -66200.0,
+        4388000.0
+      ],
+      "id": "NEC_CM09_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 38.97450892,
+        "longitude": -82.00448392,
+        "zoom": 9
+      },
+      "name": "Grid -9, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4288700,
+        -68200,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 4371.870406,
+          "postal": "OH"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 3188.339594,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.63178914,
+          38.61117461
+        ],
+        [
+          -80.70173465,
+          39.48367743
+        ],
+        [
+          -81.59971034,
+          39.4360013
+        ],
+        [
+          -81.51892766,
+          38.56494945
+        ],
+        [
+          -80.63178914,
+          38.61117461
+        ]
+      ],
+      "bounds": [
+        -81.59971034,
+        38.56494945,
+        -80.63178914,
+        39.48367743
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RM02",
+      "haloProjected": [
+        -70200.0,
+        4286700.0,
+        11500.0,
+        4388000.0
+      ],
+      "id": "NEC_CM08_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.02484288,
+        "longitude": -81.11304242,
+        "zoom": 9
+      },
+      "name": "Grid -8, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4288700,
+        9500,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 317.534453,
+          "postal": "OH"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 7242.675547,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.74276129,
+          38.65069931
+        ],
+        [
+          -79.80177802,
+          39.52444431
+        ],
+        [
+          -80.70173465,
+          39.48367743
+        ],
+        [
+          -80.63178914,
+          38.61117461
+        ],
+        [
+          -79.74276129,
+          38.65069931
+        ]
+      ],
+      "bounds": [
+        -80.70173465,
+        38.61117461,
+        -79.74276129,
+        39.52444431
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RM02",
+      "haloProjected": [
+        7500.0,
+        4286700.0,
+        89200.0,
+        4388000.0
+      ],
+      "id": "NEC_CM07_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.06839526,
+        "longitude": -80.2195178,
+        "zoom": 9
+      },
+      "name": "Grid -7, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4288700,
+        87200,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "54",
+          "intersectionKm2": 7560.21,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.85213684,
+          38.68348353
+        ],
+        [
+          -78.90014713,
+          39.55825995
+        ],
+        [
+          -79.80177802,
+          39.52444431
+        ],
+        [
+          -79.74276129,
+          38.65069931
+        ],
+        [
+          -78.85213684,
+          38.68348353
+        ]
+      ],
+      "bounds": [
+        -79.80177802,
+        38.65069931,
+        -78.85213684,
+        39.55825995
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RM02",
+      "haloProjected": [
+        85200.0,
+        4286700.0,
+        166900.0,
+        4388000.0
+      ],
+      "id": "NEC_CM06_RM02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.10512166,
+        "longitude": -79.32420773,
+        "zoom": 9
+      },
+      "name": "Grid -6, -2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RM01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RM02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4288700,
+        164900,
+        4386000
+      ],
+      "row": -2,
+      "stateTouches": [
+        {
+          "fips": "24",
+          "intersectionKm2": 991.893304,
+          "postal": "MD"
+        },
+        {
+          "fips": "51",
+          "intersectionKm2": 263.858921,
+          "postal": "VA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 6304.457774,
+          "postal": "WV"
         }
       ],
       "status": "selected"
@@ -811,6 +3547,10 @@
         {
           "direction": "south",
           "tileId": "NEC_CM05_RM03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RM02"
         }
       ],
       "ownershipProjected": [
@@ -823,17 +3563,17 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 111.187372,
+          "intersectionKm2": 111.143918,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 3942.532788,
+          "intersectionKm2": 3942.560131,
           "postal": "VA"
         },
         {
           "fips": "54",
-          "intersectionKm2": 3506.48984,
+          "intersectionKm2": 3506.505951,
           "postal": "WV"
         }
       ],
@@ -912,22 +3652,22 @@
       "stateTouches": [
         {
           "fips": "11",
-          "intersectionKm2": 18.304268,
+          "intersectionKm2": 18.182151,
           "postal": "DC"
         },
         {
           "fips": "24",
-          "intersectionKm2": 3118.136936,
+          "intersectionKm2": 3117.91968,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 3630.190913,
+          "intersectionKm2": 3630.477546,
           "postal": "VA"
         },
         {
           "fips": "54",
-          "intersectionKm2": 793.577883,
+          "intersectionKm2": 793.630623,
           "postal": "WV"
         }
       ],
@@ -1006,17 +3746,17 @@
       "stateTouches": [
         {
           "fips": "11",
-          "intersectionKm2": 158.617216,
+          "intersectionKm2": 158.835511,
           "postal": "DC"
         },
         {
           "fips": "24",
-          "intersectionKm2": 6063.007532,
+          "intersectionKm2": 7356.915288,
           "postal": "MD"
         },
         {
           "fips": "51",
-          "intersectionKm2": 44.557501,
+          "intersectionKm2": 44.459202,
           "postal": "VA"
         }
       ],
@@ -1095,17 +3835,17 @@
       "stateTouches": [
         {
           "fips": "10",
-          "intersectionKm2": 2757.976642,
+          "intersectionKm2": 3215.149039,
           "postal": "DE"
         },
         {
           "fips": "24",
-          "intersectionKm2": 3354.994846,
+          "intersectionKm2": 3613.89879,
           "postal": "MD"
         },
         {
           "fips": "34",
-          "intersectionKm2": 575.867707,
+          "intersectionKm2": 731.16217,
           "postal": "NJ"
         }
       ],
@@ -1184,12 +3924,12 @@
       "stateTouches": [
         {
           "fips": "10",
-          "intersectionKm2": 133.691435,
+          "intersectionKm2": 667.072434,
           "postal": "DE"
         },
         {
           "fips": "34",
-          "intersectionKm2": 3736.630091,
+          "intersectionKm2": 5032.575665,
           "postal": "NJ"
         }
       ],
@@ -1260,8 +4000,908 @@
       "stateTouches": [
         {
           "fips": "34",
-          "intersectionKm2": 201.527116,
+          "intersectionKm2": 411.781005,
           "postal": "NJ"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.80536177,
+          38.91375069
+        ],
+        [
+          -87.96499215,
+          39.76837551
+        ],
+        [
+          -88.84675884,
+          39.66464888
+        ],
+        [
+          -88.67708555,
+          38.81310826
+        ],
+        [
+          -87.80536177,
+          38.91375069
+        ]
+      ],
+      "bounds": [
+        -88.84675884,
+        38.81310826,
+        -87.80536177,
+        39.76837551
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RM01",
+      "haloProjected": [
+        -691800.0,
+        4384000.0,
+        -610100.0,
+        4485300.0
+      ],
+      "id": "NEC_CM16_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.29083313,
+        "longitude": -88.32355211,
+        "zoom": 9
+      },
+      "name": "Grid -16, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RM02"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4386000,
+        -612100,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 7560.21,
+          "postal": "IL"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.92940583,
+          39.00805467
+        ],
+        [
+          -87.07879309,
+          39.86557768
+        ],
+        [
+          -87.96499215,
+          39.76837551
+        ],
+        [
+          -87.80536177,
+          38.91375069
+        ],
+        [
+          -86.92940583,
+          39.00805467
+        ]
+      ],
+      "bounds": [
+        -87.96499215,
+        38.91375069,
+        -86.92940583,
+        39.86557768
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RM01",
+      "haloProjected": [
+        -614100.0,
+        4384000.0,
+        -532400.0,
+        4485300.0
+      ],
+      "id": "NEC_CM15_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.38981091,
+        "longitude": -87.44464237,
+        "zoom": 9
+      },
+      "name": "Grid -15, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4386000,
+        -534400,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 2783.924502,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 4776.285498,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.0494746,
+          39.09592786
+        ],
+        [
+          -86.18842916,
+          39.95615862
+        ],
+        [
+          -87.07879309,
+          39.86557768
+        ],
+        [
+          -86.92940583,
+          39.00805467
+        ],
+        [
+          -86.0494746,
+          39.09592786
+        ]
+      ],
+      "bounds": [
+        -87.07879309,
+        39.00805467,
+        -86.0494746,
+        39.95615862
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RM01",
+      "haloProjected": [
+        -536400.0,
+        4384000.0,
+        -454700.0,
+        4485300.0
+      ],
+      "id": "NEC_CM14_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.4823095,
+        "longitude": -86.56153112,
+        "zoom": 9
+      },
+      "name": "Grid -14, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4386000,
+        -456700,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7560.21,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.16583286,
+          39.17728343
+        ],
+        [
+          -85.29417646,
+          40.04002735
+        ],
+        [
+          -86.18842916,
+          39.95615862
+        ],
+        [
+          -86.0494746,
+          39.09592786
+        ],
+        [
+          -85.16583286,
+          39.17728343
+        ]
+      ],
+      "bounds": [
+        -86.18842916,
+        39.09592786,
+        -85.16583286,
+        40.04002735
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RM01",
+      "haloProjected": [
+        -458700.0,
+        4384000.0,
+        -377000.0,
+        4485300.0
+      ],
+      "id": "NEC_CM13_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.56823713,
+        "longitude": -85.67448469,
+        "zoom": 9
+      },
+      "name": "Grid -13, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4386000,
+        -379000,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7560.21,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.27875295,
+          39.2520404
+        ],
+        [
+          -84.39631928,
+          40.11709895
+        ],
+        [
+          -85.29417646,
+          40.04002735
+        ],
+        [
+          -85.16583286,
+          39.17728343
+        ],
+        [
+          -84.27875295,
+          39.2520404
+        ]
+      ],
+      "bounds": [
+        -85.29417646,
+        39.17728343,
+        -84.27875295,
+        40.11709895
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RM01",
+      "haloProjected": [
+        -381000.0,
+        4384000.0,
+        -299300.0,
+        4485300.0
+      ],
+      "id": "NEC_CM12_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.64750786,
+        "longitude": -84.78377747,
+        "zoom": 9
+      },
+      "name": "Grid -12, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4386000,
+        -301300,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 3514.134705,
+          "postal": "IN"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 4046.075295,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.38851424,
+          39.32012379
+        ],
+        [
+          -83.49514953,
+          40.1872948
+        ],
+        [
+          -84.39631928,
+          40.11709895
+        ],
+        [
+          -84.27875295,
+          39.2520404
+        ],
+        [
+          -83.38851424,
+          39.32012379
+        ]
+      ],
+      "bounds": [
+        -84.39631928,
+        39.2520404,
+        -83.38851424,
+        40.1872948
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RM01",
+      "haloProjected": [
+        -303300.0,
+        4384000.0,
+        -221600.0,
+        4485300.0
+      ],
+      "id": "NEC_CM11_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.72004177,
+        "longitude": -83.88969145,
+        "zoom": 9
+      },
+      "name": "Grid -11, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4386000,
+        -223600,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.4954027,
+          39.38146486
+        ],
+        [
+          -82.5909663,
+          40.25054278
+        ],
+        [
+          -83.49514953,
+          40.1872948
+        ],
+        [
+          -83.38851424,
+          39.32012379
+        ],
+        [
+          -82.4954027,
+          39.38146486
+        ]
+      ],
+      "bounds": [
+        -83.49514953,
+        39.32012379,
+        -82.4954027,
+        40.25054278
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RM01",
+      "haloProjected": [
+        -225600.0,
+        4384000.0,
+        -143900.0,
+        4485300.0
+      ],
+      "id": "NEC_CM10_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.78576521,
+        "longitude": -82.99251572,
+        "zoom": 9
+      },
+      "name": "Grid -10, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4386000,
+        -145900,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.59971034,
+          39.4360013
+        ],
+        [
+          -81.68407523,
+          40.30677751
+        ],
+        [
+          -82.5909663,
+          40.25054278
+        ],
+        [
+          -82.4954027,
+          39.38146486
+        ],
+        [
+          -81.59971034,
+          39.4360013
+        ]
+      ],
+      "bounds": [
+        -82.5909663,
+        39.38146486,
+        -81.59971034,
+        40.30677751
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RM01",
+      "haloProjected": [
+        -147900.0,
+        4384000.0,
+        -66200.0,
+        4485300.0
+      ],
+      "id": "NEC_CM09_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.84461104,
+        "longitude": -82.092546,
+        "zoom": 9
+      },
+      "name": "Grid -9, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4386000,
+        -68200,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.70173465,
+          39.48367743
+        ],
+        [
+          -80.77478796,
+          40.35594056
+        ],
+        [
+          -81.68407523,
+          40.30677751
+        ],
+        [
+          -81.59971034,
+          39.4360013
+        ],
+        [
+          -80.70173465,
+          39.48367743
+        ]
+      ],
+      "bounds": [
+        -81.68407523,
+        39.4360013,
+        -80.70173465,
+        40.35594056
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RM01",
+      "haloProjected": [
+        -70200.0,
+        4384000.0,
+        11500.0,
+        4485300.0
+      ],
+      "id": "NEC_CM08_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.89651876,
+        "longitude": -81.19008399,
+        "zoom": 9
+      },
+      "name": "Grid -8, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4386000,
+        9500,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 6780.442349,
+          "postal": "OH"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 779.767651,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.80177802,
+          39.52444431
+        ],
+        [
+          -79.86342143,
+          40.39798055
+        ],
+        [
+          -80.77478796,
+          40.35594056
+        ],
+        [
+          -80.70173465,
+          39.48367743
+        ],
+        [
+          -79.80177802,
+          39.52444431
+        ]
+      ],
+      "bounds": [
+        -80.77478796,
+        39.48367743,
+        -79.80177802,
+        40.39798055
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RM01",
+      "haloProjected": [
+        7500.0,
+        4384000.0,
+        89200.0,
+        4485300.0
+      ],
+      "id": "NEC_CM07_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.94143474,
+        "longitude": -80.28543683,
+        "zoom": 9
+      },
+      "name": "Grid -7, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4386000,
+        87200,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 283.70569,
+          "postal": "OH"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 4287.251313,
+          "postal": "PA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 2989.252997,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.90014713,
+          39.55825995
+        ],
+        [
+          -78.95029726,
+          40.43285339
+        ],
+        [
+          -79.86342143,
+          40.39798055
+        ],
+        [
+          -79.80177802,
+          39.52444431
+        ],
+        [
+          -78.90014713,
+          39.55825995
+        ]
+      ],
+      "bounds": [
+        -79.86342143,
+        39.52444431,
+        -78.90014713,
+        40.43285339
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RM01",
+      "haloProjected": [
+        85200.0,
+        4384000.0,
+        166900.0,
+        4485300.0
+      ],
+      "id": "NEC_CM06_RM01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 39.97931238,
+        "longitude": -79.37891647,
+        "zoom": 9
+      },
+      "name": "Grid -6, -1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RP00"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RM01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4386000,
+        164900,
+        4483300
+      ],
+      "row": -1,
+      "stateTouches": [
+        {
+          "fips": "24",
+          "intersectionKm2": 953.392823,
+          "postal": "MD"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 6005.403639,
+          "postal": "PA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 601.413538,
+          "postal": "WV"
         }
       ],
       "status": "selected"
@@ -1323,6 +4963,10 @@
         {
           "direction": "south",
           "tileId": "NEC_CM05_RM02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RM01"
         }
       ],
       "ownershipProjected": [
@@ -1335,17 +4979,17 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 970.77702,
+          "intersectionKm2": 970.818823,
           "postal": "MD"
         },
         {
           "fips": "42",
-          "intersectionKm2": 6260.989447,
+          "intersectionKm2": 6260.72654,
           "postal": "PA"
         },
         {
           "fips": "54",
-          "intersectionKm2": 328.443532,
+          "intersectionKm2": 328.664637,
           "postal": "WV"
         }
       ],
@@ -1424,17 +5068,17 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 1053.472609,
+          "intersectionKm2": 1053.164796,
           "postal": "MD"
         },
         {
           "fips": "42",
-          "intersectionKm2": 6479.998505,
+          "intersectionKm2": 6480.352516,
           "postal": "PA"
         },
         {
           "fips": "54",
-          "intersectionKm2": 26.738886,
+          "intersectionKm2": 26.692689,
           "postal": "WV"
         }
       ],
@@ -1513,12 +5157,12 @@
       "stateTouches": [
         {
           "fips": "24",
-          "intersectionKm2": 940.584152,
+          "intersectionKm2": 940.450515,
           "postal": "MD"
         },
         {
           "fips": "42",
-          "intersectionKm2": 6619.625848,
+          "intersectionKm2": 6619.759485,
           "postal": "PA"
         }
       ],
@@ -1597,22 +5241,22 @@
       "stateTouches": [
         {
           "fips": "10",
-          "intersectionKm2": 491.383703,
+          "intersectionKm2": 549.918822,
           "postal": "DE"
         },
         {
           "fips": "24",
-          "intersectionKm2": 390.278895,
+          "intersectionKm2": 390.218123,
           "postal": "MD"
         },
         {
           "fips": "34",
-          "intersectionKm2": 391.885262,
+          "intersectionKm2": 391.313616,
           "postal": "NJ"
         },
         {
           "fips": "42",
-          "intersectionKm2": 6230.100045,
+          "intersectionKm2": 6228.759438,
           "postal": "PA"
         }
       ],
@@ -1691,12 +5335,12 @@
       "stateTouches": [
         {
           "fips": "34",
-          "intersectionKm2": 5566.019744,
+          "intersectionKm2": 5566.729877,
           "postal": "NJ"
         },
         {
           "fips": "42",
-          "intersectionKm2": 1994.190256,
+          "intersectionKm2": 1993.480123,
           "postal": "PA"
         }
       ],
@@ -1771,13 +5415,898 @@
       "stateTouches": [
         {
           "fips": "34",
-          "intersectionKm2": 2562.867329,
+          "intersectionKm2": 3312.48766,
           "postal": "NJ"
         },
         {
           "fips": "36",
-          "intersectionKm2": 0.098357,
+          "intersectionKm2": 17.480093,
           "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.96499215,
+          39.76837551
+        ],
+        [
+          -88.13157611,
+          40.62231564
+        ],
+        [
+          -89.02379118,
+          40.51543112
+        ],
+        [
+          -88.84675884,
+          39.66464888
+        ],
+        [
+          -87.96499215,
+          39.76837551
+        ]
+      ],
+      "bounds": [
+        -89.02379118,
+        39.66464888,
+        -87.96499215,
+        40.62231564
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RP00",
+      "haloProjected": [
+        -691800.0,
+        4481300.0,
+        -610100.0,
+        4582600.0
+      ],
+      "id": "NEC_CM16_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.143579,
+        "longitude": -88.49179192,
+        "zoom": 9
+      },
+      "name": "Grid -16, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RM01"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4483300,
+        -612100,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 7560.21,
+          "postal": "IL"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.07879309,
+          39.86557768
+        ],
+        [
+          -87.23471431,
+          40.72248603
+        ],
+        [
+          -88.13157611,
+          40.62231564
+        ],
+        [
+          -87.96499215,
+          39.76837551
+        ],
+        [
+          -87.07879309,
+          39.86557768
+        ]
+      ],
+      "bounds": [
+        -88.13157611,
+        39.76837551,
+        -87.07879309,
+        40.72248603
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RP00",
+      "haloProjected": [
+        -614100.0,
+        4481300.0,
+        -532400.0,
+        4582600.0
+      ],
+      "id": "NEC_CM15_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.24558452,
+        "longitude": -87.6025325,
+        "zoom": 9
+      },
+      "name": "Grid -15, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4483300,
+        -534400,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 4395.929269,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 3164.280731,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.18842916,
+          39.95615862
+        ],
+        [
+          -86.33348456,
+          40.81584084
+        ],
+        [
+          -87.23471431,
+          40.72248603
+        ],
+        [
+          -87.07879309,
+          39.86557768
+        ],
+        [
+          -86.18842916,
+          39.95615862
+        ]
+      ],
+      "bounds": [
+        -87.23471431,
+        39.86557768,
+        -86.18842916,
+        40.81584084
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RP00",
+      "haloProjected": [
+        -536400.0,
+        4481300.0,
+        -454700.0,
+        4582600.0
+      ],
+      "id": "NEC_CM14_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.34092072,
+        "longitude": -86.70886971,
+        "zoom": 9
+      },
+      "name": "Grid -14, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4483300,
+        -456700,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7560.21,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.29417646,
+          40.04002735
+        ],
+        [
+          -85.42817498,
+          40.90228469
+        ],
+        [
+          -86.33348456,
+          40.81584084
+        ],
+        [
+          -86.18842916,
+          39.95615862
+        ],
+        [
+          -85.29417646,
+          40.04002735
+        ]
+      ],
+      "bounds": [
+        -86.33348456,
+        39.95615862,
+        -85.29417646,
+        40.90228469
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RP00",
+      "haloProjected": [
+        -458700.0,
+        4481300.0,
+        -377000.0,
+        4582600.0
+      ],
+      "id": "NEC_CM13_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.4294914,
+        "longitude": -85.8110812,
+        "zoom": 9
+      },
+      "name": "Grid -13, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4483300,
+        -379000,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7560.21,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.39631928,
+          40.11709895
+        ],
+        [
+          -84.51908254,
+          40.98172851
+        ],
+        [
+          -85.42817498,
+          40.90228469
+        ],
+        [
+          -85.29417646,
+          40.04002735
+        ],
+        [
+          -84.39631928,
+          40.11709895
+        ]
+      ],
+      "bounds": [
+        -85.42817498,
+        40.04002735,
+        -84.39631928,
+        40.98172851
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RP00",
+      "haloProjected": [
+        -381000.0,
+        4481300.0,
+        -299300.0,
+        4582600.0
+      ],
+      "id": "NEC_CM12_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.51120645,
+        "longitude": -84.90945335,
+        "zoom": 9
+      },
+      "name": "Grid -12, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4483300,
+        -301300,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 4663.296746,
+          "postal": "IN"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 2896.913254,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.49514953,
+          40.1872948
+        ],
+        [
+          -83.60651257,
+          41.05408979
+        ],
+        [
+          -84.51908254,
+          40.98172851
+        ],
+        [
+          -84.39631928,
+          40.11709895
+        ],
+        [
+          -83.49514953,
+          40.1872948
+        ]
+      ],
+      "bounds": [
+        -84.51908254,
+        40.11709895,
+        -83.49514953,
+        41.05408979
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RP00",
+      "haloProjected": [
+        -303300.0,
+        4481300.0,
+        -221600.0,
+        4582600.0
+      ],
+      "id": "NEC_CM11_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.58598204,
+        "longitude": -84.00428079,
+        "zoom": 9
+      },
+      "name": "Grid -11, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4483300,
+        -223600,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.5909663,
+          40.25054278
+        ],
+        [
+          -82.69077814,
+          41.11929286
+        ],
+        [
+          -83.60651257,
+          41.05408979
+        ],
+        [
+          -83.49514953,
+          40.1872948
+        ],
+        [
+          -82.5909663,
+          40.25054278
+        ]
+      ],
+      "bounds": [
+        -83.60651257,
+        40.1872948,
+        -82.5909663,
+        41.11929286
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RP00",
+      "haloProjected": [
+        -225600.0,
+        4481300.0,
+        -143900.0,
+        4582600.0
+      ],
+      "id": "NEC_CM10_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.65374093,
+        "longitude": -83.09586591,
+        "zoom": 9
+      },
+      "name": "Grid -10, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4483300,
+        -145900,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.68407523,
+          40.30677751
+        ],
+        [
+          -81.7721995,
+          41.17726907
+        ],
+        [
+          -82.69077814,
+          41.11929286
+        ],
+        [
+          -82.5909663,
+          40.25054278
+        ],
+        [
+          -81.68407523,
+          40.30677751
+        ]
+      ],
+      "bounds": [
+        -82.69077814,
+        40.25054278,
+        -81.68407523,
+        41.17726907
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RP00",
+      "haloProjected": [
+        -147900.0,
+        4481300.0,
+        -66200.0,
+        4582600.0
+      ],
+      "id": "NEC_CM09_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.71441261,
+        "longitude": -82.18451823,
+        "zoom": 9
+      },
+      "name": "Grid -9, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4483300,
+        -68200,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.77478796,
+          40.35594056
+        ],
+        [
+          -80.8511034,
+          41.22795707
+        ],
+        [
+          -81.7721995,
+          41.17726907
+        ],
+        [
+          -81.68407523,
+          40.30677751
+        ],
+        [
+          -80.77478796,
+          40.35594056
+        ]
+      ],
+      "bounds": [
+        -81.7721995,
+        40.30677751,
+        -80.77478796,
+        41.22795707
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RP00",
+      "haloProjected": [
+        -70200.0,
+        4481300.0,
+        11500.0,
+        4582600.0
+      ],
+      "id": "NEC_CM08_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.76793362,
+        "longitude": -81.27055385,
+        "zoom": 9
+      },
+      "name": "Grid -8, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4483300,
+        9500,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7560.21,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.86342143,
+          40.39798055
+        ],
+        [
+          -79.9278224,
+          41.27130289
+        ],
+        [
+          -80.8511034,
+          41.22795707
+        ],
+        [
+          -80.77478796,
+          40.35594056
+        ],
+        [
+          -79.86342143,
+          40.39798055
+        ]
+      ],
+      "bounds": [
+        -80.8511034,
+        40.35594056,
+        -79.86342143,
+        41.27130289
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RP00",
+      "haloProjected": [
+        7500.0,
+        4481300.0,
+        89200.0,
+        4582600.0
+      ],
+      "id": "NEC_CM07_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.81424764,
+        "longitude": -80.35429477,
+        "zoom": 9
+      },
+      "name": "Grid -7, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4483300,
+        87200,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 2162.155914,
+          "postal": "OH"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 5137.889429,
+          "postal": "PA"
+        },
+        {
+          "fips": "54",
+          "intersectionKm2": 260.164658,
+          "postal": "WV"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.95029726,
+          40.43285339
+        ],
+        [
+          -79.00269413,
+          41.30726023
+        ],
+        [
+          -79.9278224,
+          41.27130289
+        ],
+        [
+          -79.86342143,
+          40.39798055
+        ],
+        [
+          -78.95029726,
+          40.43285339
+        ]
+      ],
+      "bounds": [
+        -79.9278224,
+        40.39798055,
+        -78.95029726,
+        41.30726023
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RP00",
+      "haloProjected": [
+        85200.0,
+        4481300.0,
+        166900.0,
+        4582600.0
+      ],
+      "id": "NEC_CM06_RP00",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.85330573,
+        "longitude": -79.43606821,
+        "zoom": 9
+      },
+      "name": "Grid -6, 0",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RP01"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RP00"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4483300,
+        164900,
+        4580600
+      ],
+      "row": 0,
+      "stateTouches": [
+        {
+          "fips": "42",
+          "intersectionKm2": 7560.21,
+          "postal": "PA"
         }
       ],
       "status": "selected"
@@ -1829,12 +6358,20 @@
       "name": "Grid -5, 0",
       "neighbors": [
         {
+          "direction": "north",
+          "tileId": "NEC_CM05_RP01"
+        },
+        {
           "direction": "east",
           "tileId": "NEC_CM04_RP00"
         },
         {
           "direction": "south",
           "tileId": "NEC_CM05_RM01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RP00"
         }
       ],
       "ownershipProjected": [
@@ -2163,17 +6700,17 @@
       "stateTouches": [
         {
           "fips": "34",
-          "intersectionKm2": 5153.895692,
+          "intersectionKm2": 5154.592684,
           "postal": "NJ"
         },
         {
           "fips": "36",
-          "intersectionKm2": 294.628004,
+          "intersectionKm2": 294.382036,
           "postal": "NY"
         },
         {
           "fips": "42",
-          "intersectionKm2": 2111.686304,
+          "intersectionKm2": 2111.235279,
           "postal": "PA"
         }
       ],
@@ -2252,17 +6789,17 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 497.867718,
+          "intersectionKm2": 610.456079,
           "postal": "CT"
         },
         {
           "fips": "34",
-          "intersectionKm2": 1907.738054,
+          "intersectionKm2": 1964.917087,
           "postal": "NJ"
         },
         {
           "fips": "36",
-          "intersectionKm2": 4119.642755,
+          "intersectionKm2": 4842.683626,
           "postal": "NY"
         }
       ],
@@ -2337,12 +6874,12 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 1339.331609,
+          "intersectionKm2": 2344.961822,
           "postal": "CT"
         },
         {
           "fips": "36",
-          "intersectionKm2": 2220.947036,
+          "intersectionKm2": 3844.518011,
           "postal": "NY"
         }
       ],
@@ -2417,17 +6954,17 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 252.942002,
+          "intersectionKm2": 567.967645,
           "postal": "CT"
         },
         {
           "fips": "36",
-          "intersectionKm2": 754.842118,
+          "intersectionKm2": 2323.711626,
           "postal": "NY"
         },
         {
           "fips": "44",
-          "intersectionKm2": 20.805549,
+          "intersectionKm2": 291.079665,
           "postal": "RI"
         }
       ],
@@ -2502,12 +7039,12 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 2.517415,
+          "intersectionKm2": 138.391486,
           "postal": "MA"
         },
         {
           "fips": "44",
-          "intersectionKm2": 18.022768,
+          "intersectionKm2": 172.007192,
           "postal": "RI"
         }
       ],
@@ -2578,8 +7115,997 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 55.62389,
+          "intersectionKm2": 276.694065,
           "postal": "MA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -88.13157611,
+          40.62231564
+        ],
+        [
+          -88.30545004,
+          41.47553891
+        ],
+        [
+          -89.20853546,
+          41.36541876
+        ],
+        [
+          -89.02379118,
+          40.51543112
+        ],
+        [
+          -88.13157611,
+          40.62231564
+        ]
+      ],
+      "bounds": [
+        -89.20853546,
+        40.51543112,
+        -88.13157611,
+        41.47553891
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RP01",
+      "haloProjected": [
+        -691800.0,
+        4578600.0,
+        -610100.0,
+        4679900.0
+      ],
+      "id": "NEC_CM16_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 40.9955866,
+        "longitude": -88.66736111,
+        "zoom": 9
+      },
+      "name": "Grid -16, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RP00"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4580600,
+        -612100,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 7560.21,
+          "postal": "IL"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.23471431,
+          40.72248603
+        ],
+        [
+          -87.39748821,
+          41.57875143
+        ],
+        [
+          -88.30545004,
+          41.47553891
+        ],
+        [
+          -88.13157611,
+          40.62231564
+        ],
+        [
+          -87.23471431,
+          40.72248603
+        ]
+      ],
+      "bounds": [
+        -88.30545004,
+        40.62231564,
+        -87.23471431,
+        41.57875143
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RP01",
+      "haloProjected": [
+        -614100.0,
+        4578600.0,
+        -532400.0,
+        4679900.0
+      ],
+      "id": "NEC_CM15_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.10069376,
+        "longitude": -87.76733089,
+        "zoom": 9
+      },
+      "name": "Grid -15, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4580600,
+        -534400,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 5797.220323,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 1762.989677,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.33348456,
+          40.81584084
+        ],
+        [
+          -86.48494068,
+          41.67494994
+        ],
+        [
+          -87.39748821,
+          41.57875143
+        ],
+        [
+          -87.23471431,
+          40.72248603
+        ],
+        [
+          -86.33348456,
+          40.81584084
+        ]
+      ],
+      "bounds": [
+        -87.39748821,
+        40.72248603,
+        -86.33348456,
+        41.67494994
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RP01",
+      "haloProjected": [
+        -536400.0,
+        4578600.0,
+        -454700.0,
+        4679900.0
+      ],
+      "id": "NEC_CM14_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.19893757,
+        "longitude": -86.86268105,
+        "zoom": 9
+      },
+      "name": "Grid -14, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4580600,
+        -456700,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7560.21,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.42817498,
+          40.90228469
+        ],
+        [
+          -85.56810833,
+          41.76403438
+        ],
+        [
+          -86.48494068,
+          41.67494994
+        ],
+        [
+          -86.33348456,
+          40.81584084
+        ],
+        [
+          -85.42817498,
+          40.90228469
+        ]
+      ],
+      "bounds": [
+        -86.48494068,
+        40.81584084,
+        -85.42817498,
+        41.76403438
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RP01",
+      "haloProjected": [
+        -458700.0,
+        4578600.0,
+        -377000.0,
+        4679900.0
+      ],
+      "id": "NEC_CM13_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.29021719,
+        "longitude": -85.9537012,
+        "zoom": 9
+      },
+      "name": "Grid -13, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4580600,
+        -379000,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 7559.007009,
+          "postal": "IN"
+        },
+        {
+          "fips": "26",
+          "intersectionKm2": 1.202991,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.51908254,
+          40.98172851
+        ],
+        [
+          -84.64730167,
+          41.84591127
+        ],
+        [
+          -85.56810833,
+          41.76403438
+        ],
+        [
+          -85.42817498,
+          40.90228469
+        ],
+        [
+          -84.51908254,
+          40.98172851
+        ]
+      ],
+      "bounds": [
+        -85.56810833,
+        40.90228469,
+        -84.51908254,
+        41.84591127
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RP01",
+      "haloProjected": [
+        -381000.0,
+        4578600.0,
+        -299300.0,
+        4679900.0
+      ],
+      "id": "NEC_CM12_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.37443806,
+        "longitude": -85.0406905,
+        "zoom": 9
+      },
+      "name": "Grid -12, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4580600,
+        -301300,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 5451.568739,
+          "postal": "IN"
+        },
+        {
+          "fips": "26",
+          "intersectionKm2": 502.679449,
+          "postal": "MI"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 1605.961812,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.60651257,
+          41.05408979
+        ],
+        [
+          -83.7228403,
+          41.92049401
+        ],
+        [
+          -84.64730167,
+          41.84591127
+        ],
+        [
+          -84.51908254,
+          40.98172851
+        ],
+        [
+          -83.60651257,
+          41.05408979
+        ]
+      ],
+      "bounds": [
+        -84.64730167,
+        40.98172851,
+        -83.60651257,
+        41.92049401
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RP01",
+      "haloProjected": [
+        -303300.0,
+        4578600.0,
+        -221600.0,
+        4679900.0
+      ],
+      "id": "NEC_CM11_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.45151225,
+        "longitude": -84.12395705,
+        "zoom": 9
+      },
+      "name": "Grid -11, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4580600,
+        -223600,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 1496.696429,
+          "postal": "MI"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 6063.513571,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.69077814,
+          41.11929286
+        ],
+        [
+          -82.79505227,
+          41.98770312
+        ],
+        [
+          -83.7228403,
+          41.92049401
+        ],
+        [
+          -83.60651257,
+          41.05408979
+        ],
+        [
+          -82.69077814,
+          41.11929286
+        ]
+      ],
+      "bounds": [
+        -83.7228403,
+        41.05408979,
+        -82.69077814,
+        41.98770312
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RP01",
+      "haloProjected": [
+        -225600.0,
+        4578600.0,
+        -143900.0,
+        4679900.0
+      ],
+      "id": "NEC_CM10_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.52135863,
+        "longitude": -83.20381739,
+        "zoom": 9
+      },
+      "name": "Grid -10, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4580600,
+        -145900,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 860.168691,
+          "postal": "MI"
+        },
+        {
+          "fips": "39",
+          "intersectionKm2": 6179.435802,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.7721995,
+          41.17726907
+        ],
+        [
+          -81.86427345,
+          42.04746652
+        ],
+        [
+          -82.79505227,
+          41.98770312
+        ],
+        [
+          -82.69077814,
+          41.11929286
+        ],
+        [
+          -81.7721995,
+          41.17726907
+        ]
+      ],
+      "bounds": [
+        -82.79505227,
+        41.11929286,
+        -81.7721995,
+        42.04746652
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RP01",
+      "haloProjected": [
+        -147900.0,
+        4578600.0,
+        -66200.0,
+        4679900.0
+      ],
+      "id": "NEC_CM09_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.58390323,
+        "longitude": -82.28059586,
+        "zoom": 9
+      },
+      "name": "Grid -9, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4580600,
+        -68200,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 5288.211183,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.8511034,
+          41.22795707
+        ],
+        [
+          -80.93084678,
+          42.09971971
+        ],
+        [
+          -81.86427345,
+          42.04746652
+        ],
+        [
+          -81.7721995,
+          41.17726907
+        ],
+        [
+          -80.8511034,
+          41.22795707
+        ]
+      ],
+      "bounds": [
+        -81.86427345,
+        41.17726907,
+        -80.8511034,
+        42.09971971
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RP01",
+      "haloProjected": [
+        -70200.0,
+        4578600.0,
+        11500.0,
+        4679900.0
+      ],
+      "id": "NEC_CM08_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.63907935,
+        "longitude": -81.35462394,
+        "zoom": 9
+      },
+      "name": "Grid -8, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM08_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4580600,
+        9500,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 7392.730288,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.9278224,
+          41.27130289
+        ],
+        [
+          -79.99512158,
+          42.14440601
+        ],
+        [
+          -80.93084678,
+          42.09971971
+        ],
+        [
+          -80.8511034,
+          41.22795707
+        ],
+        [
+          -79.9278224,
+          41.27130289
+        ]
+      ],
+      "bounds": [
+        -80.93084678,
+        41.22795707,
+        -79.9278224,
+        42.14440601
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RP01",
+      "haloProjected": [
+        7500.0,
+        4578600.0,
+        89200.0,
+        4679900.0
+      ],
+      "id": "NEC_CM07_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.68682784,
+        "longitude": -80.42623955,
+        "zoom": 9
+      },
+      "name": "Grid -7, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM07_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4580600,
+        87200,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 3021.993722,
+          "postal": "OH"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 4538.216278,
+          "postal": "PA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.00269413,
+          41.30726023
+        ],
+        [
+          -79.05745269,
+          42.18147674
+        ],
+        [
+          -79.99512158,
+          42.14440601
+        ],
+        [
+          -79.9278224,
+          41.27130289
+        ],
+        [
+          -79.00269413,
+          41.30726023
+        ]
+      ],
+      "bounds": [
+        -79.99512158,
+        41.27130289,
+        -79.00269413,
+        42.18147674
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RP01",
+      "haloProjected": [
+        85200.0,
+        4578600.0,
+        166900.0,
+        4679900.0
+      ],
+      "id": "NEC_CM06_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.72709728,
+        "longitude": -79.49578632,
+        "zoom": 9
+      },
+      "name": "Grid -6, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4580600,
+        164900,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 1109.114286,
+          "postal": "NY"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 6451.095714,
+          "postal": "PA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.07606058,
+          41.3357905
+        ],
+        [
+          -78.11819971,
+          42.21089134
+        ],
+        [
+          -79.05745269,
+          42.18147674
+        ],
+        [
+          -79.00269413,
+          41.30726023
+        ],
+        [
+          -78.07606058,
+          41.3357905
+        ]
+      ],
+      "bounds": [
+        -79.05745269,
+        41.30726023,
+        -78.07606058,
+        42.21089134
+      ],
+      "column": -5,
+      "gameCityCode": "NEC_CM05_RP01",
+      "haloProjected": [
+        162900.0,
+        4578600.0,
+        244600.0,
+        4679900.0
+      ],
+      "id": "NEC_CM05_RP01",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.75984411,
+        "longitude": -78.56361281,
+        "zoom": 9
+      },
+      "name": "Grid -5, 1",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM05_RP02"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM04_RP01"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM05_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        164900,
+        4580600,
+        242600,
+        4677900
+      ],
+      "row": 1,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 1708.459717,
+          "postal": "NY"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 5851.750283,
+          "postal": "PA"
         }
       ],
       "status": "selected"
@@ -2631,12 +8157,20 @@
       "name": "Grid -4, 1",
       "neighbors": [
         {
+          "direction": "north",
+          "tileId": "NEC_CM04_RP02"
+        },
+        {
           "direction": "east",
           "tileId": "NEC_CM03_RP01"
         },
         {
           "direction": "south",
           "tileId": "NEC_CM04_RP00"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM05_RP01"
         }
       ],
       "ownershipProjected": [
@@ -2649,12 +8183,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 1926.151006,
+          "intersectionKm2": 1926.429834,
           "postal": "NY"
         },
         {
           "fips": "42",
-          "intersectionKm2": 5634.058994,
+          "intersectionKm2": 5633.780166,
           "postal": "PA"
         }
       ],
@@ -2733,12 +8267,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 2071.67881,
+          "intersectionKm2": 2071.870249,
           "postal": "NY"
         },
         {
           "fips": "42",
-          "intersectionKm2": 5488.53119,
+          "intersectionKm2": 5488.339751,
           "postal": "PA"
         }
       ],
@@ -2817,12 +8351,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 2188.436559,
+          "intersectionKm2": 2188.805352,
           "postal": "NY"
         },
         {
           "fips": "42",
-          "intersectionKm2": 5371.773441,
+          "intersectionKm2": 5371.404648,
           "postal": "PA"
         }
       ],
@@ -2901,12 +8435,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 6245.813033,
+          "intersectionKm2": 6245.341431,
           "postal": "NY"
         },
         {
           "fips": "42",
-          "intersectionKm2": 1314.396967,
+          "intersectionKm2": 1314.868569,
           "postal": "PA"
         }
       ],
@@ -2985,17 +8519,17 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 571.252989,
+          "intersectionKm2": 571.353054,
           "postal": "CT"
         },
         {
           "fips": "25",
-          "intersectionKm2": 124.381348,
+          "intersectionKm2": 124.782267,
           "postal": "MA"
         },
         {
           "fips": "36",
-          "intersectionKm2": 6864.575663,
+          "intersectionKm2": 6864.074679,
           "postal": "NY"
         }
       ],
@@ -3074,12 +8608,12 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 5856.183329,
+          "intersectionKm2": 5856.646995,
           "postal": "CT"
         },
         {
           "fips": "25",
-          "intersectionKm2": 1704.026671,
+          "intersectionKm2": 1703.563005,
           "postal": "MA"
         }
       ],
@@ -3158,17 +8692,17 @@
       "stateTouches": [
         {
           "fips": "09",
-          "intersectionKm2": 4407.822995,
+          "intersectionKm2": 4408.415379,
           "postal": "CT"
         },
         {
           "fips": "25",
-          "intersectionKm2": 1635.692738,
+          "intersectionKm2": 1635.787242,
           "postal": "MA"
         },
         {
           "fips": "44",
-          "intersectionKm2": 1482.78905,
+          "intersectionKm2": 1516.00738,
           "postal": "RI"
         }
       ],
@@ -3247,12 +8781,12 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 4075.813256,
+          "intersectionKm2": 5217.370833,
           "postal": "MA"
         },
         {
           "fips": "44",
-          "intersectionKm2": 1325.286842,
+          "intersectionKm2": 2027.441123,
           "postal": "RI"
         }
       ],
@@ -3323,8 +8857,1058 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 1458.076431,
+          "intersectionKm2": 4839.815344,
           "postal": "MA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -88.30545004,
+          41.47553891
+        ],
+        [
+          -88.48697443,
+          42.3280111
+        ],
+        [
+          -89.40136958,
+          42.21457328
+        ],
+        [
+          -89.20853546,
+          41.36541876
+        ],
+        [
+          -88.30545004,
+          41.47553891
+        ]
+      ],
+      "bounds": [
+        -89.40136958,
+        41.36541876,
+        -88.30545004,
+        42.3280111
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RP02",
+      "haloProjected": [
+        -691800.0,
+        4675900.0,
+        -610100.0,
+        4777200.0
+      ],
+      "id": "NEC_CM16_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.84682065,
+        "longitude": -88.85061663,
+        "zoom": 9
+      },
+      "name": "Grid -16, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RP01"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4677900,
+        -612100,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 7560.21,
+          "postal": "IL"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.39748821,
+          41.57875143
+        ],
+        [
+          -87.56745651,
+          42.4343438
+        ],
+        [
+          -88.48697443,
+          42.3280111
+        ],
+        [
+          -88.30545004,
+          41.47553891
+        ],
+        [
+          -87.39748821,
+          41.57875143
+        ]
+      ],
+      "bounds": [
+        -88.48697443,
+        41.47553891,
+        -87.39748821,
+        42.4343438
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RP02",
+      "haloProjected": [
+        -614100.0,
+        4675900.0,
+        -532400.0,
+        4777200.0
+      ],
+      "id": "NEC_CM15_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 41.95510743,
+        "longitude": -87.93937694,
+        "zoom": 9
+      },
+      "name": "Grid -15, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4677900,
+        -534400,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 7363.023461,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 197.186539,
+          "postal": "IN"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.48494068,
+          41.67494994
+        ],
+        [
+          -86.64311922,
+          42.53345977
+        ],
+        [
+          -87.56745651,
+          42.4343438
+        ],
+        [
+          -87.39748821,
+          41.57875143
+        ],
+        [
+          -86.48494068,
+          41.67494994
+        ]
+      ],
+      "bounds": [
+        -87.56745651,
+        41.57875143,
+        -86.48494068,
+        42.53345977
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RP02",
+      "haloProjected": [
+        -536400.0,
+        4675900.0,
+        -454700.0,
+        4777200.0
+      ],
+      "id": "NEC_CM14_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.0563328,
+        "longitude": -87.02328569,
+        "zoom": 9
+      },
+      "name": "Grid -14, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4677900,
+        -456700,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 2536.952072,
+          "postal": "IL"
+        },
+        {
+          "fips": "18",
+          "intersectionKm2": 1172.283728,
+          "postal": "IN"
+        },
+        {
+          "fips": "26",
+          "intersectionKm2": 3850.963477,
+          "postal": "MI"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 0.010723,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.56810833,
+          41.76403438
+        ],
+        [
+          -85.71427698,
+          42.625254
+        ],
+        [
+          -86.64311922,
+          42.53345977
+        ],
+        [
+          -86.48494068,
+          41.67494994
+        ],
+        [
+          -85.56810833,
+          41.76403438
+        ]
+      ],
+      "bounds": [
+        -86.64311922,
+        41.67494994,
+        -85.56810833,
+        42.625254
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RP02",
+      "haloProjected": [
+        -458700.0,
+        4675900.0,
+        -377000.0,
+        4777200.0
+      ],
+      "id": "NEC_CM13_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.15039096,
+        "longitude": -86.10264525,
+        "zoom": 9
+      },
+      "name": "Grid -13, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4677900,
+        -379000,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "18",
+          "intersectionKm2": 350.518586,
+          "postal": "IN"
+        },
+        {
+          "fips": "26",
+          "intersectionKm2": 7209.691414,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.64730167,
+          41.84591127
+        ],
+        [
+          -84.78125473,
+          42.70962833
+        ],
+        [
+          -85.71427698,
+          42.625254
+        ],
+        [
+          -85.56810833,
+          41.76403438
+        ],
+        [
+          -84.64730167,
+          41.84591127
+        ]
+      ],
+      "bounds": [
+        -85.71427698,
+        41.76403438,
+        -84.64730167,
+        42.70962833
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RP02",
+      "haloProjected": [
+        -381000.0,
+        4675900.0,
+        -299300.0,
+        4777200.0
+      ],
+      "id": "NEC_CM12_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.23718268,
+        "longitude": -85.17776832,
+        "zoom": 9
+      },
+      "name": "Grid -12, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4677900,
+        -301300,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.7228403,
+          41.92049401
+        ],
+        [
+          -83.84438731,
+          42.7864918
+        ],
+        [
+          -84.78125473,
+          42.70962833
+        ],
+        [
+          -84.64730167,
+          41.84591127
+        ],
+        [
+          -83.7228403,
+          41.92049401
+        ]
+      ],
+      "bounds": [
+        -84.78125473,
+        41.84591127,
+        -83.7228403,
+        42.7864918
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RP02",
+      "haloProjected": [
+        -303300.0,
+        4675900.0,
+        -221600.0,
+        4777200.0
+      ],
+      "id": "NEC_CM11_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.31661562,
+        "longitude": -84.24897739,
+        "zoom": 9
+      },
+      "name": "Grid -11, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4677900,
+        -223600,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.79505227,
+          41.98770312
+        ],
+        [
+          -82.90401876,
+          42.85576089
+        ],
+        [
+          -83.84438731,
+          42.7864918
+        ],
+        [
+          -83.7228403,
+          41.92049401
+        ],
+        [
+          -82.79505227,
+          41.98770312
+        ]
+      ],
+      "bounds": [
+        -83.84438731,
+        41.92049401,
+        -82.79505227,
+        42.85576089
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RP02",
+      "haloProjected": [
+        -225600.0,
+        4675900.0,
+        -143900.0,
+        4777200.0
+      ],
+      "id": "NEC_CM10_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.3886046,
+        "longitude": -83.31660412,
+        "zoom": 9
+      },
+      "name": "Grid -10, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4677900,
+        -145900,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 6521.281222,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.86427345,
+          42.04746652
+        ],
+        [
+          -81.9605017,
+          42.91735986
+        ],
+        [
+          -82.90401876,
+          42.85576089
+        ],
+        [
+          -82.79505227,
+          41.98770312
+        ],
+        [
+          -81.86427345,
+          42.04746652
+        ]
+      ],
+      "bounds": [
+        -82.90401876,
+        41.98770312,
+        -81.86427345,
+        42.91735986
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RP02",
+      "haloProjected": [
+        -147900.0,
+        4675900.0,
+        -66200.0,
+        4777200.0
+      ],
+      "id": "NEC_CM09_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.45307188,
+        "longitude": -82.38098869,
+        "zoom": 9
+      },
+      "name": "Grid -9, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM08_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4677900,
+        -68200,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 1315.294976,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -80.93084678,
+          42.09971971
+        ],
+        [
+          -81.01419645,
+          42.97122088
+        ],
+        [
+          -81.9605017,
+          42.91735986
+        ],
+        [
+          -81.86427345,
+          42.04746652
+        ],
+        [
+          -80.93084678,
+          42.09971971
+        ]
+      ],
+      "bounds": [
+        -81.9605017,
+        42.04746652,
+        -80.93084678,
+        42.97122088
+      ],
+      "column": -8,
+      "gameCityCode": "NEC_CM08_RP02",
+      "haloProjected": [
+        -70200.0,
+        4675900.0,
+        11500.0,
+        4777200.0
+      ],
+      "id": "NEC_CM08_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.50994739,
+        "longitude": -81.44247907,
+        "zoom": 9
+      },
+      "name": "Grid -8, 2",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM07_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM08_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM09_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -68200,
+        4677900,
+        9500,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 615.287948,
+          "postal": "OH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.99512158,
+          42.14440601
+        ],
+        [
+          -80.0654703,
+          43.01728438
+        ],
+        [
+          -81.01419645,
+          42.97122088
+        ],
+        [
+          -80.93084678,
+          42.09971971
+        ],
+        [
+          -79.99512158,
+          42.14440601
+        ]
+      ],
+      "bounds": [
+        -81.01419645,
+        42.09971971,
+        -79.99512158,
+        43.01728438
+      ],
+      "column": -7,
+      "gameCityCode": "NEC_CM07_RP02",
+      "haloProjected": [
+        7500.0,
+        4675900.0,
+        89200.0,
+        4777200.0
+      ],
+      "id": "NEC_CM07_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.55916895,
+        "longitude": -80.50143026,
+        "zoom": 9
+      },
+      "name": "Grid -7, 2",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM06_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM07_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM08_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        9500,
+        4677900,
+        87200,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "39",
+          "intersectionKm2": 713.404097,
+          "postal": "OH"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 1112.164916,
+          "postal": "PA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.05745269,
+          42.18147674
+        ],
+        [
+          -79.11469662,
+          43.05549912
+        ],
+        [
+          -80.0654703,
+          43.01728438
+        ],
+        [
+          -79.99512158,
+          42.14440601
+        ],
+        [
+          -79.05745269,
+          42.18147674
+        ]
+      ],
+      "bounds": [
+        -80.0654703,
+        42.14440601,
+        -79.05745269,
+        43.05549912
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RP02",
+      "haloProjected": [
+        85200.0,
+        4675900.0,
+        166900.0,
+        4777200.0
+      ],
+      "id": "NEC_CM06_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.60068249,
+        "longitude": -79.5582035,
+        "zoom": 9
+      },
+      "name": "Grid -6, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM06_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM07_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4677900,
+        164900,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 3006.288501,
+          "postal": "NY"
+        },
+        {
+          "fips": "42",
+          "intersectionKm2": 717.552396,
+          "postal": "PA"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.11819971,
+          42.21089134
+        ],
+        [
+          -78.16225393,
+          43.08582245
+        ],
+        [
+          -79.11469662,
+          43.05549912
+        ],
+        [
+          -79.05745269,
+          42.18147674
+        ],
+        [
+          -78.11819971,
+          42.21089134
+        ]
+      ],
+      "bounds": [
+        -79.11469662,
+        42.18147674,
+        -78.11819971,
+        43.08582245
+      ],
+      "column": -5,
+      "gameCityCode": "NEC_CM05_RP02",
+      "haloProjected": [
+        162900.0,
+        4675900.0,
+        244600.0,
+        4777200.0
+      ],
+      "id": "NEC_CM05_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.63444221,
+        "longitude": -78.61316544,
+        "zoom": 9
+      },
+      "name": "Grid -5, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM05_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM04_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM05_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        164900,
+        4677900,
+        242600,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 7206.849092,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -77.17772611,
+          42.23261754
+        ],
+        [
+          -77.20852505,
+          43.10822042
+        ],
+        [
+          -78.16225393,
+          43.08582245
+        ],
+        [
+          -78.11819971,
+          42.21089134
+        ],
+        [
+          -77.17772611,
+          42.23261754
+        ]
+      ],
+      "bounds": [
+        -78.16225393,
+        42.21089134,
+        -77.17772611,
+        43.10822042
+      ],
+      "column": -4,
+      "gameCityCode": "NEC_CM04_RP02",
+      "haloProjected": [
+        240600.0,
+        4675900.0,
+        322300.0,
+        4777200.0
+      ],
+      "id": "NEC_CM04_RP02",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.66041072,
+        "longitude": -77.6666872,
+        "zoom": 9
+      },
+      "name": "Grid -4, 2",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM04_RP03"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM03_RP02"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM04_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM05_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        242600,
+        4677900,
+        320300,
+        4775200
+      ],
+      "row": 2,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 7560.21,
+          "postal": "NY"
         }
       ],
       "status": "selected"
@@ -3376,12 +9960,20 @@
       "name": "Grid -3, 2",
       "neighbors": [
         {
+          "direction": "north",
+          "tileId": "NEC_CM03_RP03"
+        },
+        {
           "direction": "east",
           "tileId": "NEC_CM02_RP02"
         },
         {
           "direction": "south",
           "tileId": "NEC_CM03_RP01"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM04_RP02"
         }
       ],
       "ownershipProjected": [
@@ -3446,6 +10038,10 @@
       },
       "name": "Grid -2, 2",
       "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM02_RP03"
+        },
         {
           "direction": "east",
           "tileId": "NEC_CM01_RP02"
@@ -3627,12 +10223,12 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 21.17151,
+          "intersectionKm2": 21.425428,
           "postal": "MA"
         },
         {
           "fips": "36",
-          "intersectionKm2": 7539.03849,
+          "intersectionKm2": 7538.784572,
           "postal": "NY"
         }
       ],
@@ -3711,22 +10307,22 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 4115.301068,
+          "intersectionKm2": 4115.547363,
           "postal": "MA"
         },
         {
           "fips": "33",
-          "intersectionKm2": 197.423031,
+          "intersectionKm2": 197.178764,
           "postal": "NH"
         },
         {
           "fips": "36",
-          "intersectionKm2": 632.160809,
+          "intersectionKm2": 632.194335,
           "postal": "NY"
         },
         {
           "fips": "50",
-          "intersectionKm2": 2615.325092,
+          "intersectionKm2": 2615.289538,
           "postal": "VT"
         }
       ],
@@ -3805,13 +10401,18 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 4318.913792,
+          "intersectionKm2": 4318.294027,
           "postal": "MA"
         },
         {
           "fips": "33",
-          "intersectionKm2": 3241.296208,
+          "intersectionKm2": 3241.897156,
           "postal": "NH"
+        },
+        {
+          "fips": "50",
+          "intersectionKm2": 0.018817,
+          "postal": "VT"
         }
       ],
       "status": "selected"
@@ -3885,18 +10486,1041 @@
       "stateTouches": [
         {
           "fips": "25",
-          "intersectionKm2": 3719.561195,
+          "intersectionKm2": 4926.099664,
           "postal": "MA"
         },
         {
           "fips": "23",
-          "intersectionKm2": 1.144476,
+          "intersectionKm2": 102.016265,
           "postal": "ME"
         },
         {
           "fips": "33",
-          "intersectionKm2": 1776.99094,
+          "intersectionKm2": 1954.006469,
           "postal": "NH"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -88.48697443,
+          42.3280111
+        ],
+        [
+          -88.67653586,
+          43.17969576
+        ],
+        [
+          -89.60269857,
+          43.06285366
+        ],
+        [
+          -89.40136958,
+          42.21457328
+        ],
+        [
+          -88.48697443,
+          42.3280111
+        ]
+      ],
+      "bounds": [
+        -89.60269857,
+        42.21457328,
+        -88.48697443,
+        43.17969576
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RP03",
+      "haloProjected": [
+        -691800.0,
+        4773200.0,
+        -610100.0,
+        4874500.0
+      ],
+      "id": "NEC_CM16_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.69724361,
+        "longitude": -89.04194107,
+        "zoom": 9
+      },
+      "name": "Grid -16, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM16_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4775200,
+        -612100,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 1994.567884,
+          "postal": "IL"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 5565.642116,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.56745651,
+          42.4343438
+        ],
+        [
+          -87.74498595,
+          43.2892311
+        ],
+        [
+          -88.67653586,
+          43.17969576
+        ],
+        [
+          -88.48697443,
+          42.3280111
+        ],
+        [
+          -87.56745651,
+          42.4343438
+        ]
+      ],
+      "bounds": [
+        -88.67653586,
+        42.3280111,
+        -87.56745651,
+        43.2892311
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RP03",
+      "haloProjected": [
+        -614100.0,
+        4773200.0,
+        -532400.0,
+        4874500.0
+      ],
+      "id": "NEC_CM15_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.80879235,
+        "longitude": -88.11903459,
+        "zoom": 9
+      },
+      "name": "Grid -15, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM15_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4775200,
+        -534400,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 996.149745,
+          "postal": "IL"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 6564.060255,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.64311922,
+          42.53345977
+        ],
+        [
+          -86.80836564,
+          43.39134252
+        ],
+        [
+          -87.74498595,
+          43.2892311
+        ],
+        [
+          -87.56745651,
+          42.4343438
+        ],
+        [
+          -86.64311922,
+          42.53345977
+        ]
+      ],
+      "bounds": [
+        -87.74498595,
+        42.4343438,
+        -86.64311922,
+        43.39134252
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RP03",
+      "haloProjected": [
+        -536400.0,
+        4773200.0,
+        -454700.0,
+        4874500.0
+      ],
+      "id": "NEC_CM14_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 42.9130774,
+        "longitude": -87.19102762,
+        "zoom": 9
+      },
+      "name": "Grid -14, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM14_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4775200,
+        -456700,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "17",
+          "intersectionKm2": 153.122689,
+          "postal": "IL"
+        },
+        {
+          "fips": "26",
+          "intersectionKm2": 2889.323304,
+          "postal": "MI"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 4517.764007,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.71427698,
+          42.625254
+        ],
+        [
+          -85.86700378,
+          43.48591973
+        ],
+        [
+          -86.80836564,
+          43.39134252
+        ],
+        [
+          -86.64311922,
+          42.53345977
+        ],
+        [
+          -85.71427698,
+          42.625254
+        ]
+      ],
+      "bounds": [
+        -86.80836564,
+        42.53345977,
+        -85.71427698,
+        43.48591973
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RP03",
+      "haloProjected": [
+        -458700.0,
+        4773200.0,
+        -377000.0,
+        4874500.0
+      ],
+      "id": "NEC_CM13_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.00998769,
+        "longitude": -86.25823602,
+        "zoom": 9
+      },
+      "name": "Grid -13, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM13_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4775200,
+        -379000,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.78125473,
+          42.70962833
+        ],
+        [
+          -84.92124067,
+          43.5728596
+        ],
+        [
+          -85.86700378,
+          43.48591973
+        ],
+        [
+          -85.71427698,
+          42.625254
+        ],
+        [
+          -84.78125473,
+          42.70962833
+        ]
+      ],
+      "bounds": [
+        -85.86700378,
+        42.625254,
+        -84.78125473,
+        43.5728596
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RP03",
+      "haloProjected": [
+        -381000.0,
+        4773200.0,
+        -299300.0,
+        4874500.0
+      ],
+      "id": "NEC_CM12_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.09941902,
+        "longitude": -85.32098696,
+        "zoom": 9
+      },
+      "name": "Grid -12, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM12_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4775200,
+        -301300,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.84438731,
+          42.7864918
+        ],
+        [
+          -83.9714274,
+          43.65206654
+        ],
+        [
+          -84.92124067,
+          43.5728596
+        ],
+        [
+          -84.78125473,
+          42.70962833
+        ],
+        [
+          -83.84438731,
+          42.7864918
+        ]
+      ],
+      "bounds": [
+        -84.92124067,
+        42.70962833,
+        -83.84438731,
+        43.65206654
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RP03",
+      "haloProjected": [
+        -303300.0,
+        4773200.0,
+        -221600.0,
+        4874500.0
+      ],
+      "id": "NEC_CM11_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.18127439,
+        "longitude": -84.37961823,
+        "zoom": 9
+      },
+      "name": "Grid -11, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM11_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4775200,
+        -223600,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.90401876,
+          42.85576089
+        ],
+        [
+          -83.01792517,
+          43.72345275
+        ],
+        [
+          -83.9714274,
+          43.65206654
+        ],
+        [
+          -83.84438731,
+          42.7864918
+        ],
+        [
+          -82.90401876,
+          42.85576089
+        ]
+      ],
+      "bounds": [
+        -83.9714274,
+        42.7864918,
+        -82.90401876,
+        43.72345275
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RP03",
+      "haloProjected": [
+        -225600.0,
+        4773200.0,
+        -143900.0,
+        4874500.0
+      ],
+      "id": "NEC_CM10_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.25546428,
+        "longitude": -83.43447767,
+        "zoom": 9
+      },
+      "name": "Grid -10, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM10_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4775200,
+        -145900,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -81.9605017,
+          42.91735986
+        ],
+        [
+          -82.06110453,
+          43.78693855
+        ],
+        [
+          -83.01792517,
+          43.72345275
+        ],
+        [
+          -82.90401876,
+          42.85576089
+        ],
+        [
+          -81.9605017,
+          42.91735986
+        ]
+      ],
+      "bounds": [
+        -83.01792517,
+        42.85576089,
+        -81.9605017,
+        43.78693855
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RP03",
+      "haloProjected": [
+        -147900.0,
+        4773200.0,
+        -66200.0,
+        4874500.0
+      ],
+      "id": "NEC_CM09_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.32190697,
+        "longitude": -82.48592242,
+        "zoom": 9
+      },
+      "name": "Grid -9, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM09_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4775200,
+        -68200,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 5531.716761,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -79.11469662,
+          43.05549912
+        ],
+        [
+          -79.17455918,
+          43.92932342
+        ],
+        [
+          -80.13903159,
+          43.88993219
+        ],
+        [
+          -80.0654703,
+          43.01728438
+        ],
+        [
+          -79.11469662,
+          43.05549912
+        ]
+      ],
+      "bounds": [
+        -80.13903159,
+        43.01728438,
+        -79.11469662,
+        43.92932342
+      ],
+      "column": -6,
+      "gameCityCode": "NEC_CM06_RP03",
+      "haloProjected": [
+        85200.0,
+        4773200.0,
+        166900.0,
+        4874500.0
+      ],
+      "id": "NEC_CM06_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.47405663,
+        "longitude": -79.62346261,
+        "zoom": 9
+      },
+      "name": "Grid -6, 3",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM05_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM06_RP02"
+        }
+      ],
+      "ownershipProjected": [
+        87200,
+        4775200,
+        164900,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 31.310471,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -78.16225393,
+          43.08582245
+        ],
+        [
+          -78.20832621,
+          43.96058138
+        ],
+        [
+          -79.17455918,
+          43.92932342
+        ],
+        [
+          -79.11469662,
+          43.05549912
+        ],
+        [
+          -78.16225393,
+          43.08582245
+        ]
+      ],
+      "bounds": [
+        -79.17455918,
+        43.05549912,
+        -78.16225393,
+        43.96058138
+      ],
+      "column": -5,
+      "gameCityCode": "NEC_CM05_RP03",
+      "haloProjected": [
+        162900.0,
+        4773200.0,
+        244600.0,
+        4874500.0
+      ],
+      "id": "NEC_CM05_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.50885761,
+        "longitude": -78.66497767,
+        "zoom": 9
+      },
+      "name": "Grid -5, 3",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM04_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM05_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM06_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        164900,
+        4775200,
+        242600,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 4364.643881,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -77.20852505,
+          43.10822042
+        ],
+        [
+          -77.24073627,
+          43.98367032
+        ],
+        [
+          -78.20832621,
+          43.96058138
+        ],
+        [
+          -78.16225393,
+          43.08582245
+        ],
+        [
+          -77.20852505,
+          43.10822042
+        ]
+      ],
+      "bounds": [
+        -78.20832621,
+        43.08582245,
+        -77.20852505,
+        43.98367032
+      ],
+      "column": -4,
+      "gameCityCode": "NEC_CM04_RP03",
+      "haloProjected": [
+        240600.0,
+        4773200.0,
+        322300.0,
+        4874500.0
+      ],
+      "id": "NEC_CM04_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.53562788,
+        "longitude": -77.70497433,
+        "zoom": 9
+      },
+      "name": "Grid -4, 3",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM03_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM04_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM05_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        242600,
+        4775200,
+        320300,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 4611.310895,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -76.25389605,
+          43.12266788
+        ],
+        [
+          -76.27219661,
+          43.99856375
+        ],
+        [
+          -77.24073627,
+          43.98367032
+        ],
+        [
+          -77.20852505,
+          43.10822042
+        ],
+        [
+          -76.25389605,
+          43.12266788
+        ]
+      ],
+      "bounds": [
+        -77.24073627,
+        43.10822042,
+        -76.25389605,
+        43.99856375
+      ],
+      "column": -3,
+      "gameCityCode": "NEC_CM03_RP03",
+      "haloProjected": [
+        318300.0,
+        4773200.0,
+        400000.0,
+        4874500.0
+      ],
+      "id": "NEC_CM03_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.55433708,
+        "longitude": -76.74384758,
+        "zoom": 9
+      },
+      "name": "Grid -3, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM03_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM02_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM03_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM04_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        320300,
+        4775200,
+        398000,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 5683.446148,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -75.29875535,
+          43.12914858
+        ],
+        [
+          -75.30311701,
+          44.00524457
+        ],
+        [
+          -76.27219661,
+          43.99856375
+        ],
+        [
+          -76.25389605,
+          43.12266788
+        ],
+        [
+          -75.29875535,
+          43.12914858
+        ]
+      ],
+      "bounds": [
+        -76.27219661,
+        43.12266788,
+        -75.29875535,
+        44.00524457
+      ],
+      "column": -2,
+      "gameCityCode": "NEC_CM02_RP03",
+      "haloProjected": [
+        396000.0,
+        4773200.0,
+        477700.0,
+        4874500.0
+      ],
+      "id": "NEC_CM02_RP03",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.56496397,
+        "longitude": -75.78199535,
+        "zoom": 9
+      },
+      "name": "Grid -2, 3",
+      "neighbors": [
+        {
+          "direction": "north",
+          "tileId": "NEC_CM02_RP04"
+        },
+        {
+          "direction": "east",
+          "tileId": "NEC_CM01_RP03"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM02_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM03_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        398000,
+        4775200,
+        475700,
+        4872500
+      ],
+      "row": 3,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 7560.21,
+          "postal": "NY"
         }
       ],
       "status": "selected"
@@ -3948,12 +11572,20 @@
       "name": "Grid -1, 3",
       "neighbors": [
         {
+          "direction": "north",
+          "tileId": "NEC_CM01_RP04"
+        },
+        {
           "direction": "east",
           "tileId": "NEC_CP00_RP03"
         },
         {
           "direction": "south",
           "tileId": "NEC_CM01_RP02"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM02_RP03"
         }
       ],
       "ownershipProjected": [
@@ -4019,6 +11651,10 @@
       "name": "Grid 0, 3",
       "neighbors": [
         {
+          "direction": "north",
+          "tileId": "NEC_CP00_RP04"
+        },
+        {
           "direction": "east",
           "tileId": "NEC_CP01_RP03"
         },
@@ -4041,12 +11677,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 7466.296848,
+          "intersectionKm2": 7466.202889,
           "postal": "NY"
         },
         {
           "fips": "50",
-          "intersectionKm2": 93.913152,
+          "intersectionKm2": 94.007111,
           "postal": "VT"
         }
       ],
@@ -4125,17 +11761,17 @@
       "stateTouches": [
         {
           "fips": "33",
-          "intersectionKm2": 17.150688,
+          "intersectionKm2": 17.515289,
           "postal": "NH"
         },
         {
           "fips": "36",
-          "intersectionKm2": 569.100357,
+          "intersectionKm2": 569.078847,
           "postal": "NY"
         },
         {
           "fips": "50",
-          "intersectionKm2": 6973.958955,
+          "intersectionKm2": 6973.615864,
           "postal": "VT"
         }
       ],
@@ -4214,12 +11850,12 @@
       "stateTouches": [
         {
           "fips": "33",
-          "intersectionKm2": 6866.921501,
+          "intersectionKm2": 6866.576103,
           "postal": "NH"
         },
         {
           "fips": "50",
-          "intersectionKm2": 693.288499,
+          "intersectionKm2": 693.633897,
           "postal": "VT"
         }
       ],
@@ -4298,12 +11934,12 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 3175.049575,
+          "intersectionKm2": 3382.855596,
           "postal": "ME"
         },
         {
           "fips": "33",
-          "intersectionKm2": 4141.751965,
+          "intersectionKm2": 4143.007984,
           "postal": "NH"
         }
       ],
@@ -4378,7 +12014,7 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 1711.699503,
+          "intersectionKm2": 3126.570736,
           "postal": "ME"
         }
       ],
@@ -4449,8 +12085,911 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 7.070444,
+          "intersectionKm2": 540.741819,
           "postal": "ME"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -88.67653586,
+          43.17969576
+        ],
+        [
+          -88.87454937,
+          44.03055399
+        ],
+        [
+          -89.8129569,
+          43.9102161
+        ],
+        [
+          -89.60269857,
+          43.06285366
+        ],
+        [
+          -88.67653586,
+          43.17969576
+        ]
+      ],
+      "bounds": [
+        -89.8129569,
+        43.06285366,
+        -88.67653586,
+        44.03055399
+      ],
+      "column": -16,
+      "gameCityCode": "NEC_CM16_RP04",
+      "haloProjected": [
+        -691800.0,
+        4870500.0,
+        -610100.0,
+        4971800.0
+      ],
+      "id": "NEC_CM16_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.54681545,
+        "longitude": -89.24174478,
+        "zoom": 9
+      },
+      "name": "Grid -16, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM15_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM16_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        -689800,
+        4872500,
+        -612100,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "55",
+          "intersectionKm2": 7560.21,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -87.74498595,
+          43.2892311
+        ],
+        [
+          -87.93047051,
+          44.14337912
+        ],
+        [
+          -88.87454937,
+          44.03055399
+        ],
+        [
+          -88.67653586,
+          43.17969576
+        ],
+        [
+          -87.74498595,
+          43.2892311
+        ]
+      ],
+      "bounds": [
+        -88.87454937,
+        43.17969576,
+        -87.74498595,
+        44.14337912
+      ],
+      "column": -15,
+      "gameCityCode": "NEC_CM15_RP04",
+      "haloProjected": [
+        -614100.0,
+        4870500.0,
+        -532400.0,
+        4971800.0
+      ],
+      "id": "NEC_CM15_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.66171314,
+        "longitude": -88.30669451,
+        "zoom": 9
+      },
+      "name": "Grid -15, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM14_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM15_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM16_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -612100,
+        4872500,
+        -534400,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "55",
+          "intersectionKm2": 7560.21,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -86.80836564,
+          43.39134252
+        ],
+        [
+          -86.98105132,
+          44.24856847
+        ],
+        [
+          -87.93047051,
+          44.14337912
+        ],
+        [
+          -87.74498595,
+          43.2892311
+        ],
+        [
+          -86.80836564,
+          43.39134252
+        ]
+      ],
+      "bounds": [
+        -87.93047051,
+        43.2892311,
+        -86.80836564,
+        44.24856847
+      ],
+      "column": -14,
+      "gameCityCode": "NEC_CM14_RP04",
+      "haloProjected": [
+        -536400.0,
+        4870500.0,
+        -454700.0,
+        4971800.0
+      ],
+      "id": "NEC_CM14_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.76914044,
+        "longitude": -87.36627629,
+        "zoom": 9
+      },
+      "name": "Grid -14, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM13_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM14_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM15_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -534400,
+        4872500,
+        -456700,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 1526.196608,
+          "postal": "MI"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 6034.013392,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -85.86700378,
+          43.48591973
+        ],
+        [
+          -86.02663599,
+          44.34600612
+        ],
+        [
+          -86.98105132,
+          44.24856847
+        ],
+        [
+          -86.80836564,
+          43.39134252
+        ],
+        [
+          -85.86700378,
+          43.48591973
+        ]
+      ],
+      "bounds": [
+        -86.98105132,
+        43.39134252,
+        -85.86700378,
+        44.34600612
+      ],
+      "column": -13,
+      "gameCityCode": "NEC_CM13_RP04",
+      "haloProjected": [
+        -458700.0,
+        4870500.0,
+        -377000.0,
+        4971800.0
+      ],
+      "id": "NEC_CM13_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.86898069,
+        "longitude": -86.42082034,
+        "zoom": 9
+      },
+      "name": "Grid -13, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM12_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM13_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM14_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -456700,
+        4872500,
+        -379000,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7556.462464,
+          "postal": "MI"
+        },
+        {
+          "fips": "55",
+          "intersectionKm2": 3.747536,
+          "postal": "WI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -84.92124067,
+          43.5728596
+        ],
+        [
+          -85.06758118,
+          44.43558366
+        ],
+        [
+          -86.02663599,
+          44.34600612
+        ],
+        [
+          -85.86700378,
+          43.48591973
+        ],
+        [
+          -84.92124067,
+          43.5728596
+        ]
+      ],
+      "bounds": [
+        -86.02663599,
+        43.48591973,
+        -84.92124067,
+        44.43558366
+      ],
+      "column": -12,
+      "gameCityCode": "NEC_CM12_RP04",
+      "haloProjected": [
+        -381000.0,
+        4870500.0,
+        -299300.0,
+        4971800.0
+      ],
+      "id": "NEC_CM12_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 43.96112441,
+        "longitude": -85.47066917,
+        "zoom": 9
+      },
+      "name": "Grid -12, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM11_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM12_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM13_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -379000,
+        4872500,
+        -301300,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.9714274,
+          43.65206654
+        ],
+        [
+          -84.10425539,
+          44.51720055
+        ],
+        [
+          -85.06758118,
+          44.43558366
+        ],
+        [
+          -84.92124067,
+          43.5728596
+        ],
+        [
+          -83.9714274,
+          43.65206654
+        ]
+      ],
+      "bounds": [
+        -85.06758118,
+        43.5728596,
+        -83.9714274,
+        44.51720055
+      ],
+      "column": -11,
+      "gameCityCode": "NEC_CM11_RP04",
+      "haloProjected": [
+        -303300.0,
+        4870500.0,
+        -221600.0,
+        4971800.0
+      ],
+      "id": "NEC_CM11_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.04546961,
+        "longitude": -84.51617696,
+        "zoom": 9
+      },
+      "name": "Grid -11, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM10_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM11_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM12_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -301300,
+        4872500,
+        -223600,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -83.01792517,
+          43.72345275
+        ],
+        [
+          -83.13703818,
+          44.59076442
+        ],
+        [
+          -84.10425539,
+          44.51720055
+        ],
+        [
+          -83.9714274,
+          43.65206654
+        ],
+        [
+          -83.01792517,
+          43.72345275
+        ]
+      ],
+      "bounds": [
+        -84.10425539,
+        43.65206654,
+        -83.01792517,
+        44.59076442
+      ],
+      "column": -10,
+      "gameCityCode": "NEC_CM10_RP04",
+      "haloProjected": [
+        -225600.0,
+        4870500.0,
+        -143900.0,
+        4971800.0
+      ],
+      "id": "NEC_CM10_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.12192219,
+        "longitude": -83.55770883,
+        "zoom": 9
+      },
+      "name": "Grid -10, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM09_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM10_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM11_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -223600,
+        4872500,
+        -145900,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 7560.21,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -82.06110453,
+          43.78693855
+        ],
+        [
+          -82.16631931,
+          44.6561914
+        ],
+        [
+          -83.13703818,
+          44.59076442
+        ],
+        [
+          -83.01792517,
+          43.72345275
+        ],
+        [
+          -82.06110453,
+          43.78693855
+        ]
+      ],
+      "bounds": [
+        -83.13703818,
+        43.72345275,
+        -82.06110453,
+        44.6561914
+      ],
+      "column": -9,
+      "gameCityCode": "NEC_CM09_RP04",
+      "haloProjected": [
+        -147900.0,
+        4870500.0,
+        -66200.0,
+        4971800.0
+      ],
+      "id": "NEC_CM09_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.19039615,
+        "longitude": -82.59564007,
+        "zoom": 9
+      },
+      "name": "Grid -9, 4",
+      "neighbors": [
+        {
+          "direction": "south",
+          "tileId": "NEC_CM09_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM10_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        -145900,
+        4872500,
+        -68200,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "26",
+          "intersectionKm2": 6399.591941,
+          "postal": "MI"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -76.27219661,
+          43.99856375
+        ],
+        [
+          -76.29134437,
+          44.8743185
+        ],
+        [
+          -77.27443764,
+          44.85896591
+        ],
+        [
+          -77.24073627,
+          43.98367032
+        ],
+        [
+          -76.27219661,
+          43.99856375
+        ]
+      ],
+      "bounds": [
+        -77.27443764,
+        43.98367032,
+        -76.27219661,
+        44.8743185
+      ],
+      "column": -3,
+      "gameCityCode": "NEC_CM03_RP04",
+      "haloProjected": [
+        318300.0,
+        4870500.0,
+        400000.0,
+        4971800.0
+      ],
+      "id": "NEC_CM03_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.42996863,
+        "longitude": -76.76968989,
+        "zoom": 9
+      },
+      "name": "Grid -3, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM02_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM03_RP03"
+        }
+      ],
+      "ownershipProjected": [
+        320300,
+        4872500,
+        398000,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 246.332929,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -75.30311701,
+          44.00524457
+        ],
+        [
+          -75.30768065,
+          44.88120536
+        ],
+        [
+          -76.29134437,
+          44.8743185
+        ],
+        [
+          -76.27219661,
+          43.99856375
+        ],
+        [
+          -75.30311701,
+          44.00524457
+        ]
+      ],
+      "bounds": [
+        -76.29134437,
+        43.99856375,
+        -75.30311701,
+        44.88120536
+      ],
+      "column": -2,
+      "gameCityCode": "NEC_CM02_RP04",
+      "haloProjected": [
+        396000.0,
+        4870500.0,
+        477700.0,
+        4971800.0
+      ],
+      "id": "NEC_CM02_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.44092345,
+        "longitude": -75.7935897,
+        "zoom": 9
+      },
+      "name": "Grid -2, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CM01_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM02_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM03_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        398000,
+        4872500,
+        475700,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 4243.093165,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -74.33390868,
+          44.0037051
+        ],
+        [
+          -74.32388093,
+          44.87961841
+        ],
+        [
+          -75.30768065,
+          44.88120536
+        ],
+        [
+          -75.30311701,
+          44.00524457
+        ],
+        [
+          -74.33390868,
+          44.0037051
+        ]
+      ],
+      "bounds": [
+        -75.30768065,
+        44.0037051,
+        -74.32388093,
+        44.88120536
+      ],
+      "column": -1,
+      "gameCityCode": "NEC_CM01_RP04",
+      "haloProjected": [
+        473700.0,
+        4870500.0,
+        555400.0,
+        4971800.0
+      ],
+      "id": "NEC_CM01_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.44353409,
+        "longitude": -74.81714566,
+        "zoom": 9
+      },
+      "name": "Grid -1, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CP00_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CM01_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM02_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        475700,
+        4872500,
+        553400,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 7539.816109,
+          "postal": "NY"
+        }
+      ],
+      "status": "selected"
+    },
+    {
+      "boundary": [
+        [
+          -73.36498318,
+          43.99394711
+        ],
+        [
+          -73.34038003,
+          44.8695595
+        ],
+        [
+          -74.32388093,
+          44.87961841
+        ],
+        [
+          -74.33390868,
+          44.0037051
+        ],
+        [
+          -73.36498318,
+          43.99394711
+        ]
+      ],
+      "bounds": [
+        -74.33390868,
+        43.99394711,
+        -73.34038003,
+        44.87961841
+      ],
+      "column": 0,
+      "gameCityCode": "NEC_CP00_RP04",
+      "haloProjected": [
+        551400.0,
+        4870500.0,
+        633100.0,
+        4971800.0
+      ],
+      "id": "NEC_CP00_RP04",
+      "initialView": {
+        "bearing": 0,
+        "latitude": 44.43779754,
+        "longitude": -73.84078086,
+        "zoom": 9
+      },
+      "name": "Grid 0, 4",
+      "neighbors": [
+        {
+          "direction": "east",
+          "tileId": "NEC_CP01_RP04"
+        },
+        {
+          "direction": "south",
+          "tileId": "NEC_CP00_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CM01_RP04"
+        }
+      ],
+      "ownershipProjected": [
+        553400,
+        4872500,
+        631100,
+        4969800
+      ],
+      "row": 4,
+      "stateTouches": [
+        {
+          "fips": "36",
+          "intersectionKm2": 7405.559781,
+          "postal": "NY"
+        },
+        {
+          "fips": "50",
+          "intersectionKm2": 154.650219,
+          "postal": "VT"
         }
       ],
       "status": "selected"
@@ -4508,6 +13047,10 @@
         {
           "direction": "south",
           "tileId": "NEC_CP01_RP03"
+        },
+        {
+          "direction": "west",
+          "tileId": "NEC_CP00_RP04"
         }
       ],
       "ownershipProjected": [
@@ -4520,12 +13063,12 @@
       "stateTouches": [
         {
           "fips": "36",
-          "intersectionKm2": 108.500403,
+          "intersectionKm2": 108.354806,
           "postal": "NY"
         },
         {
           "fips": "50",
-          "intersectionKm2": 7451.709597,
+          "intersectionKm2": 7451.855194,
           "postal": "VT"
         }
       ],
@@ -4600,12 +13143,12 @@
       "stateTouches": [
         {
           "fips": "33",
-          "intersectionKm2": 3188.98936,
+          "intersectionKm2": 3188.820161,
           "postal": "NH"
         },
         {
           "fips": "50",
-          "intersectionKm2": 4371.22064,
+          "intersectionKm2": 4371.389839,
           "postal": "VT"
         }
       ],
@@ -4680,12 +13223,12 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 4553.978456,
+          "intersectionKm2": 4553.076377,
           "postal": "ME"
         },
         {
           "fips": "33",
-          "intersectionKm2": 3006.231544,
+          "intersectionKm2": 3007.133623,
           "postal": "NH"
         }
       ],
@@ -4760,7 +13303,7 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 7554.796324,
+          "intersectionKm2": 7560.21,
           "postal": "ME"
         }
       ],
@@ -4831,7 +13374,7 @@
       "stateTouches": [
         {
           "fips": "23",
-          "intersectionKm2": 4998.654153,
+          "intersectionKm2": 7374.843977,
           "postal": "ME"
         }
       ],

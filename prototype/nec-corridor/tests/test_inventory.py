@@ -24,6 +24,17 @@ def _write_gzip_csv(path: Path, fieldnames: list[str], rows: list[dict[str, obje
 
 
 class InventoryTests(unittest.TestCase):
+    def test_inventory_retains_michigan_source_year_instead_of_claiming_uniform_2023(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ny = root / "ny_od_main_JT01_2023.csv.gz"
+            mi = root / "mi_od_main_JT01_2021.csv.gz"
+            for path in (ny, mi):
+                _write_gzip_csv(path, ["h_geocode", "w_geocode", "S000"], [])
+            report = inventory_lodes(load_selection(SELECTION_PATH), [], [("36", ny), ("26", mi)], [])
+        self.assertEqual(report["source"]["vintage"], "mixed")
+        self.assertEqual(report["source"]["vintagesByStateFips"], {"36": 2023, "26": 2021})
+
     def test_main_and_auxiliary_rows_are_classified_without_double_counting(self) -> None:
         selection = load_selection(SELECTION_PATH)
         inverse = Transformer.from_crs(selection.grid.crs, "EPSG:4326", always_xy=True)

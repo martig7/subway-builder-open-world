@@ -38,14 +38,15 @@ def lodes_manifest(
         state = str(state).lower()
         if state not in selected:
             continue
+        vintage = state_group.get("stateVintages", {}).get(state, state_group.get("vintage", 2023))
         for template in state_group["files"]:
             if str(template["role"]) not in selected_roles:
                 continue
             manifest.append(
                 {
                     "state": state,
-                    "filename": str(template["filename"]).format(state=state),
-                    "url": str(template["url"]).format(state=state),
+                    "filename": str(template["filename"]).format(state=state, vintage=vintage),
+                    "url": str(template["url"]).format(state=state, vintage=vintage),
                     "role": str(template["role"]),
                 }
             )
@@ -96,7 +97,10 @@ def acquire_sources(
         target.parent.mkdir(parents=True, exist_ok=True)
         status = "existing"
         if force or not target.is_file():
-            _download(source["url"], target, timeout)
+            try:
+                _download(source["url"], target, timeout)
+            except Exception as error:
+                raise RuntimeError(f"failed to acquire {source['url']}: {error}") from error
             status = "downloaded"
         records.append(
             {

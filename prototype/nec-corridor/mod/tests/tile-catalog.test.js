@@ -5,9 +5,9 @@ import { cityDefinitionsFor } from '../src/city-registration.js';
 import { PILOT_TILE_IDS, tileById, tileCatalog } from '../src/tile-catalog.js';
 
 test('NEC mod exposes the complete selected corridor catalog', () => {
-  assert.equal(PILOT_TILE_IDS.length, 59);
-  assert.equal(new Set(PILOT_TILE_IDS).size, 59);
-  assert.equal(tileCatalog.tiles.length, 59);
+  assert.equal(PILOT_TILE_IDS.length, 164);
+  assert.equal(new Set(PILOT_TILE_IDS).size, 164);
+  assert.equal(tileCatalog.tiles.length, 164);
   assert.deepEqual(tileCatalog.initialView.center, [-74.39642237, 41.12855993]);
 });
 

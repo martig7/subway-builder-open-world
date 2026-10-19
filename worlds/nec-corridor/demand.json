@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "adapter": "lodes-us",
-  "sourceSet": "nec-lodes8-jt01-2023",
+  "sourceSet": "nec-lodes8-jt01-2023-mi2021",
   "vintage": "LODES8-2023",
   "jobType": "JT01",
   "workerColumn": "S000",
@@ -11,5 +11,10 @@
     "nativeMinimumSize": 50,
     "maximumSize": 200,
     "undersizedResidualPolicy": "retain-and-warn"
-  }
+  },
+  "sourceYear": 2023,
+  "sourceYearOverrides": {
+    "MI": 2021
+  },
+  "sourceYearNotes": "Michigan OD/WAC is unavailable for 2022-2023; retain the latest available Michigan workplace flows (2021) from the same LODES8 release. Other workplace states use 2023."
 }

@@ -23,20 +23,8 @@ OUTPUT = ROOT / "generated" / "maps"
 DEPOT_OUTPUT = OUTPUT / "depot"
 PLANETILER_WORK = Path("/planetiler-data")
 OSM_SOURCES = {
-    "CT": "connecticut-latest.osm.pbf",
-    "DC": "district-of-columbia-latest.osm.pbf",
-    "DE": "delaware-latest.osm.pbf",
-    "MA": "massachusetts-latest.osm.pbf",
-    "MD": "maryland-latest.osm.pbf",
-    "ME": "maine-latest.osm.pbf",
-    "NH": "new-hampshire-latest.osm.pbf",
-    "NJ": "new-jersey-latest.osm.pbf",
-    "NY": "new-york-latest.osm.pbf",
-    "PA": "pennsylvania-latest.osm.pbf",
-    "RI": "rhode-island-latest.osm.pbf",
-    "VA": "virginia-latest.osm.pbf",
-    "VT": "vermont-latest.osm.pbf",
-    "WV": "west-virginia-latest.osm.pbf",
+    source["state"]: source["filename"]
+    for source in json.loads((ROOT / "config/osm.sources.json").read_text(encoding="utf-8"))["sources"]
 }
 
 

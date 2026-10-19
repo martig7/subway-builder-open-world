@@ -44,7 +44,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_attached_selection_is_frozen_to_the_new_york_grid(self) -> None:
         selection = load_selection(SELECTION_PATH)
-        self.assertEqual(len(selection.tiles), 59)
+        self.assertEqual(len(selection.tiles), 164)
         self.assertEqual(selection.grid.crs, "EPSG:26918")
         self.assertEqual(selection.grid.bounds(0, 0), (553400, 4483300, 631100, 4580600))
         self.assertEqual(selection.tile_id_at(553401, 4483301), "NEC_CP00_RP00")
@@ -54,9 +54,9 @@ class SelectionTests(unittest.TestCase):
     def test_catalog_has_selected_neighbors_and_geographic_bounds(self) -> None:
         selection = load_selection(SELECTION_PATH)
         catalog, coverage = build_catalog(selection)
-        self.assertEqual(catalog["selection"]["selectedCount"], 59)
-        self.assertEqual(len(catalog["tiles"]), 59)
-        self.assertEqual(len(coverage["features"]), 59)
+        self.assertEqual(catalog["selection"]["selectedCount"], 164)
+        self.assertEqual(len(catalog["tiles"]), 164)
+        self.assertEqual(len(coverage["features"]), 164)
         center = next(tile for tile in catalog["tiles"] if tile["id"] == "NEC_CP00_RP00")
         self.assertEqual(center["neighbors"], [
             {"direction": "north", "tileId": "NEC_CP00_RP01"},
@@ -85,26 +85,38 @@ class SelectionTests(unittest.TestCase):
                 self.assertIn(coordinate, cells)
             else:
                 self.assertEqual(candidate["crosswalkBlocks"], 0)
-                self.assertNotIn(coordinate, cells)
+                # Historical empty candidates may now be selected by the westward policy.
 
     def test_depot_codes_preserve_existing_tile_assets(self) -> None:
         codes = json.loads((ROOT / "config/depot-codes.json").read_text(encoding="utf-8"))["tileCodes"]
         selection = load_selection(SELECTION_PATH)
         self.assertEqual(set(codes), set(selection.tile_ids))
-        evidence = json.loads((ROOT.parents[1] / "worlds/nec-corridor/geography/expansion-evidence.json").read_text(encoding="utf-8"))
-        new_tiles = {selection.coordinates[item["column"], item["row"]] for item in evidence["candidateCells"] if item["homeWorkers"] > 0}
-        new_codes = []
-        old_codes = []
-        for tile_id, code in codes.items():
-            if tile_id not in new_tiles:
-                manifest_path = ROOT / "generated/maps/tiles" / tile_id / "map-manifest.json"
-                self.assertEqual(code, json.loads(manifest_path.read_text(encoding="utf-8"))["cityCode"])
-                old_codes.append(code)
-            else:
-                new_codes.append(code)
-        self.assertEqual(len(new_codes), 23)
+        evidence = json.loads((ROOT.parents[1] / "worlds/nec-corridor/geography/westward-expansion.json").read_text(encoding="utf-8"))
+        baseline = set(evidence["baselineTileIds"])
+        self.assertEqual(len(baseline), 59)
+        new_codes = [code for tile_id, code in codes.items() if tile_id not in baseline]
+        self.assertEqual(len(new_codes), 105)
+        self.assertTrue(all(2 <= len(code) <= 4 and code[:2].isalpha() and code[2:].isalnum() for code in codes.values()))
         self.assertEqual(len(new_codes), len(set(new_codes)))
-        self.assertFalse(set(new_codes) & set(old_codes))
+        self.assertFalse(set(new_codes) & {codes[tile_id] for tile_id in baseline})
+        for tile_id in baseline:
+            manifest_path = ROOT / "generated/maps/tiles" / tile_id / "map-manifest.json"
+            self.assertEqual(codes[tile_id], json.loads(manifest_path.read_text(encoding="utf-8"))["cityCode"])
+
+    def test_westward_expansion_reaches_madison_and_keeps_us_lake_cells(self) -> None:
+        selection = load_selection(SELECTION_PATH)
+        project = Transformer.from_crs("EPSG:4326", selection.grid.crs, always_xy=True)
+        self.assertEqual(selection.tile_id_at(*project.transform(-89.4012, 43.0731)), "NEC_CM16_RP03")
+        evidence = json.loads((ROOT.parents[1] / "worlds/nec-corridor/geography/westward-expansion.json").read_text(encoding="utf-8"))
+        self.assertEqual((evidence["addedCount"], evidence["excludedCount"]), (105, 7))
+        self.assertEqual(evidence["processingCountries"], ["US"])
+        for item in evidence["candidateCells"]:
+            self.assertEqual((item["column"], item["row"]) in selection.coordinates, item["included"])
+            self.assertEqual(item["included"], bool(item["usStates"]))
+        self.assertIn((-14, 3), selection.coordinates, "US Lake Michigan water cell must remain")
+        self.assertNotIn((-8, 3), selection.coordinates, "entirely Canadian cell must be omitted")
+        self.assertEqual({tile.row for tile in selection.tiles}, set(range(-4, 5)))
+
 
     def test_inconsistent_ownership_is_rejected(self) -> None:
         raw = json.loads(SELECTION_PATH.read_text(encoding="utf-8"))

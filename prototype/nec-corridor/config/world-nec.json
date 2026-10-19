@@ -1,36 +1,83 @@
 {
-  "schemaVersion": "1.0.0",
-  "worldId": "NEC_CORRIDOR_LODES_PROTOTYPE",
-  "prototype": true,
+  "cohort": {
+    "maximumSize": 200,
+    "nativeMinimumSize": 50,
+    "pointMergeDistanceM": 100,
+    "undersizedResidualPolicy": "retain-and-warn"
+  },
   "crs": "EPSG:26918",
+  "demand": {
+    "completeResidentAux": false,
+    "formatVersion": "8.4",
+    "jobType": "JT01",
+    "lodesVersion": "LODES8",
+    "stateVintageOverrides": {
+      "MI": 2021
+    },
+    "vintage": 2023,
+    "workerColumn": "S000"
+  },
   "grid": {
+    "haloM": 2000,
     "originX": 553400,
     "originY": 4483300,
-    "tileWidthM": 77700,
+    "ownershipConvention": "[min_x,max_x) \u00d7 [min_y,max_y)",
     "tileHeightM": 97300,
-    "ownershipConvention": "[min_x,max_x) × [min_y,max_y)",
-    "haloM": 2000
+    "tileWidthM": 77700
   },
+  "prototype": true,
+  "schemaVersion": "1.0.0",
   "selection": {
-    "path": "input/nec-corridor-selection.json",
-    "expectedTileCount": 59
+    "expectedTileCount": 164,
+    "path": "input/nec-corridor-selection.json"
   },
   "states": {
-    "workplaceJurisdictions": ["CT", "DC", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VA", "VT", "WV"],
-    "selectedResidenceJurisdictions": ["CT", "DC", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VA", "VT", "WV"]
+    "selectedResidenceJurisdictions": [
+      "CT",
+      "DC",
+      "DE",
+      "IL",
+      "IN",
+      "KY",
+      "MA",
+      "MD",
+      "ME",
+      "MI",
+      "NH",
+      "NJ",
+      "NY",
+      "OH",
+      "PA",
+      "RI",
+      "TN",
+      "VA",
+      "VT",
+      "WI",
+      "WV"
+    ],
+    "workplaceJurisdictions": [
+      "CT",
+      "DC",
+      "DE",
+      "IL",
+      "IN",
+      "KY",
+      "MA",
+      "MD",
+      "ME",
+      "MI",
+      "NH",
+      "NJ",
+      "NY",
+      "OH",
+      "PA",
+      "RI",
+      "TN",
+      "VA",
+      "VT",
+      "WI",
+      "WV"
+    ]
   },
-  "demand": {
-    "lodesVersion": "LODES8",
-    "formatVersion": "8.4",
-    "vintage": 2023,
-    "jobType": "JT01",
-    "workerColumn": "S000",
-    "completeResidentAux": false
-  },
-  "cohort": {
-    "pointMergeDistanceM": 100,
-    "nativeMinimumSize": 50,
-    "maximumSize": 200,
-    "undersizedResidualPolicy": "retain-and-warn"
-  }
+  "worldId": "NEC_CORRIDOR_LODES_PROTOTYPE"
 }

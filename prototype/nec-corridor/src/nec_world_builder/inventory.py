@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -184,12 +185,22 @@ def inventory_lodes(
     classified = {name: value for name, value in categories.items() if name != "unresolved"}
     classified_rows = sum(value["rows"] for value in classified.values())
     classified_workers = sum(value["workers"] for value in classified.values())
+    source_years = {
+        item["stateFips"]: int(match.group(1))
+        for item in source_rows
+        if (match := re.search(r"_(\d{4})\.csv\.gz$", item["path"]))
+    }
+    vintages = set(source_years.values())
     report = {
         "schemaVersion": "0.1.0",
         "worldId": "NEC_CORRIDOR_LODES_PROTOTYPE",
         "scope": "selected-tile-pairs" if map_only else "workplace-state-sources",
         "selection": {"tileCount": len(selection.tiles), "tileIds": list(selection.tile_ids)},
-        "source": {"lodesVersion": "LODES8", "vintage": 2023, "jobType": "JT01", "workerColumn": "S000"},
+        "source": {
+            "lodesVersion": "LODES8", "jobType": "JT01", "workerColumn": "S000",
+            "vintage": "mixed" if len(vintages) > 1 else next(iter(vintages), 2023),
+            "vintagesByStateFips": source_years,
+        },
         "crosswalk": {"rowsByStateFips": crosswalk_rows, "knownStateFips": sorted(crosswalk.known_state_fips)},
         "sources": source_rows,
         "totals": {

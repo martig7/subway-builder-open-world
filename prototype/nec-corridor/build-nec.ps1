@@ -10,22 +10,9 @@ $prototypeRoot = $PSScriptRoot
 $osmDirectory = Join-Path $prototypeRoot 'raw-data\osm'
 $nyOsmDirectory = Join-Path $prototypeRoot '..\ny-state\raw-data\osm'
 $image = 'kc-two-tile-depot:ef4ab40'
-$sources = @(
-    @{ Name = 'connecticut-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/connecticut-latest.osm.pbf' },
-    @{ Name = 'district-of-columbia-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/district-of-columbia-latest.osm.pbf' },
-    @{ Name = 'delaware-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/delaware-latest.osm.pbf' },
-    @{ Name = 'massachusetts-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/massachusetts-latest.osm.pbf' },
-    @{ Name = 'maryland-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/maryland-latest.osm.pbf' },
-    @{ Name = 'maine-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/maine-latest.osm.pbf' },
-    @{ Name = 'new-hampshire-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/new-hampshire-latest.osm.pbf' },
-    @{ Name = 'new-jersey-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/new-jersey-latest.osm.pbf' },
-    @{ Name = 'new-york-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf' },
-    @{ Name = 'pennsylvania-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/pennsylvania-latest.osm.pbf' },
-    @{ Name = 'rhode-island-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/rhode-island-latest.osm.pbf' },
-    @{ Name = 'virginia-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/virginia-latest.osm.pbf' },
-    @{ Name = 'vermont-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/vermont-latest.osm.pbf' },
-    @{ Name = 'west-virginia-latest.osm.pbf'; Url = 'https://download.geofabrik.de/north-america/us/west-virginia-latest.osm.pbf' }
-)
+$sources = @((Get-Content -LiteralPath (Join-Path $prototypeRoot 'config\osm.sources.json') -Raw | ConvertFrom-Json).sources | ForEach-Object {
+    @{ Name = $_.filename; Url = $_.url }
+})
 
 New-Item -ItemType Directory -Force -Path $osmDirectory | Out-Null
 if (-not $SkipDownloads) {

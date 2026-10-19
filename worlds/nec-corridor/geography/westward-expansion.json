@@ -1,0 +1,1147 @@
+{
+  "addedCount": 105,
+  "baselineTileIds": [
+    "NEC_CM05_RM04",
+    "NEC_CM04_RM04",
+    "NEC_CM03_RM04",
+    "NEC_CM02_RM04",
+    "NEC_CM05_RM03",
+    "NEC_CM04_RM03",
+    "NEC_CM03_RM03",
+    "NEC_CM02_RM03",
+    "NEC_CM01_RM03",
+    "NEC_CM05_RM02",
+    "NEC_CM04_RM02",
+    "NEC_CM03_RM02",
+    "NEC_CM02_RM02",
+    "NEC_CM01_RM02",
+    "NEC_CP00_RM02",
+    "NEC_CM05_RM01",
+    "NEC_CM04_RM01",
+    "NEC_CM03_RM01",
+    "NEC_CM02_RM01",
+    "NEC_CM01_RM01",
+    "NEC_CP00_RM01",
+    "NEC_CM05_RP00",
+    "NEC_CM04_RP00",
+    "NEC_CM03_RP00",
+    "NEC_CM02_RP00",
+    "NEC_CM01_RP00",
+    "NEC_CP00_RP00",
+    "NEC_CP01_RP00",
+    "NEC_CP02_RP00",
+    "NEC_CP03_RP00",
+    "NEC_CP04_RP00",
+    "NEC_CM04_RP01",
+    "NEC_CM03_RP01",
+    "NEC_CM02_RP01",
+    "NEC_CM01_RP01",
+    "NEC_CP00_RP01",
+    "NEC_CP01_RP01",
+    "NEC_CP02_RP01",
+    "NEC_CP03_RP01",
+    "NEC_CP04_RP01",
+    "NEC_CM03_RP02",
+    "NEC_CM02_RP02",
+    "NEC_CM01_RP02",
+    "NEC_CP00_RP02",
+    "NEC_CP01_RP02",
+    "NEC_CP02_RP02",
+    "NEC_CP03_RP02",
+    "NEC_CM01_RP03",
+    "NEC_CP00_RP03",
+    "NEC_CP01_RP03",
+    "NEC_CP02_RP03",
+    "NEC_CP03_RP03",
+    "NEC_CP04_RP03",
+    "NEC_CP05_RP03",
+    "NEC_CP01_RP04",
+    "NEC_CP02_RP04",
+    "NEC_CP03_RP04",
+    "NEC_CP04_RP04",
+    "NEC_CP05_RP04"
+  ],
+  "boundarySource": {
+    "filename": "tl_2024_us_state.zip",
+    "sha256": "ad00cbe66c7177091b668cee202e93d4a1ddcee271c28d1c9f9874af59c04b92",
+    "url": "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
+  },
+  "candidateCells": [
+    {
+      "column": -16,
+      "id": "NEC_CM16_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "TN"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "TN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "TN"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "TN"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "TN"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "VA"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "VA"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "KY",
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RM04",
+      "included": true,
+      "row": -4,
+      "usStates": [
+        "VA"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "IL",
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "KY"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "KY"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "KY",
+        "OH",
+        "WV"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "KY",
+        "OH",
+        "WV"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "WV"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RM03",
+      "included": true,
+      "row": -3,
+      "usStates": [
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "IN",
+        "KY"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "IN",
+        "KY",
+        "OH"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "KY",
+        "OH"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "KY",
+        "OH"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "OH",
+        "WV"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "OH",
+        "WV"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "WV"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RM02",
+      "included": true,
+      "row": -2,
+      "usStates": [
+        "MD",
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "IL"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "IN"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "IN"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "IN",
+        "OH"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "OH",
+        "WV"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "OH",
+        "PA",
+        "WV"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RM01",
+      "included": true,
+      "row": -1,
+      "usStates": [
+        "MD",
+        "PA",
+        "WV"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "IL"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "IN"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "IN"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "IN",
+        "OH"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "OH",
+        "PA",
+        "WV"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RP00",
+      "included": true,
+      "row": 0,
+      "usStates": [
+        "PA"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "IL"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "IN"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "IN",
+        "MI"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "IN",
+        "MI",
+        "OH"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "MI",
+        "OH"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "MI",
+        "OH"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "OH",
+        "PA"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "NY",
+        "PA"
+      ]
+    },
+    {
+      "column": -5,
+      "id": "NEC_CM05_RP01",
+      "included": true,
+      "row": 1,
+      "usStates": [
+        "NY",
+        "PA"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "IL"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "IL",
+        "IN"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "IL",
+        "IN",
+        "MI",
+        "WI"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "IN",
+        "MI"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "OH"
+      ]
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "OH",
+        "PA"
+      ]
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "NY",
+        "PA"
+      ]
+    },
+    {
+      "column": -5,
+      "id": "NEC_CM05_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -4,
+      "id": "NEC_CM04_RP02",
+      "included": true,
+      "row": 2,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "IL",
+        "WI"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "IL",
+        "WI"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "IL",
+        "MI",
+        "WI"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RP03",
+      "included": false,
+      "row": 3,
+      "usStates": []
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RP03",
+      "included": false,
+      "row": 3,
+      "usStates": []
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -5,
+      "id": "NEC_CM05_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -4,
+      "id": "NEC_CM04_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -3,
+      "id": "NEC_CM03_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -2,
+      "id": "NEC_CM02_RP03",
+      "included": true,
+      "row": 3,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -16,
+      "id": "NEC_CM16_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "WI"
+      ]
+    },
+    {
+      "column": -15,
+      "id": "NEC_CM15_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "WI"
+      ]
+    },
+    {
+      "column": -14,
+      "id": "NEC_CM14_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI",
+        "WI"
+      ]
+    },
+    {
+      "column": -13,
+      "id": "NEC_CM13_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI",
+        "WI"
+      ]
+    },
+    {
+      "column": -12,
+      "id": "NEC_CM12_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -11,
+      "id": "NEC_CM11_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -10,
+      "id": "NEC_CM10_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -9,
+      "id": "NEC_CM09_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "MI"
+      ]
+    },
+    {
+      "column": -8,
+      "id": "NEC_CM08_RP04",
+      "included": false,
+      "row": 4,
+      "usStates": []
+    },
+    {
+      "column": -7,
+      "id": "NEC_CM07_RP04",
+      "included": false,
+      "row": 4,
+      "usStates": []
+    },
+    {
+      "column": -6,
+      "id": "NEC_CM06_RP04",
+      "included": false,
+      "row": 4,
+      "usStates": []
+    },
+    {
+      "column": -5,
+      "id": "NEC_CM05_RP04",
+      "included": false,
+      "row": 4,
+      "usStates": []
+    },
+    {
+      "column": -4,
+      "id": "NEC_CM04_RP04",
+      "included": false,
+      "row": 4,
+      "usStates": []
+    },
+    {
+      "column": -3,
+      "id": "NEC_CM03_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -2,
+      "id": "NEC_CM02_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": -1,
+      "id": "NEC_CM01_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "NY"
+      ]
+    },
+    {
+      "column": 0,
+      "id": "NEC_CP00_RP04",
+      "included": true,
+      "row": 4,
+      "usStates": [
+        "NY",
+        "VT"
+      ]
+    }
+  ],
+  "excludedCount": 7,
+  "policy": "Extend each existing row west through the Madison column; retain US land and territorial waters; omit cells without US territory.",
+  "processingCountries": [
+    "US"
+  ],
+  "schemaVersion": 1,
+  "selectedCount": 164,
+  "target": {
+    "column": -16,
+    "latitude": 43.0731,
+    "longitude": -89.4012,
+    "name": "Madison, Wisconsin",
+    "row": 3
+  }
+}

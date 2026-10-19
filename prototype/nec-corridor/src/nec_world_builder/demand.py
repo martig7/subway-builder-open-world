@@ -24,17 +24,15 @@ from .selection import Selection
 from .voronoi import cluster_demand_sites, pack_voronoi_cohorts
 
 
-NEC_STATE_FILES = (
-    ("09", "ct"), ("11", "dc"), ("10", "de"), ("25", "ma"), ("24", "md"), ("23", "me"), ("33", "nh"),
-    ("34", "nj"), ("36", "ny"), ("42", "pa"), ("44", "ri"), ("51", "va"), ("50", "vt"), ("54", "wv"),
-)
-
-
 def default_nec_source_files(raw_dir: str | Path) -> tuple[list[tuple[str, Path]], list[tuple[str, Path]], list[tuple[str, Path]]]:
     raw = Path(raw_dir)
-    crosswalk = [(fips, raw / f"{state}_xwalk.csv.gz") for fips, state in NEC_STATE_FILES]
-    main = [(fips, raw / f"{state}_od_main_JT01_2023.csv.gz") for fips, state in NEC_STATE_FILES]
-    aux = [(fips, raw / f"{state}_od_aux_JT01_2023.csv.gz") for fips, state in NEC_STATE_FILES]
+    catalog = json.loads((Path(__file__).resolve().parents[4] / "worlds/nec-corridor/geography/tile-views.json").read_text(encoding="utf-8"))
+    definition = json.loads((Path(__file__).resolve().parents[4] / "worlds/nec-corridor/demand.json").read_text(encoding="utf-8"))
+    states = sorted({(touch["fips"], touch["postal"].lower()) for tile in catalog["tiles"] for touch in tile["stateTouches"]})
+    years = {state: definition.get("sourceYearOverrides", {}).get(state.upper(), definition.get("sourceYear", 2023)) for _, state in states}
+    crosswalk = [(fips, raw / f"{state}_xwalk.csv.gz") for fips, state in states]
+    main = [(fips, raw / f"{state}_od_main_JT01_{years[state]}.csv.gz") for fips, state in states]
+    aux = [(fips, raw / f"{state}_od_aux_JT01_{years[state]}.csv.gz") for fips, state in states]
     return crosswalk, main, aux
 
 
@@ -390,7 +388,7 @@ def build_nec_demand(
         "schemaVersion": 1,
         "worldId": "NEC_CORRIDOR_LODES_PROTOTYPE",
         "prototype": True,
-        "source": {"lodesVersion": "LODES8", "vintage": 2023, "jobType": "JT01", "workerColumn": "S000"},
+        "source": inventory["source"],
         "aggregation": {"pointMergeDistanceM": 100, "minimumCohortSize": 50, "maximumCohortSize": 200, "algorithm": "deterministic sparse Voronoi sites; weighted 4D capacity-constrained Voronoi cohorts", "drivingModel": "straight-line at 13.4 m/s; OSRM enrichment pending"},
         "crosswalkRowsByStateFips": crosswalk_rows,
         "inputRows": counters["retainedRows"],

@@ -1,7 +1,7 @@
 {
-  "notes": "Expanded acquisition manifest with observed file sizes and SHA-256 hashes.",
+  "notes": "Observed US-only LODES8 JT01 source hashes. All workplace states use 2023 except Michigan (2021, latest available). TIGER/Line territory bounds include US Great Lakes waters.",
   "schemaVersion": "1.0.0",
-  "sourceSet": "nec-lodes8-jt01-2023",
+  "sourceSet": "nec-lodes8-jt01-2023-mi2021",
   "sources": [
     {
       "bytes": null,
@@ -86,6 +86,78 @@
           "url": "https://lehd.ces.census.gov/data/lodes/LODES8/de/de_xwalk.csv.gz"
         },
         {
+          "bytes": 28808607,
+          "filename": "il_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "dc18f7982ba0b17a890328b1c956fe38569957fcd70ebc155ff1daf7d5d915e5",
+          "state": "il",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/od/il_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 2035206,
+          "filename": "il_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "e4b051e28113ebf9cd23a148fcf2a4ef2f43035424be33ed0064559fc4511ec3",
+          "state": "il",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/od/il_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 6520989,
+          "filename": "il_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "c866df6ce59c6dc089bc2276f37acab4cef2b737971de9e5f1111491bfc0c5a5",
+          "state": "il",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/il/il_xwalk.csv.gz"
+        },
+        {
+          "bytes": 14735041,
+          "filename": "in_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "a4fdb2a6c93f9f417b4b6365cdc1f00074fc315c9a2f7361c0a9a5d2df838aaf",
+          "state": "in",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/od/in_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 1330909,
+          "filename": "in_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "11849b2b496c8e44b7e7a7ecc53e6c483d66368a4c43f1611ef3d3562e741263",
+          "state": "in",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/od/in_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 3545443,
+          "filename": "in_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "f9b77da4279150184d3dce7a1aca36f2aa83abb89577fa3cbc4a7b8fefebb43d",
+          "state": "in",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/in/in_xwalk.csv.gz"
+        },
+        {
+          "bytes": 8547049,
+          "filename": "ky_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "0dc7362b5c067a45b84234ee846217d41981d24ca4a7a63bd7f12ac72b8acffb",
+          "state": "ky",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/od/ky_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 1145141,
+          "filename": "ky_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "1ce49eccf02969bfe2e31ad51120db911ccda342e5d2d1f49b0571460509ae65",
+          "state": "ky",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/od/ky_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 2333131,
+          "filename": "ky_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "f0228bbc6fa9bd275dc331bb43bd963898f8d88e966236fe220f6d2394989cdb",
+          "state": "ky",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ky/ky_xwalk.csv.gz"
+        },
+        {
           "bytes": 15950159,
           "filename": "ma_od_main_JT01_2023.csv.gz",
           "role": "lodes-main",
@@ -156,6 +228,30 @@
           "sha256": "eb1c620bd4e5666563cccf440113fb9fba5ab7bb5e5663e6fa6cfc99ba9d4d4a",
           "state": "me",
           "url": "https://lehd.ces.census.gov/data/lodes/LODES8/me/me_xwalk.csv.gz"
+        },
+        {
+          "bytes": 20314731,
+          "filename": "mi_od_main_JT01_2021.csv.gz",
+          "role": "lodes-main",
+          "sha256": "2c28399f3febebc9741fc1a61df8343f4858c902e756707cef424cd01def1e61",
+          "state": "mi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/od/mi_od_main_JT01_2021.csv.gz"
+        },
+        {
+          "bytes": 576818,
+          "filename": "mi_od_aux_JT01_2021.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "859ad5d66cef882f10036d6e384dedbe17fdd3b583d321d645dd56d1231a14a3",
+          "state": "mi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/od/mi_od_aux_JT01_2021.csv.gz"
+        },
+        {
+          "bytes": 4509241,
+          "filename": "mi_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "e3a6a1ed60868a0eea04695b9fde0a0941ba18fddc8e65c58a621a710bdf60e2",
+          "state": "mi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/mi/mi_xwalk.csv.gz"
         },
         {
           "bytes": 2746393,
@@ -230,6 +326,30 @@
           "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ny/ny_xwalk.csv.gz"
         },
         {
+          "bytes": 26535944,
+          "filename": "oh_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "bba9616a18a15b2e0e10e3919b1c22733b5e6788013b340848497be9168639c3",
+          "state": "oh",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/od/oh_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 1531020,
+          "filename": "oh_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "02477189adeb0db6d39ea67a1ae4e6d8ba185aac73ef49e2d4b605be34582b06",
+          "state": "oh",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/od/oh_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 4872442,
+          "filename": "oh_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "702e399262b65ad65b6b8b7bfa99d342511eae435ce4856d6520cdc8b882d40a",
+          "state": "oh",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/oh/oh_xwalk.csv.gz"
+        },
+        {
           "bytes": 28554947,
           "filename": "pa_od_main_JT01_2023.csv.gz",
           "role": "lodes-main",
@@ -276,6 +396,30 @@
           "sha256": "ee3354c591a04f1a510278c8ea129833d5af98cd7d319c9e7ae094b601d4092b",
           "state": "ri",
           "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ri/ri_xwalk.csv.gz"
+        },
+        {
+          "bytes": 14310824,
+          "filename": "tn_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "835808af7e51d2430fb4f01da1d3cb59ae86ed1cf2539084966868c9dd094b52",
+          "state": "tn",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/od/tn_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 1559828,
+          "filename": "tn_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "1b081b19331212441deb3c17a19aaa509d85b9395843dbf47b82e2123a350315",
+          "state": "tn",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/od/tn_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 3170517,
+          "filename": "tn_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "d37135f2804d7976cbf3ebaaf2f36773b5a70c6ee72ceff74f5804c3530882cb",
+          "state": "tn",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/tn/tn_xwalk.csv.gz"
         },
         {
           "bytes": 16957878,
@@ -326,6 +470,30 @@
           "url": "https://lehd.ces.census.gov/data/lodes/LODES8/vt/vt_xwalk.csv.gz"
         },
         {
+          "bytes": 13893666,
+          "filename": "wi_od_main_JT01_2023.csv.gz",
+          "role": "lodes-main",
+          "sha256": "a6c87bbdcfd81fc04df399a8c72d34ba4a1e14eb3ced469aad7b7bf23e8efd3f",
+          "state": "wi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/od/wi_od_main_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 848733,
+          "filename": "wi_od_aux_JT01_2023.csv.gz",
+          "role": "lodes-aux",
+          "sha256": "832555af3e477d331eeeff841cc672697be83cf41e021633a972b8d90e40da2d",
+          "state": "wi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/od/wi_od_aux_JT01_2023.csv.gz"
+        },
+        {
+          "bytes": 3573750,
+          "filename": "wi_xwalk.csv.gz",
+          "role": "lodes-crosswalk",
+          "sha256": "d84a214235dae6d001391f6928771cc260dcc1787aaf594f4f17f8dde22f55e7",
+          "state": "wi",
+          "url": "https://lehd.ces.census.gov/data/lodes/LODES8/wi/wi_xwalk.csv.gz"
+        },
+        {
           "bytes": 2913762,
           "filename": "wv_od_main_JT01_2023.csv.gz",
           "role": "lodes-main",
@@ -355,18 +523,33 @@
         "ct",
         "dc",
         "de",
+        "il",
+        "in",
+        "ky",
         "ma",
         "md",
         "me",
+        "mi",
         "nh",
         "nj",
         "ny",
+        "oh",
         "pa",
         "ri",
+        "tn",
         "va",
         "vt",
+        "wi",
         "wv"
       ]
+    },
+    {
+      "bytes": 9954307,
+      "filename": "tl_2024_us_state.zip",
+      "id": "census-state-territory-boundary-2024",
+      "role": "westward-us-territory-intersection",
+      "sha256": "ad00cbe66c7177091b668cee202e93d4a1ddcee271c28d1c9f9874af59c04b92",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
     }
   ]
 }
