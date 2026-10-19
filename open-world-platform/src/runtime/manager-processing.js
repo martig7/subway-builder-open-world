@@ -6,6 +6,7 @@ import { createProcessingStallWatchdog, PROCESSING_STALL_VERSION } from './proce
 export const MANAGER_PROCESSING_VERSION = 'manager-processing-v1';
 export const MANAGER_NATIVE_INPUT_STREAM_VERSION = 'native-demand-input-stream-v1';
 export const MANAGER_FARE_STATIONS_VERSION = 'manager-fare-stations-v1';
+export const MANAGER_PROGRESS_VERSION = 'manager-calculation-progress-v1';
 const disabled = Object.freeze({ version: MANAGER_PROCESSING_VERSION, demandEnabled: false, savesEnabled: false, stationNamingEnabled: false, supported: false });
 const replacer = (_, value) => value instanceof Map ? { __openWorldType: 'Map', entries: [...value] }
   : value instanceof Set ? { __openWorldType: 'Set', entries: [...value] } : value;
@@ -44,16 +45,17 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
   if (!response.body?.getReader) throw Error('Manager demand streaming is unavailable');
   const reader = response.body.getReader(), decoder = new TextDecoder();
   const checkpoint = createFrameBudget();
-  let pending = '', result, complete = false, total = 0, fareStations = null, fareFailure = null, messages = 0;
+  let pending = '', result, complete = false, total = 0, fareStations = null, fareFailure = null, messages = 0, quoted = 0;
   const fareReplies = new Set();
   const message = async data => {
     if (complete) throw Error('Unexpected processing data after completion');
     if (data.type === 'error') throw Error(data.message ?? 'Manager demand calculation failed');
     if (data.type === 'progress') {
       if (typeof data.phase !== 'string' || !Number.isSafeInteger(data.completed) || data.completed < 0) throw Error('Invalid manager progress');
-      onProgress(data.phase, data.completed); return;
+      if (data.total != null && (!Number.isSafeInteger(data.total) || data.total < data.completed)) throw Error('Invalid manager progress total');
+      onProgress(data.phase, data.completed, { total: data.total }); return;
     }
-    onProgress('results', ++messages);
+    onProgress('results', ++messages, { activityOnly: !['open', 'value', 'items', 'entries', 'assignments'].includes(data.type) });
     if (data.type === 'assignments') { onAssignments(data.assignments); return; }
     if (data.type === 'reset-assignments') { onReset(); return; }
     if (data.type === 'fare-stations') {
@@ -88,12 +90,15 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
       }
     } else if (data.type === 'fare-requests') {
       if (!quoteFares) throw Error('The manager requested unavailable native fare quotes');
+      if (data.total != null && (!Number.isSafeInteger(data.total) || data.total < quoted + data.requests.length)) throw Error('Invalid fare progress total');
       const stations = data.stations ? new Map(data.stations) : fareStations;
       if (!stations) throw Error('The manager did not supply fare stations');
       const quotes = [];
+      onProgress('fares', quoted, { total: data.total });
       for (const { key, stationRoutes } of data.requests) {
         const quote = quoteFares(stationRoutes, stations);
         quotes.push([key, { total: quote?.total, revenueByRoute: quote?.revenueByRoute }]);
+        onProgress('fares', ++quoted, { total: data.total });
         await checkpoint();
       }
       const posting = Promise.resolve().then(() => reply({ sequence: data.sequence, quotes }))
@@ -134,11 +139,25 @@ export async function readManagerDemandResponse(response, { onAssignments = () =
  * never fall back to a heavy renderer calculation. */
 export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, now = Date.now,
   stallMs = 180_000,
+  setTimer = setTimeout, clearTimer = clearTimeout,
   routingWorkers = () => globalThis.__openWorldRoutingWorkers ?? 4 } = {}) {
   const base = new URL(baseUrl);
   if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1') throw Error('Manager processing requires the local tile server');
   let last = disabled, checkedAt = -Infinity, pendingSettings = null, disposed = false;
-  const active = new Set();
+  const active = new Map(), listeners = new Set();
+  let progressId = 0, lastJob = null, notifyTimer = null, notifiedAt = -Infinity;
+  const progress = () => ({ version: MANAGER_PROGRESS_VERSION,
+    jobs: [...active.values()].map(job => ({ ...job })), last: lastJob && { ...lastJob } });
+  const flushProgress = () => {
+    notifyTimer = null; notifiedAt = now();
+    if (!disposed) for (const listener of listeners) listener();
+  };
+  const notifyProgress = () => {
+    if (disposed || !listeners.size) return;
+    const wait = 250 - (now() - notifiedAt);
+    if (wait <= 0) { if (notifyTimer != null) clearTimer(notifyTimer); flushProgress(); }
+    else if (notifyTimer == null) notifyTimer = setTimer(flushProgress, wait);
+  };
   const journeyHandles = new Set();
   const settings = async ({ fresh = false } = {}) => {
     if (disposed) throw Error('Manager processing was disposed');
@@ -171,14 +190,27 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
     return response;
   }
   async function run(metadata, bytes, { onAssignments, onReset, quoteFares, context } = {}) {
-    const abort = new AbortController(); active.add(abort);
+    const abort = new AbortController(), job = { id: ++progressId, kind: metadata.kind,
+      tileId: metadata.input?.tileId ?? null, status: 'running', phase: 'starting', completed: 0, total: null,
+      startedAt: now(), updatedAt: now(), finishedAt: null, error: null };
+    active.set(abort, job); notifyProgress();
     const watchdog = createProcessingStallWatchdog({ stallMs });
     const signal = AbortSignal.any([abort.signal, watchdog.signal]);
-      let id, completedReplies = 0;
+    const advance = (phase, completed, details = {}) => {
+      watchdog.advance(phase, completed);
+      job.updatedAt = now();
+      if (!details.activityOnly && phase !== 'fare-replies') {
+        if (job.phase !== phase) { job.phase = phase; job.completed = 0; job.total = null; }
+        job.completed = Math.max(job.completed, Number.isFinite(completed) ? completed : 0);
+        if (Number.isSafeInteger(details.total) && details.total >= job.completed) job.total = details.total;
+      }
+      notifyProgress();
+    };
+    let id, completedReplies = 0;
     try {
       const begin = await request('/_processing/demand/begin', { version: MANAGER_PROCESSING_VERSION, ...metadata }, { signal });
       id = (await begin.json()).id;
-      watchdog.advance('begin-complete');
+      advance('starting', 0);
       if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid manager job identity');
       async function upload(bytes, lane = '') {
         let sequence = 0;
@@ -187,29 +219,37 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
           for await (const chunk of source) {
             if (chunk.byteLength > 1024 * 1024) throw Error('Manager demand input chunk exceeds its bound');
             await request('/_processing/demand/' + id + lane + '/chunk/' + sequence++, chunk, { signal, binary: true });
-            watchdog.advance('upload' + lane, sequence);
+            advance('upload' + lane, sequence);
           }
         } else if (source) {
           const data = source instanceof Uint8Array ? source : new Uint8Array(source);
           for (let start = 0; start < data.length; start += 512 * 1024) {
             await request('/_processing/demand/' + id + lane + '/chunk/' + sequence++, data.subarray(start, start + 512 * 1024), { signal, binary: true });
-            watchdog.advance('upload' + lane, sequence);
+            advance('upload' + lane, sequence, { total: Math.ceil(data.length / (512 * 1024)) });
           }
         }
       }
       if (context) await upload(context, '/context');
       if (!metadata.packagedTileId) await upload(bytes);
       const response = await request('/_processing/demand/' + id + '/run', {}, { signal });
-      return await readManagerDemandResponse(response, { onAssignments, onReset, quoteFares,
-        onProgress: watchdog.advance,
+      const result = await readManagerDemandResponse(response, { onAssignments, onReset, quoteFares,
+        onProgress: advance,
         reply: async value => {
           await request('/_processing/demand/' + id + '/reply', value,
             { signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]) });
-          watchdog.advance('fare-replies', ++completedReplies);
+          advance('fare-replies', ++completedReplies, { activityOnly: true });
         } });
+      job.status = 'completed';
+      return result;
+    } catch (error) {
+      job.status = abort.signal.aborted || disposed ? 'cancelled' : 'failed';
+      job.error = job.status === 'failed' ? String(error?.message ?? error).slice(0, 500) : null;
+      throw error;
     } finally {
       watchdog.dispose();
+      job.finishedAt = now(); if (!disposed) lastJob = { ...job };
       active.delete(abort);
+      notifyProgress();
       abort.abort();
       if (id) await fetchFn(new URL('/_processing/demand/' + id + '/abort', base), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(3000),
@@ -237,8 +277,11 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
   }
   return {
     origin: base.origin,
+    progress,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     settings, request: async (route, value, options) => (await request(route, value, options)).json(),
-    snapshot: () => ({ ...last, activeJobs: active.size, version: MANAGER_PROCESSING_VERSION, stallDetection: PROCESSING_STALL_VERSION }),
+    snapshot: () => ({ ...last, activeJobs: active.size, version: MANAGER_PROCESSING_VERSION, stallDetection: PROCESSING_STALL_VERSION,
+      progress: progress() }),
     async evaluateNative(bytes, input, { gzip = false, cacheMode = input.includeAssignments ? 'assignments' : null, packagedTileId = null, preparedCacheKey = null, managerOwnedJourneys = false } = {}) {
       const assignments = [];
       const result = await run({ kind: 'native-demand', input: { tileId: input.tileId }, contextFile: true,
@@ -267,7 +310,11 @@ export function createManagerProcessing({ baseUrl, fetchFn = globalThis.fetch, n
         () => nativeSaveJsonChunks(compact, { replacer }), { quoteFares: journeyFare });
     },
     streamJson: value => nativeSaveJsonChunks(value),
-    dispose() { for (const handle of journeyHandles) void handle.release(); disposed = true; for (const job of active) job.abort(); active.clear(); },
+    dispose() {
+      for (const handle of journeyHandles) void handle.release(); disposed = true;
+      if (notifyTimer != null) clearTimer(notifyTimer); notifyTimer = null; listeners.clear();
+      for (const abort of active.keys()) abort.abort(); active.clear(); lastJob = null;
+    },
   };
 }
 

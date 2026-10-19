@@ -1,3 +1,5 @@
+import { CalculationProgress } from './calculation-progress.js';
+
 export function UltraSpeedControl({ React, simulation, id = 'open-world-cached-simulation', hideTrains = true }) {
   const h = React.createElement;
   const [state, setState] = React.useState(() => simulation.snapshot());
@@ -19,5 +21,6 @@ export function UltraSpeedControl({ React, simulation, id = 'open-world-cached-s
         : state?.enabled && state.activeForecastOnly ? 'Ultra speed is running on this city’s forecast. Preparing the rest of the World in the background…'
         : state?.enabled && (state.forecastOnly || state.backgroundCalculating) ? 'Simulation is running on the previous forecast. Updating journeys in the background…'
         : state?.enabled ? `${(state.assignedPops ?? 0).toLocaleString()} pop groups assigned · ${Math.round(state.dailyRidership ?? 0).toLocaleString()} estimated daily rides`
-        : 'Native simulation')));
+        : 'Native simulation')),
+    h(CalculationProgress, { React, progress: state?.calculationProgress }));
 }

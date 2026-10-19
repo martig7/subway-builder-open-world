@@ -9,7 +9,7 @@ export async function pipelineManagerFares({ requests, stations, sharedStations,
     while (offset < requests.length && pending.size < window) {
       const batch = requests.slice(offset, offset + batchSize), id = sequence++;
       pending.set(id, batch);
-      await send({ type: 'fare-requests', sequence: id, ...(sharedStations ? {} : { stations }), requests: batch });
+      await send({ type: 'fare-requests', sequence: id, total: requests.length, ...(sharedStations ? {} : { stations }), requests: batch });
       offset += batch.length;
     }
     let timer;

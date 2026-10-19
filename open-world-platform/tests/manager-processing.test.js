@@ -103,6 +103,8 @@ test('cross-demand sends each fare station once across multiple native quote bat
  const frames=[];let calls=0;const fare=(_routes,lookup)=>{assert.ok(lookup.size>=2);calls++;return{total:2,revenueByRoute:{}}};
  await helper({kind:'cross-mode-share',inputFile:true,quoteFares:true,fareStations:'manager-fare-stations-v1'},new TextEncoder().encode(JSON.stringify(request,processingReplacer)),fare,null,frames);
  const batches=frames.filter(f=>f.type==='fare-requests');assert.ok(batches.length>1);
+ assert.ok(batches.every(batch=>batch.total===calls),'each fare window reports the complete native quote denominator');
+ assert.deepEqual(frames.filter(f=>f.type==='progress'&&f.phase==='allocation').map(f=>f.completed),[0,1]);
  const sent=frames.flatMap(f=>f.stations??[]).map(([id])=>id);
  assert.equal(sent.length,new Set(sent).size,'station tables must not repeat with every quote batch');
  assert.ok(calls>64);

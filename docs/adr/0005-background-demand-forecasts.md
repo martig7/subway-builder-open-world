@@ -98,6 +98,15 @@ Candidate preparation uses persistent workers and batches of 16 cohorts, retaini
 one routing context and bounded search cache per worker. Native chronological
 capacity allocation also yields progress every 16 cohorts before assignments are
 published. Work order, seat ownership and fare arithmetic remain unchanged.
+
+The Map rendering settings panel subscribes to transient manager progress: the
+current stage, completed count, known stage total, elapsed time and last activity.
+Stages without a known total show counts without a percentage. Notifications are
+coalesced to avoid re-rendering for every fare quote. These scalar counters retain
+no demand records or paths and are not saved. Completing a manager job does not
+claim that World journey preparation has finished; publication and forecast-only
+state remain visible separately. Active work takes precedence over a prior error.
+
 There is no whole-job deadline: a routing worker fails after two minutes without
 completing a cohort, upload/output phases after three minutes without progress,
 and a fare window after one minute without a reply. Repeated progress positions cannot

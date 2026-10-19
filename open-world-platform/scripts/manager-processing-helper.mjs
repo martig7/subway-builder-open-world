@@ -139,7 +139,9 @@ async function main() {
       if (sharedStations) for (let start = 0; start < Math.max(1, fares.stations.length); start += 128)
         await emit({ type: 'fare-stations', stations: fares.stations.slice(start, start + 128) });
       const quotes = await pipelineManagerFares({ ...fares, sharedStations, send: emit, nextReply });
+      await emit({ type: 'progress', phase: 'allocation', completed: 0 });
       result = finishCrossTileModeShares(prepared, quotes);
+      await emit({ type: 'progress', phase: 'allocation', completed: 1 });
     }
     replies.close();
     if (failure) throw failure;

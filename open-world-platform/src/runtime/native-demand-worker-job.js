@@ -49,7 +49,7 @@ export async function runNativeDemandWorkerJob({ bytes, gzip = false, input, cac
             if (!Array.isArray(value.assignments) || value.profile?.hourly?.length !== 24) throw new Error('Invalid demand cache chunk');
             cachedProfile = merge(cachedProfile, value.profile);
             if (cacheMode === 'assignments') await emitAssignments(value.assignments);
-            await onProgress({ phase: 'native-cache', completed: index + 1 });
+            await onProgress({ phase: 'native-cache', completed: index + 1, total: manifest.chunks });
           }
           return { status: 'cached', profile: merge.finalize(cachedProfile), diskCache: 'hit', cacheBytes: manifest.bytes, cacheKey: manifest.key };
         }

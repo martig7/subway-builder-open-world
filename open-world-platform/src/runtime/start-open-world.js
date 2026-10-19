@@ -1032,8 +1032,16 @@ export function startOpenWorld({
       const state = tileSimulationHandoff.mode.snapshot();
       const requested = modePreferences.snapshot().ultraHighSpeed;
       const startup = diagnostics.startupDemandSettlement;
+      const managerProgress = managerProcessing.progress();
+      const calculationProgress = { ...managerProgress, status: startup?.status,
+        jobs: managerProgress.jobs.map(job => ({ ...job,
+          tileName: tileCatalog.tiles.find(tile => (tile.gameCityCode ?? tile.id) === job.tileId)?.name })),
+        preparing: ['queued', 'preparing', 'waiting-for-memory'].includes(startup?.status)
+          || Boolean(state.backgroundCalculating || session?.modeShareInvalidation.snapshot().running),
+        forecastOnly: state.forecastOnly,
+        error: startup?.status === 'failed' ? startup.error : state.error };
       if (requested && !state.enabled && !tileSimulationHandoff.isPending() && startup?.status === 'failed') {
-        return { ...state, enabled: requested, status: 'error', error: startup.error };
+        return { ...state, enabled: requested, status: 'error', error: startup.error, calculationProgress };
       }
       return { ...state, enabled: requested,
         backgroundError: state.enabled && startup?.status === 'failed' ? startup.error : null,
@@ -1041,6 +1049,7 @@ export function startOpenWorld({
         backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && forecastForTile(currentCityCode())
           && (startup?.status === 'preparing' || session?.modeShareInvalidation.snapshot().running))),
         nativeFallback: !state.enabled && demandForecast.snapshot().owned,
+        calculationProgress,
         status: requested && !state.enabled && !state.error && state.status !== 'error' ? 'restoring' : state.status };
     },
     subscribe(listener) {
@@ -1048,7 +1057,8 @@ export function startOpenWorld({
       simulationControlListeners.add(listener);
       const unsubscribeMode = tileSimulationHandoff.mode.subscribe(notify);
       const unsubscribePreference = modePreferences.subscribe(notify);
-      return () => { simulationControlListeners.delete(listener); unsubscribeMode(); unsubscribePreference(); };
+      const unsubscribeProgress = managerProcessing.subscribe(notify);
+      return () => { simulationControlListeners.delete(listener); unsubscribeMode(); unsubscribePreference(); unsubscribeProgress(); };
     },
     async setEnabled(value) {
       modePreferences.setUltraHighSpeed(value);
