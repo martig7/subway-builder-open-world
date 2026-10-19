@@ -123,7 +123,7 @@ test('mod panel attachment replaces the previous generation and disposal restore
   const jsx = (type, props, key) => ({ type, props, key }), jsxs = (...args) => jsx(...args);
   const runtime = { jsx, jsxs }, owner = Symbol.for('open-world.ultra-route-panel');
   let retired = 0;
-  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v2-save-bootstrap', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
+  runtime.jsx = Object.assign(() => {}, { [owner]: { version: 'ultra-route-panel-v3-departure-peaks', dispose() { retired++; runtime.jsx = jsx; runtime.jsxs = jsxs; } } });
   const bindings = { jsxRuntime: runtime }, React = { createElement: jsx };
   const panel = attachUltraRoutePanel({ React, bindings, simulation: {}, getStatistics: () => null });
   assert.equal(retired, 1); assert.notEqual(runtime.jsx, jsx); assert.notEqual(runtime.jsxs, jsxs);

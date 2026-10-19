@@ -64,8 +64,9 @@ test('Peak UI exposes the option and puts each peak clock in parentheses beside 
     useUi: () => ({ pushNavStateInGroup: (...args) => changes.push(args) }), getTimeOfDayRanges: () => [{ key: 'morning', start: 7, end: 10 }] };
   const node = UltraRouteStatistics({ React, bindings, getStatistics: () => statistics, view: 'utilization', route });
   const text = JSON.stringify(node);
+  const content = node => Array.isArray(node) ? node.map(content).join('') : node && typeof node === 'object' ? content(node.children) : node == null ? '' : String(node);
   assert.match(text, /"value":"peak"/);
-  assert.match(text, /A → B \(07:00\)/);
-  assert.match(text, /B → C \(08:05\)/);
+  assert.match(content(node), /A → B \(07:00\)/);
+  assert.match(content(node), /B → C \(08:05\)/);
   assert.match(text, /100.0%/);
 });

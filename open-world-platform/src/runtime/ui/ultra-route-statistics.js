@@ -1,8 +1,9 @@
 import { routeLoadStatisticsView } from '../route-load-statistics.js';
 
-export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v3-departure-peaks';
+export const ULTRA_ROUTE_PANEL_VERSION = 'ultra-route-panel-v4-visible-peak-times';
 const OWNER = Symbol.for('open-world.ultra-route-panel');
 const VIEWS = new Map([['RouteLoadView', 'load'], ['RouteUtilizationView', 'utilization'], ['RouteReliabilityView', 'reliability']]);
+const peakClock = seconds => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
 
 export function routeStatisticDirections(route, stations) {
   const byNode = new Map(stations.flatMap(s => s.stNodeIds.map(n => [n, s])));
@@ -59,7 +60,10 @@ export function UltraRouteStatistics({ React, bindings, getStatistics, view, rou
         const value = view === 'load' ? s.passengers : s.utilizationPercent;
         const width = view === 'load' ? maximum > 0 ? value / maximum * 100 : 0 : value ?? 0;
         return h('div', { key: s.comboIdx, className: 'flex flex-col gap-1', 'data-ultra-section': s.comboIdx },
-          h('div', { className: 'flex justify-between gap-2' }, h('span', { className: 'min-w-0 truncate' }, `${byNode.get(s.fromNode) ?? '—'} → ${byNode.get(s.toNode) ?? '—'}${peak && s.peakTimeSeconds != null ? ` (${String(Math.floor(s.peakTimeSeconds / 3600)).padStart(2, '0')}:${String(Math.floor(s.peakTimeSeconds % 3600 / 60)).padStart(2, '0')})` : ''}`), h('span', { className: 'tabular-nums shrink-0' }, format(value))),
+          h('div', { className: 'flex justify-between gap-2' },
+            h('span', { className: 'min-w-0 break-words' }, `${byNode.get(s.fromNode) ?? '—'} → ${byNode.get(s.toNode) ?? '—'}`,
+              peak && s.peakTimeSeconds != null && h('span', { className: 'whitespace-nowrap' }, ` (${peakClock(s.peakTimeSeconds)})`)),
+            h('span', { className: 'tabular-nums shrink-0' }, format(value))),
           h('div', { className: 'h-2 rounded bg-muted overflow-hidden' }, h('div', { className: 'h-full rounded', style: { width: `${Math.min(100, Math.max(0, width))}%`, backgroundColor: route.color ?? '#60a5fa' } })));
       })));
 }
