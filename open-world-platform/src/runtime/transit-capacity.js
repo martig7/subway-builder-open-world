@@ -1,7 +1,7 @@
 import { nextServiceDeparture } from './scheduled-transit-service.js';
 
 export const TRANSIT_CAPACITY_VERSION = 'scheduled-segment-capacity-v3-consistent-forecast-inputs';
-const MAX_SEGMENT_RESERVATIONS = 500000;
+const MAX_OWN_SEGMENT_RESERVATIONS = 500000;
 const routeVersion = route => JSON.stringify([route.stNodeIds, route.stComboTimings,
   route.configuredServiceCount ?? route.serviceCount, route.timetableSchedule, route.capacityPerTrain]);
 export function capacityRouteVersions(profiles) {
@@ -73,8 +73,11 @@ export function createTransitCapacityLedger({ networkProfiles = {}, reservations
   return { stats, nextOffer,
     commit(offer, mass) {
       if (!(mass > 0) || mass > offer.seats) throw new Error('Invalid transit seat reservation');
-      const newKeys = new Set(offer.bookings.filter(b => !loads.has(b.key)).map(b=>b.key));
-      if (loads.size + newKeys.size > MAX_SEGMENT_RESERVATIONS) throw new Error('Transit capacity ledger limit reached');
+      // Imported claims are already-valid allocations owned by other sources.
+      // Bound this job's output independently: a large shared budget must not
+      // forbid even an existing departure with available seats.
+      const newKeys = new Set(offer.bookings.filter(b => !own.has(b.key)).map(b=>b.key));
+      if (own.size + newKeys.size > MAX_OWN_SEGMENT_RESERVATIONS) throw new Error('Transit reservation output limit reached');
       for (const b of offer.bookings) {
         loads.set(b.key, (loads.get(b.key) ?? 0) + mass);
         const prior = own.get(b.key);
