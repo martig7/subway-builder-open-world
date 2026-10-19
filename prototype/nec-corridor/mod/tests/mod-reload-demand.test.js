@@ -181,9 +181,10 @@ test('hot reload evaluates and caches commute demand when the public city getter
   console.debug = (...args) => debugEvents.push(args);
   console.info = () => {};
   console.log = () => {};
+  let mod;
   try {
     const openingMoney = state.money;
-    startOpenWorld({
+    mod = startOpenWorld({
       definition,
       catalogSource,
       artifacts: {
@@ -207,7 +208,11 @@ test('hot reload evaluates and caches commute demand when the public city getter
         && event?.phase === 'cross-mode-share'
         && event.status === 'recalculated'
       ));
-      if (evaluated && recalculated) break;
+      // Runtime telemetry precedes compact forecast publication and the
+      // startup controller's final diagnostics.
+      if (evaluated && recalculated
+        && mod.diagnostics.latestCrossModeShare?.tileId === activeTileId
+        && mod.diagnostics.compactDemandForecast().ready) break;
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     const evaluated = debugEvents.find(([prefix, event]) => (
@@ -232,16 +237,17 @@ test('hot reload evaluates and caches commute demand when the public city getter
     assert.equal(state.financialHistory.currentHourExpenses, 0);
 
     assert.equal(typeof hooks.hourChange, 'function');
-    let paidHour = null;
-    for (let hour = 9; hour <= 32 && state.money === openingMoney; hour++) {
-      state.timeConfig.elapsedSeconds = hour * 3_600;
-      hooks.hourChange(hour);
-      for (let attempt = 0; attempt < 20 && state.money === openingMoney; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-      }
-      if (state.money > openingMoney) paidHour = hour;
-    }
-    assert.ok(paidHour !== null, 'an eligible hourly tick must post inactive-tile revenue');
+    assert.equal(mod.diagnostics.compactDemandForecast().ready, true,
+      'the replacement forecast must be published before advancing the clock');
+    const openingReport = await mod.diagnostics.revenueSnapshot();
+    assert.ok(openingReport.inactiveEstimatedDailyRevenue > 0);
+    // A complete day exercises every departure without depending on its hour.
+    state.timeConfig.elapsedSeconds += 24 * 3_600;
+    const paidHour = state.timeConfig.elapsedSeconds / 3_600;
+    hooks.hourChange(paidHour);
+    await new Promise(setImmediate);
+    assert.equal(state.money, openingMoney + openingReport.inactiveEstimatedDailyRevenue,
+      'the compact forecast must post exactly one day of inactive-tile revenue');
     assert.equal(state.financialHistory.currentHourExpenses, 0, 'the mod must never post expenses');
 
     const moneyAfterFirstReceipt = state.money;
@@ -253,9 +259,12 @@ test('hot reload evaluates and caches commute demand when the public city getter
     assert.equal(revenueReport.lifecycle.observedCityCode, activeTileId);
     assert.equal(revenueReport.lifecycle.ready, true);
     assert.ok(revenueReport.inactiveEstimatedDailyRevenue > 0);
-    assert.equal(revenueReport.lastPosting.status, 'already-posted');
-    assert.equal(revenueReport.latestSettlement.backgroundRevenue, 0);
+    assert.equal(mod.diagnostics.compactDemandForecast().postedRevenue,
+      openingReport.inactiveEstimatedDailyRevenue);
+    assert.equal(revenueReport.lastPosting, null, 'legacy accrual must not post beside the forecast owner');
+    assert.equal(revenueReport.latestSettlement, null, 'legacy settlement must not post beside the forecast owner');
   } finally {
+    mod?.dispose();
     globalThis.SubwayBuilderAPI = previous.api;
     globalThis.__subwayBuilder_storeCallbacks__ = previous.callbacks;
     globalThis.fetch = previous.fetch;
