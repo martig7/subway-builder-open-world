@@ -142,7 +142,9 @@ def maps(args):
     producers = []
     for shard in range(2):
         command = ["docker", "run", "--rm", "--name", f"nec-madison-maps-{shard}-20261019", "--memory", "16g", "--cpus", "8",
-                   "--volume", f"{NEC}:/work", "--volume", f"nec-madison-planetiler-{shard}-20261019:/planetiler-data",
+                   "--volume", f"{NEC}:/work", "--volume", f"{ROOT / 'map-creator/src'}:/map-creator-src:ro",
+                   "--env", "PYTHONPATH=/map-creator-src",
+                   "--volume", f"nec-madison-planetiler-{shard}-20261019:/planetiler-data",
                    "--env", f"NEC_DEPOT_TILE_IDS={','.join(tile_ids[shard::2])}", DEPOT, "python", "/work/depot/generate_nec.py"]
         with (ROOT / f"map-shard-{shard}.log").open("ab", buffering=0) as log:
             producers.append(subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT))

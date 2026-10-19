@@ -11,7 +11,7 @@ import shutil
 import time
 from pathlib import Path
 
-from depot.maps import MapGen
+from open_world_map_creator.maps.depot_snapshot import SnapshotMapGen as MapGen
 from pyproj import Transformer
 
 

@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 $prototypeRoot = $PSScriptRoot
 $osmDirectory = Join-Path $prototypeRoot 'raw-data\osm'
 $nyOsmDirectory = Join-Path $prototypeRoot '..\ny-state\raw-data\osm'
+$mapCreatorSourceRoot = [System.IO.Path]::GetFullPath((Join-Path $prototypeRoot '..\..\map-creator\src'))
 $image = 'kc-two-tile-depot:ef4ab40'
 $sources = @((Get-Content -LiteralPath (Join-Path $prototypeRoot 'config\osm.sources.json') -Raw | ConvertFrom-Json).sources | ForEach-Object {
     @{ Name = $_.filename; Url = $_.url }
@@ -42,6 +43,8 @@ if (-not $SkipDepot) {
     if ($Tile) { $env:NEC_DEPOT_TILE_IDS = ($Tile -join ',') }
     & docker run --rm --memory 16g --cpus 8 `
         --volume "${prototypeRoot}:/work" `
+        --volume "${mapCreatorSourceRoot}:/map-creator-src:ro" `
+        --env 'PYTHONPATH=/map-creator-src' `
         --volume 'kc-two-tile-planetiler-data:/planetiler-data' `
         --env "NEC_DEPOT_TILE_IDS=$($Tile -join ',')" `
         $image python /work/depot/generate_nec.py
