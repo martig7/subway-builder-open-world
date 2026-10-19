@@ -8,7 +8,8 @@ import { NativeRevenueAccrual } from '../src/runtime/native-revenue-accrual.js';
 import { calculateCrossTileModeShares, inspectCrossTileModeChoice } from '../src/runtime/cross-tile-mode-choice.js';
 import { createDerivedDemandCache, derivedDemandContextKey } from '../src/runtime/derived-demand-cache.js';
 
-async function fixture({ diskCodec = false } = {}) {
+async function fixture({ diskCodec = false, withCapacity = false } = {}) {
+  const activeTileId = withCapacity ? 'BOSTON' : 'SOUTH';
   const records = new Map();
   const store = { read: async key => structuredClone(records.get(key) ?? null),
     write: async (key, value) => { records.set(key, structuredClone(value)); } };
@@ -42,6 +43,10 @@ async function fixture({ diskCodec = false } = {}) {
     routes: [{ id: 'R', idealTrainCount: 2, stNodes: [{ id: 'home-node' }, { id: 'work-node' }],
       stComboTimings: [{ stNodeIndex: 0, arrivalTime: 0, departureTime: 20 }, { stNodeIndex: 1, arrivalTime: 600, departureTime: 620 }] }],
     trains: [], tracks: [], trackGroups: [] });
+  if (withCapacity) {
+    Object.assign(game.native.routes[0], { trainType: 'fixture', carsPerTrain: 3 });
+    game.captureTrainTypes = () => [{ id: 'fixture', stats: { capacityPerCar: 50 } }];
+  }
   const create = currentGame => {
     currentGame.capturePathfindingRules = () => currentGame.native.routingRules ?? {};
     return new WorldTileRuntime({ game: currentGame, worldState, tilePackages, derivedDemandCache: cache,
@@ -51,10 +56,10 @@ async function fixture({ diskCodec = false } = {}) {
       { id: 'SOUTH', column: 0, row: 1, bounds: [-71.2, 42.1, -70.9, 42.3] },
     ] }, revenueAccrual: new NativeRevenueAccrual({ adapter: currentGame }), backgroundNativeExpenses: false,
     evaluateCrossModeShares: input => { calls.cross++; return calculateCrossTileModeShares(input); },
-    initialWorld: { activeTileId: 'SOUTH', cohorts: [] } });
+    initialWorld: { activeTileId, cohorts: [] } });
   };
   const original = create(game);
-  await original.boot('startup-cache', 'SOUTH');
+  await original.boot('startup-cache', activeTileId);
   await original.recalculateCrossTileModeShare({ reason: 'startup' });
   await worldState.save(original.world);
   const saved = structuredClone(game.native);
@@ -70,6 +75,11 @@ async function fixture({ diskCodec = false } = {}) {
   return { coldLoad, identity, cache, records, original, saved, tilePackages };
 }
 
+test('active global-network captures retain the native train-type capacity catalog', async () => {
+  const { original } = await fixture({ withCapacity: true });
+  assert.equal(original.world.tiles.BOSTON.networkProfile.routes[0].capacityPerTrain, 150);
+});
+
 test('cold startup reuses derived demand after a finance-blind World Record load without routing again', async () => {
   const { coldLoad, original, saved } = await fixture();
   const { runtime, game, result, calls } = await coldLoad();
@@ -79,8 +89,23 @@ test('cold startup reuses derived demand after a finance-blind World Record load
   assert.equal(runtime.world.backgroundNativeFinance.tileRevenueProfiles.BOSTON.dailyRevenue,
     original.world.backgroundNativeFinance.tileRevenueProfiles.BOSTON.dailyRevenue);
   assert.deepEqual(runtime.world.crossPopModeChoices, original.world.crossPopModeChoices);
+  const demand = await original.getCrossDemand(original.world.activeTileId);
+  const beforePanel = original.inspectCrossTileModeChoice(demand, 0);
+  assert.equal(beforePanel.calculationVersion, 'cross-mode-choice-calculation-v1');
+  assert.deepEqual(runtime.inspectCrossTileModeChoice(demand, 0), beforePanel,
+    'disk-cache adoption must restore the actual calculation without rerouting');
+  assert.equal(runtime.world.crossModeChoiceCalculations, undefined, 'receipts remain disposable, outside World persistence');
   assert.equal(game.native.wallet, saved.wallet, 'cache adoption must not restore or post money');
   assert.deepEqual(game.native.financialHistory, saved.financialHistory);
+});
+
+test('passive forecast reuse restores missing disposable calculation details', async () => {
+  const { original } = await fixture();
+  const demand = await original.getCrossDemand(original.world.activeTileId);
+  const expected = original.inspectCrossTileModeChoice(demand, 0);
+  original.crossModeChoiceCalculations = null;
+  await original.recalculateCrossTileModeShare({ reason: 'startup' });
+  assert.deepEqual(original.inspectCrossTileModeChoice(demand, 0), expected);
 });
 
 for (const activePrepared of [false, true])

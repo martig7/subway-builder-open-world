@@ -69,6 +69,7 @@ export async function prepareManagerRoutes(input, { workers = 2, WorkerClass = W
       for (const [key, value] of Object.entries(batch.routingStats ?? {})) if (typeof value === 'number') routingStats[key] = (routingStats[key] ?? 0) + value;
     }
     return { entries, networkProfiles: input.networkProfiles, capacityBudget: input.capacityBudget,
+      recordModeChoiceCalculations: input.recordModeChoiceCalculations,
       fareRequests: [...requests.values()], stations: [...stations], routingStats };
   } finally { stopped = true;for (const timer of timers) clearTimeout(timer); await Promise.all(running.map(worker => worker.terminate())); }
 }

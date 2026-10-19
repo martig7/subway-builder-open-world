@@ -16,6 +16,13 @@ balances, receipts, lifetime totals, or paid-through cursors. Its key validates
 World identity, deterministic network/service, fares/rules, artifact identities,
 and demand revisions. Moving train phases and the current clock are excluded.
 
+Published cross-demand calculations also carry disposable, versioned receipts
+for their scheduled costs, assigned paths, seat queues, and rejected transit
+choices. The demand panel reads those exact results instead of rerouting against
+live train phases. Receipts travel with the full derived-demand cache, remain
+outside the World Record and Native Save, and retain neither routing graphs nor
+seat ledgers. A resumed forecast restores its receipts before presenting details.
+
 At map readiness, a matching compact forecast can enable cached ticks immediately;
 assignments and full forecasts rebuild in the background. On a cache miss, a
 compact active-city rate profile carried by that exact Native Save can bootstrap

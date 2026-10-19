@@ -3,7 +3,8 @@ import { assertWorld, createWorld, deepCopy, migrateWorldTileSet } from './world
 import { projectCrossDemandExtensions } from './cross-demand-extension-projection.js';
 import { createFrameBudget } from './frame-budget.js';
 import { CROSS_COMMUTE_SETTLEMENT_VERSION, advanceCommutesTo, applyModeShares, projectCommuteBacklogs, projectCommutesByTile, projectCommutesForTile, rebaseCommutesTo, recordObservedDeparture, registerCommuteCatalog, reconcileExtensionCommuteFlows } from './cross-tile-commute-engine.js';
-import { calculateCrossTileModeShares, createNetworkProfile, inspectCrossTileModeChoice, inspectCrossTileTransitPath, CROSS_ROUTING_CACHE_VERSION } from './cross-tile-mode-choice.js';
+import { calculateCrossTileModeShares, createNetworkProfile, inspectRecordedCrossTileModeChoice, inspectCrossTileTransitPath, CROSS_ROUTING_CACHE_VERSION } from './cross-tile-mode-choice.js';
+import { CROSS_MODE_CHOICE_CALCULATION_VERSION } from './cross-mode-choice-calculation.js';
 import {
   NetworkProjection,
   CANONICAL_NETWORK_PRESENTATION_VERSION,
@@ -262,6 +263,7 @@ export class WorldTileRuntime {
     this.nativeRevenueCompilation = null;
     this.nativeCapacityAllocations = new Map();
     this.crossCapacityAllocation = null;
+    this.crossModeChoiceCalculations = null;
     this.lastNativeRevenuePosting = null;
     this.stagedNativeRecovery = null;
   }
@@ -361,7 +363,8 @@ export class WorldTileRuntime {
       );
       if ((!tile.networkProfile || profileNeedsNativeTimings)
         && Array.isArray(data?.stations) && Array.isArray(data?.routes) && Array.isArray(data?.trains)) {
-        tile.networkProfile = createNetworkProfile({ tileId, stations: data.stations, routes: data.routes, trains: data.trains });
+        tile.networkProfile = createNetworkProfile({ tileId, stations: data.stations, routes: data.routes, trains: data.trains,
+          trainTypes: this.game.captureTrainTypes?.() ?? [] });
       }
     }
     assertWorld(this.world, this.tileIds);
@@ -813,17 +816,12 @@ export class WorldTileRuntime {
   }
   inspectCrossTileModeChoice(crossDemand, popIndex) {
     this.#requireBooted();
+    const published = this.crossModeChoiceCalculations;
+    if (!published || published.demandKey !== this.getCrossDemandKey()
+      || published.revision !== this.world.crossModeShare?.revision) return null;
     const networkProfiles = Object.fromEntries(Object.entries(this.world.tiles).map(([id, tile]) => [id, tile.networkProfile]).filter(([, profile]) => profile));
-    return inspectCrossTileModeChoice({
-      crossDemand,
-      popIndex,
-      networkProfiles,
-      gatewayCatalog: this.world.gatewayCatalog,
-      tileCatalog: this.tileCatalog,
-      fare: this.world.farePolicy?.fare ?? 0,
-      journeyFare: (stationRoutes, stationById) => this.#quoteJourneyFare(stationRoutes, stationById),
-      requestedDepartureSeconds: this.world.elapsedSeconds,
-    });
+    return inspectRecordedCrossTileModeChoice({ crossDemand, popIndex, networkProfiles,
+      calculations: published.calculations, modes: this.world.crossPopModeChoices?.[crossDemand.pops[popIndex]?.[0]] });
   }
   #notify(event) {
     if (this.listeners.size === 0) return;
@@ -1221,13 +1219,16 @@ export class WorldTileRuntime {
           if (this.crossCapacityAllocation) this.crossCapacityAllocation.isCurrent = transaction.isCurrent;
         }
       }
-      if (!force && PASSIVE_RECALCULATION_REASONS.has(reason) && passiveCacheReady) {
+      const hasPublishedCalculations = Object.keys(this.world.crossPopModeChoices ?? {}).length === 0
+        || (this.crossModeChoiceCalculations?.calculations?.version === CROSS_MODE_CHOICE_CALCULATION_VERSION
+          && this.crossModeChoiceCalculations.revision === this.world.crossModeShare?.revision);
+      if (!force && PASSIVE_RECALCULATION_REASONS.has(reason) && passiveCacheReady && hasPublishedCalculations) {
         const result = { ...this.world.crossModeShare, status: 'cached', reason, day };
         this.telemetry({ phase: 'cross-mode-share', ...result });
         return result;
       }
       if (!force && !this.nativeRevenueCompilation && reason === 'daily' && day != null && this.world.crossModeShare?.day === day
-        && this.world.crossModeShare?.contextKey === currentContextKey) {
+        && this.world.crossModeShare?.contextKey === currentContextKey && hasPublishedCalculations) {
         return { status: 'already-current', ...this.world.crossModeShare };
       }
       await this.#captureAuthoritativeGlobals(this.world);
@@ -1311,7 +1312,7 @@ export class WorldTileRuntime {
       const crossIdentity = this.tilePackages.crossDemandCacheIdentity?.();
       const allocationKey = JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
         this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]);
-      if (!force && this.crossCapacityAllocation?.key === allocationKey && this.crossCapacityAllocation.isCurrent()) {
+      if (!force && hasPublishedCalculations && this.crossCapacityAllocation?.key === allocationKey && this.crossCapacityAllocation.isCurrent()) {
         const result = { ...this.world.crossModeShare, status: 'cached', reason, day, tileId, nativeFinanceProfile, backgroundFinance,
           allocationReuse: TILE_DEMAND_ALLOCATION_REUSE_VERSION };
         this.telemetry({ phase: 'cross-mode-share', ...result });
@@ -1344,6 +1345,7 @@ export class WorldTileRuntime {
           if (!current()) return cancelled();
           if (cached?.version === STARTUP_DERIVED_DEMAND_CACHE_VERSION && cached.kind === 'cross-choices'
             && Array.isArray(cached.totals) && Array.isArray(cached.transitJourneys)
+            && cached.modeChoiceCalculations?.version === CROSS_MODE_CHOICE_CALCULATION_VERSION
             && cached.popModeChoices && typeof cached.popModeChoices === 'object') {
             // Reapply only choices into the live commuter ledger. Its positions,
             // accrued revenue, and cursors remain owned by the loaded session.
@@ -1364,6 +1366,8 @@ export class WorldTileRuntime {
             this.world.commuteNextActivityHour = staged.commuteNextActivityHour;
             this.world.commuteLedgerSchemaVersion = staged.commuteLedgerSchemaVersion;
             Object.assign(this.world.crossModeShare, { capacityReservations: cached.capacityReservations });
+            this.crossModeChoiceCalculations = { demandKey: this.getCrossDemandKey(), revision: this.world.crossModeShare.revision,
+              calculations: cached.modeChoiceCalculations };
             capacityTransaction.commit(cached);
             this.crossCapacityAllocation = { key: JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
               this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]), isCurrent: capacityTransaction.isCurrent };
@@ -1383,6 +1387,7 @@ export class WorldTileRuntime {
         return { status: 'no-cross-demand', reason, day, nativeFinanceProfile, backgroundFinance };
       }
       const calculated = await evaluateCrossModeShares({
+        recordModeChoiceCalculations: true,
         capacityBudget, capacityScope: `open-world:${this.getNativeSessionId() ?? this.world.worldId}`,
         worldId: this.world.worldId,
         crossDemand,
@@ -1406,11 +1411,14 @@ export class WorldTileRuntime {
         contextKey: crossModeShareContextKey(this.world),
       });
       Object.assign(this.world.crossModeShare, { capacityReservations: calculated.capacityReservations });
+      this.crossModeChoiceCalculations = { demandKey: this.getCrossDemandKey(), revision: this.world.crossModeShare.revision,
+        calculations: calculated.modeChoiceCalculations };
       this.crossCapacityAllocation = { key: JSON.stringify([crossModeShareContextKey(this.world), crossIdentity,
         this.getNativeSessionId(), this.world.gatewayCatalog, this.tileCatalog]), isCurrent: capacityTransaction.isCurrent };
       if (diskKey) {
         try { await this.derivedDemandCache.write(diskKey, { version: STARTUP_DERIVED_DEMAND_CACHE_VERSION,
           capacityReservations: calculated.capacityReservations, capacityVersion: calculated.capacityVersion,
+          modeChoiceCalculations: calculated.modeChoiceCalculations,
           kind: 'cross-choices', totals: [...calculated.totals], transitJourneys: [...calculated.transitJourneys],
           popModeChoices: calculated.popModeChoices, evaluatedPops: calculated.evaluatedPops,
           transitViablePops: calculated.transitViablePops, extensionFlows: crossDemand.extensionFlows ?? [] }); }
@@ -2896,6 +2904,7 @@ export class WorldTileRuntime {
         stations: state.stations ?? [],
         routes: state.routes ?? [],
         trains: state.trains ?? [],
+        trainTypes: this.game.captureTrainTypes?.() ?? [],
         pathfindingRules: this.game.capturePathfindingRules?.() ?? {},
       });
     }

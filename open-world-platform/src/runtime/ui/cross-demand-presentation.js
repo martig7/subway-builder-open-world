@@ -63,14 +63,18 @@ export function demandPanelContent({ h, controller: c, snapshot: s, point, pop, 
       h('div', { className: 'flex gap-2' }, button(h, 'Show whole route', () => c.fitRoute(panelRef?.current?.getBoundingClientRect()), { disabled: s.routeStatus === 'loading' })),
       h('p', { role: 'status', className: 'text-xs text-muted-foreground' }, intercity ? 'Commute shown as a straight line between its original endpoints.' : s.routeStatus === 'loading' ? 'Loading driving route…'
         : s.routeStatus === 'geometric-no-road-route' || s.routeStatus === 'geometric-fallback' ? 'No road route found. Showing an approximate connection.' : 'Driving route shown in red.'),
-      !intercity && section(heading(h, 'Transit paths', 'train'), path?.available
-        ? h('div', { className: 'flex flex-col gap-2 text-xs' }, ...[path.continuousLeg, path.homeLeg, path.intermediateLeg, path.workLeg].filter(leg => leg?.available).map((leg, i) =>
-          h('div', { key: i }, h('div', null, `${leg.originStationName ?? 'Origin station'} → ${leg.destinationStationName ?? 'Destination station'}`),
-            h('div', { className: 'mt-1 flex flex-col gap-1' }, ... (leg.routes ?? []).filter((route, index, routes) =>
-              index === 0 || route.routeId !== routes[index - 1].routeId).map((route, index) =>
-              h('div', { key: index }, routeDesignBadge(h, c.routeDesign(route))))))),
-          h('div', { className: 'font-medium' }, tripDuration(path.totalClockSeconds ?? path.totalSeconds)))
-        : h('p', { className: 'text-xs text-muted-foreground' }, 'No complete transit path found.')),
+      !intercity && section(heading(h, comparison?.assignedTransitPaths?.length ? 'Assigned transit paths' : 'Scheduled transit path', 'train'), path?.available
+        ? h('div', { className: 'flex flex-col gap-3 text-xs' }, ...(comparison?.assignedTransitPaths?.length
+          ? comparison.assignedTransitPaths : [{ mass: null, path }]).map(({ mass, path: assigned }, index) =>
+          h('div', { key: index, className: 'flex flex-col gap-2' },
+            mass != null && h('div', { className: 'font-medium' }, `${number(mass)} ${oneWay ? 'movements' : 'commuters'}`),
+            ...[assigned.continuousLeg, assigned.homeLeg, assigned.intermediateLeg, assigned.workLeg].filter(leg => leg?.available).map((leg, i) =>
+              h('div', { key: i }, h('div', null, `${leg.originStationName ?? 'Origin station'} → ${leg.destinationStationName ?? 'Destination station'}`),
+                h('div', { className: 'mt-1 flex flex-col gap-1' }, ...(leg.routes ?? []).filter((route, position, routes) =>
+                  position === 0 || route.routeId !== routes[position - 1].routeId).map((route, position) =>
+                  h('div', { key: position }, routeDesignBadge(h, c.routeDesign(route))))))),
+            h('div', { className: 'font-medium' }, tripDuration(assigned.totalClockSeconds ?? assigned.totalSeconds)))))
+        : h('p', { className: 'text-xs text-muted-foreground' }, comparison ? 'No complete transit path found.' : 'Forecast calculation details are preparing.')),
       section(heading(h, 'Driving', 'car'), rows(h, [
         ['Driving time', tripDuration(driving?.clockSeconds ?? pop.drivingSeconds)],
         ['Driving in traffic', tripDuration(driving?.congestedClockSeconds)],

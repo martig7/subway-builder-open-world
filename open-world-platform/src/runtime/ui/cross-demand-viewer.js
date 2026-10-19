@@ -338,7 +338,10 @@ export class CrossDemandOverlayController {
     if (this.aggregation === 'cities') return pop;
     if (this.detailCache?.model === this.model && this.detailCache.index === pop.index) return this.detailCache.value;
     const modeChoiceComparison = this.runtime.inspectCrossTileModeChoice?.(this.rawData, pop.index) ?? null;
-    const transitPath = modeChoiceComparison?.transitPath ?? this.runtime.inspectCrossTileTransitPath?.(this.rawData, pop.index) ?? null;
+    // A fresh path can disagree with the published allocation. Until its
+    // receipt is available, show pending calculation details instead.
+    const transitPath = modeChoiceComparison?.assignedTransitPaths?.[0]?.path ?? modeChoiceComparison?.transitPath ?? (typeof this.runtime.inspectCrossTileModeChoice !== 'function'
+      ? this.runtime.inspectCrossTileTransitPath?.(this.rawData, pop.index) : null) ?? null;
     const value = { ...pop, transitPath, modeChoiceComparison };
     this.detailCache = { model: this.model, index: pop.index, value };
     return value;
@@ -458,13 +461,13 @@ function transitLeg(h, label, leg, {
     !leg.usesNetworkConnection && h('div', { className: 'text-amber-500' }, 'No rail connection is traversed on this leg.'));
 }
 
-function transitPathSection(h, path) {
+function transitPathSection(h, path, label = 'Transit path') {
   if (!path) return h('div', null,
     h('div', { className: 'mb-1 font-medium' }, 'Transit path'),
     h('p', { className: 'text-xs text-muted-foreground' }, 'Path diagnostics unavailable until mode share is recalculated.'));
   return h('div', { className: 'flex flex-col gap-2' },
     h('div', { className: 'flex items-center justify-between gap-2' },
-      h('div', { className: 'font-medium' }, 'Transit path'),
+      h('div', { className: 'font-medium' }, label),
       h('div', { className: `text-xs font-medium ${path.available ? 'text-blue-400' : 'text-destructive'}` }, path.available ? 'Path available' : 'No complete path')),
     path.reason === 'gateway-location-missing' && h('div', { className: 'text-xs text-destructive' }, pathReason(path.reason)),
     path.continuous
@@ -483,8 +486,7 @@ function transitPathSection(h, path) {
       showWait: false,
       showDepartureShift: false,
     }),
-    path.available && h('div', { className: 'flex justify-between border-t pt-2 text-xs font-medium' }, h('span', null, 'Total mode-choice time'), h('span', null, duration(path.totalSeconds))),
-    path.available && h('p', { className: 'text-[10px] text-muted-foreground' }, 'A path can exist even when driving wins the cost comparison.'));
+    path.available && h('div', { className: 'flex justify-between border-t pt-2 text-xs font-medium' }, h('span', null, 'Perceived transit time'), h('span', null, duration(path.totalSeconds))));
 }
 
 function modeChoiceComparisonSection(h, comparison) {
@@ -494,22 +496,34 @@ function modeChoiceComparisonSection(h, comparison) {
   const costs = comparison.representativePerson?.generalizedCost ?? {};
   const row = (label, value) => h('div', { className: 'flex justify-between gap-3' }, h('span', { className: 'text-muted-foreground' }, label), h('span', { className: 'text-right font-mono' }, value));
   return h('div', { className: 'flex flex-col gap-1 rounded border p-2 text-xs' },
-    h('div', { className: 'mb-1 font-medium' }, 'Mode-choice inputs'),
+    h('div', { className: 'mb-1 font-medium' }, comparison.calculationVersion ? 'Calculated forecast inputs' : 'Mode-choice inputs'),
     row('Driving time', duration(comparison.driving.clockSeconds)),
     row('Driving in traffic', duration(comparison.driving.congestedClockSeconds)),
     row('Driving perceived', duration(comparison.driving.perceivedSeconds)),
     row('Driving distance', distance(comparison.driving.distanceMetres)),
     row('Driving money', money(comparison.driving.moneyCost)),
     h('div', { className: 'mb-1 text-[10px] text-muted-foreground' }, `Estimate: ${comparison.driving.estimator}`),
-    row('Transit clock time', duration(comparison.transit.clockSeconds)),
-    row('Transit perceived', duration(comparison.transit.perceivedSeconds)),
-    row('Transit fare', money(comparison.transit.moneyCost)),
+    row('Scheduled transit clock', duration(comparison.transit.clockSeconds)),
+    row('Scheduled transit perceived', duration(comparison.transit.perceivedSeconds)),
+    row('Scheduled transit fare', money(comparison.transit.moneyCost)),
     row('Walking time', duration(comparison.walking.clockSeconds)),
     h('div', { className: 'my-1 border-t' }),
     h('div', { className: 'font-medium' }, `Representative income: ${money(comparison.representativePerson?.annualIncome)}/yr`),
     row('Driving generalized cost', money(costs.driving)),
     row('Transit generalized cost', money(costs.transit)),
-    row('Walking generalized cost', money(costs.walking)));
+    row('Walking generalized cost', money(costs.walking)),
+    comparison.allocation && h('div', { className: 'mt-2 flex flex-col gap-1 border-t pt-2', 'data-cross-choice-calculation': comparison.calculationVersion },
+      h('div', { className: 'font-medium' }, 'Seat allocation'),
+      row('Choose transit before queues', comparison.allocation.baselineTransit),
+      row('Assigned transit', comparison.allocation.servedTransit),
+      row('Unable to serve by transit', comparison.allocation.unservedTransit),
+      comparison.allocation.servedTransit > 0 && row('Average added queue', duration(comparison.allocation.queueSeconds)),
+      comparison.allocation.servedTransit > 0 && row('Assigned transit clock', duration(comparison.allocation.servedClockSeconds)),
+      comparison.allocation.servedTransit > 0 && row('Assigned transit perceived', duration(comparison.allocation.servedPerceivedSeconds)),
+      comparison.allocation.servedTransit > 0 && row('Assigned transit fare', money(comparison.allocation.servedFare)),
+      comparison.allocation.rejectionReason === 'service-unavailable' && h('div', null, 'No remaining seats before service ends.'),
+      comparison.allocation.rejectionReason === 'queued-transit-cost' && h('div', null,
+        `The next available seats add ${duration(comparison.allocation.rejectedQueueSeconds)} of waiting; too few travelers still choose transit.`)));
 }
 
 export function registerCrossDemandViewer({
@@ -558,7 +572,10 @@ export function registerCrossDemandViewer({
       showDiagnostics && h('div', { className: 'mt-2 flex flex-col gap-3 text-xs' },
         h('div', { className: 'break-all text-muted-foreground' }, `Pop: ${pop.id}`),
         h('div', null, `Driving path: ${snapshot.routeStatus}`),
-        modeChoiceComparisonSection(h, pop.modeChoiceComparison), transitPathSection(h, pop.transitPath)));
+        modeChoiceComparisonSection(h, pop.modeChoiceComparison),
+        ...(pop.modeChoiceComparison?.assignedTransitPaths?.length
+          ? pop.modeChoiceComparison.assignedTransitPaths.map(({ mass, path }) => transitPathSection(h, path, `Assigned transit path (${mass})`))
+          : [transitPathSection(h, pop.transitPath, 'Scheduled transit path')])));
     return demandPanelContent({ h, controller, snapshot, point, pop, limit, setLimit, page, setPage, advanced, panelRef });
   }
 

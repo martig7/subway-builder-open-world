@@ -5,7 +5,8 @@ import { createBoundedTransitSearch } from './transit-search/index.js';
 import { demandDepartureSeconds } from './demand-departure-time.js';
 import { trainCountTimetable, serviceHeadway, nextServiceDeparture } from './scheduled-transit-service.js';
 import { createTransitCapacityLedger, TRANSIT_CAPACITY_VERSION } from './transit-capacity.js';
-export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v7-stop-occurrence-service';
+import { CROSS_MODE_CHOICE_CALCULATION_VERSION, packCalculationPath, unpackCalculationPath, recordModeChoiceCalculation } from './cross-mode-choice-calculation.js';
+export const CROSS_ROUTING_CACHE_VERSION = 'cross-network-graph-cache-v8-consistent-forecast-inputs';
 const EARTH_RADIUS_M = 6_371_000;
 // Subway Builder's straight-line station catchment uses RULES.WALKING_SPEED
 // (1 m/s), not WALKING_SPEED_ACCURATE_PATH (1.5 m/s).
@@ -1247,6 +1248,12 @@ function preparePopModeChoice({ pop, popIndex, points, gateways, routers, gatewa
 
 function inspectPopModeChoice(input) {
   const prepared = preparePopModeChoice(input);
+  const rules = prepared.rawInputs.pathfindingRules;
+  return describeModeChoice(prepared, chooseModesFromMetrics(prepared.population, rules,
+    modeChoiceMetrics({ ...prepared.rawInputs, rules }), input.routers.modeChooser));
+}
+
+function describeModeChoice(prepared, modes) {
   const { population: mass, rawInputs, transitPath, drivingEstimator } = prepared;
   const rules = rawInputs.pathfindingRules;
   const metrics = modeChoiceMetrics({ ...rawInputs, rules });
@@ -1264,11 +1271,36 @@ function inspectPopModeChoice(input) {
     popId: prepared.popId, population: mass, homeTileId: prepared.homeTileId,
     workTileId: prepared.workTileId, gatewayId: prepared.gatewayId,
     requestedDepartureSeconds: prepared.requestedDepartureSeconds,
-    modes: chooseModesFromMetrics(mass, rules, metrics, input.routers.modeChooser), transitPath,
+    modes, transitPath,
     stationRoutes: prepared.stationRoutes, fareQuote: prepared.fareQuote,
     driving: metrics.driving, transit: metrics.transit, walking: metrics.walking,
     representativePerson: { personIndex: medianIndex, annualIncome: medianIncome, valuePerSecond, generalizedCost },
   };
+}
+
+/** Explain the exact published forecast; this performs no new route search. */
+export function inspectRecordedCrossTileModeChoice({ crossDemand, popIndex, calculations, modes, networkProfiles }) {
+  const pop = crossDemand?.pops?.[popIndex], row = calculations?.entries?.[pop?.[0]];
+  if (calculations?.version !== CROSS_MODE_CHOICE_CALCULATION_VERSION || !row || !modes || row[17] !== pop[1]) return null;
+  const homeTileId = crossDemand.points[pop[2]][3], workTileId = crossDemand.points[pop[3]][3];
+  const rules = calculations.rulesByTile[homeTileId] ?? calculations.rulesByTile[workTileId] ?? calculations.defaultRules;
+  const result = describeModeChoice({ popId: pop[0], population: pop[1], homeTileId, workTileId,
+    gatewayId: crossDemand.gateways[pop[4]], requestedDepartureSeconds: row[0],
+    rawInputs: { population: pop[1], drivingTime: row[1], drivingDistance: row[2], drivingTimeMultiplier: row[3],
+      walkTime: row[4], transitTime: row[5] ?? Infinity, transitCost: row[6], pathfindingRules: rules },
+    transitPath: unpackCalculationPath(row[7], networkProfiles), drivingEstimator: calculations.estimators[row[16]],
+  }, { ...modes });
+  const assignedTransitPaths = row[18].map(([mass, packed, queueSeconds, clock, perceived, fare]) => {
+    const path = unpackCalculationPath(packed, networkProfiles);
+    path.totalClockSeconds = clock; path.totalSeconds = perceived;
+    if (path.continuousLeg) path.continuousLeg = { ...path.continuousLeg,
+      totalClockSeconds: clock, totalSeconds: perceived, waitSeconds: path.continuousLeg.waitSeconds + queueSeconds };
+    return { mass, path, fare, queueSeconds };
+  });
+  return { ...result, assignedTransitPaths, calculationVersion: calculations.version, allocation: {
+    baselineTransit: row[8], servedTransit: row[9], unservedTransit: row[8] - row[9], queueSeconds: row[10],
+    rejectedQueueSeconds: row[11], rejectionReason: row[12], servedPerceivedSeconds: row[13], servedClockSeconds: row[14], servedFare: row[15],
+  } };
 }
 
 /** Explain every input to the bundle-matched mode chooser for one cross-city pop. */
@@ -1287,9 +1319,13 @@ function batchContext({ crossDemand, networkProfiles, gatewayCatalog, tileCatalo
   const points = crossDemand.points.map(([id, longitude, latitude, tileId]) => ({ id, coords: [longitude, latitude], tileId }));
   // Daily capacity forecasts use configured departures, independent of the
   // positions/phases of trains currently visible in the native simulation.
-  if (Object.values(networkProfiles ?? {}).some(p => p?.routes?.some(r => r.capacityPerTrain > 0 && Object.keys(r.departureAnchorsByNode ?? {}).length))) {
+  const scheduledRouteIds = new Set(Object.values(networkProfiles ?? {}).flatMap(p =>
+    (p?.routes ?? []).filter(r => r.capacityPerTrain > 0).map(r => r.id)));
+  if (Object.values(networkProfiles ?? {}).some(p => p?.routes?.some(r => scheduledRouteIds.has(r.id) && Object.keys(r.departureAnchorsByNode ?? {}).length))) {
     networkProfiles = Object.fromEntries(Object.entries(networkProfiles).map(([id,p]) => [id, { ...p,
-      routes: p.routes.map(r => r.capacityPerTrain > 0 ? { ...r, departureAnchorsByNode: {}, serviceCount: r.configuredServiceCount ?? r.serviceCount } : r) }]));
+      // Normalize by global route identity: an incomplete duplicate must not
+      // reintroduce live phases when all tile copies are merged below.
+      routes: p.routes.map(r => scheduledRouteIds.has(r.id) ? { ...r, departureAnchorsByNode: {}, serviceCount: r.configuredServiceCount ?? r.serviceCount } : r) }]));
     routingSnapshot = null;
   }
   if (Object.values(networkProfiles ?? {}).some(p => p?.routes?.some(r => r.capacityPerTrain > 0))) {
@@ -1307,6 +1343,13 @@ function batchContext({ crossDemand, networkProfiles, gatewayCatalog, tileCatalo
 
 function emptyModeShareResult() {
   return { totals: new Map(), transitJourneys: new Map(), popModeChoices: {}, evaluatedPops: 0, transitViablePops: 0 };
+}
+
+function modeChoiceCalculations(networkProfiles) {
+  const rulesByTile = Object.fromEntries(Object.entries(networkProfiles ?? {}).sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, p]) => [id, rulesWithDefaults(p.pathfindingRules)]));
+  return { version: CROSS_MODE_CHOICE_CALCULATION_VERSION, rulesByTile,
+    defaultRules: Object.values(rulesByTile)[0] ?? rulesWithDefaults(), estimators: [], entries: {} };
 }
 
 function capacitySegments(path) {
@@ -1347,7 +1390,7 @@ function allocatePrepared(prepared, fareQuote, ledger, chooser, alternative = ()
     modeChoiceMetrics({ ...raw, transitTime: time, rules: raw.pathfindingRules }), chooser);
   const baseline = choose(raw.transitTime), portions = [];
   const segments = capacitySegments(prepared.transitPath);
-  let served = 0;
+  let served = 0, rejectedQueueSeconds = null, rejectionReason = null;
   if (ledger && prepared.transitPath.available && segments.length && baseline.transit > 0) {
     while (served < baseline.transit) {
       let selected = prepared, quote = fareQuote;
@@ -1366,11 +1409,11 @@ function allocatePrepared(prepared, fareQuote, ledger, chooser, alternative = ()
           }
         }
       }
-      if (!offer) break;
+      if (!offer) { rejectionReason = 'service-unavailable'; break; }
       const eligible = chooseModes({ ...selected.rawInputs, transitCost: quote?.total ?? selected.rawInputs.transitCost,
         transitTime: selected.rawInputs.transitTime + offer.queueSeconds * raw.pathfindingRules.PERCEIVED_TIME.WAIT_MULTIPLIER }).transit;
       const mass = Math.min(offer.seats, eligible - served, baseline.transit - served);
-      if (!(mass > 0)) break;
+      if (!(mass > 0)) { rejectedQueueSeconds = offer.queueSeconds; rejectionReason = 'queued-transit-cost'; break; }
       ledger.commit(offer, mass); served += mass;
       portions.push({ mass, queueSeconds: offer.queueSeconds, departureTimes: offer.departureTimes,
         ...(selected.excludedRouteId ? { excludedRouteId: selected.excludedRouteId } : {}) });
@@ -1385,7 +1428,7 @@ function allocatePrepared(prepared, fareQuote, ledger, chooser, alternative = ()
     modes.driving += fallback.driving; modes.walking += fallback.walking; modes.unknown += fallback.unknown;
     if (ledger) ledger.stats.unservedPeople += lost;
   }
-  return { modes, portions };
+  return { modes, portions, baselineTransit: baseline.transit, rejectedQueueSeconds, rejectionReason };
 }
 function queuedLeg(leg, portion, rules) {
   if (!leg) return null;
@@ -1403,6 +1446,7 @@ function addPreparedModeChoice(result, prepared, fareQuote = prepared.fareQuote,
   outcome ??= allocatePrepared(prepared, fareQuote, null, modeChooser);
   const modes = outcome.modes;
   result.popModeChoices[prepared.popId] = modes;
+  if (result.modeChoiceCalculations) recordModeChoiceCalculation(result.modeChoiceCalculations, prepared, fareQuote, outcome, alternative);
   const key = `${prepared.homeTileId}|${prepared.workTileId}|${prepared.gatewayId}`;
   const total = result.totals.get(key) ?? { driving: 0, walking: 0, transit: 0, unknown: 0 };
   for (const mode of Object.keys(total)) total[mode] += modes[mode];
@@ -1462,6 +1506,7 @@ export function* crossTileModeShareSteps(input, batchSize = 16) {
   const ledger = input.capacityLedger ?? (input.capacityOutcomes ? null : createTransitCapacityLedger({
     networkProfiles: input.networkProfiles, reservations: input.capacityBudget?.reservations }));
   const result = emptyModeShareResult();
+  if (input.recordModeChoiceCalculations) result.modeChoiceCalculations = modeChoiceCalculations(input.networkProfiles);
   if (input.capacityOnly) result.capacityOutcomes = {};
   if (input.includeJourneyDetails) { result.journeyDetails = {}; result.choiceInputs = {}; }
   const pops = input.crossDemand.pops.map((pop, popIndex) => ({ pop, popIndex,
@@ -1532,13 +1577,16 @@ export function createCrossTileModeSharePreparation(input) {
           }
         }
       }
+      if (input.recordModeChoiceCalculations) for (const candidate of [prepared, ...prepared.alternatives])
+        candidate.calculationPath = packCalculationPath(candidate.transitPath);
       for (const candidate of [prepared, ...prepared.alternatives]) candidate.transitPath = {
         available: candidate.transitPath.available, totalClockSeconds: candidate.transitPath.totalClockSeconds, capacitySegments: capacitySegments(candidate.transitPath) };
       entries.push(prepared);
       onProgress({ completed: popIndex + 1, popId: pop[0] });
     }
     entries.sort((a,b) => a.requestedDepartureSeconds - b.requestedDepartureSeconds || String(a.popId).localeCompare(String(b.popId)));
-    const preparedBatch = { entries, networkProfiles: input.networkProfiles, capacityBudget: input.capacityBudget, fareRequests: [...requests.values()],
+    const preparedBatch = { entries, networkProfiles: input.networkProfiles, capacityBudget: input.capacityBudget,
+      recordModeChoiceCalculations: input.recordModeChoiceCalculations, fareRequests: [...requests.values()],
       stations: [...stationIds].map(id => { const station = context.routers.stationById.get(id); return [id, { id, coords: station.coords }]; }),
       routingStats: Object.fromEntries(Object.entries(context.routers.routingStats).map(([key, value]) =>
         [key, typeof value === 'number' ? value - (Number(before[key]) || 0) : value])),
@@ -1550,6 +1598,7 @@ export function createCrossTileModeSharePreparation(input) {
 
 export function finishCrossTileModeShares(prepared, fareQuotes = new Map()) {
   const result = emptyModeShareResult();
+  if (prepared.recordModeChoiceCalculations) result.modeChoiceCalculations = modeChoiceCalculations(prepared.networkProfiles);
   const ledger = createTransitCapacityLedger({ networkProfiles: prepared.networkProfiles, reservations: prepared.capacityBudget?.reservations });
   for (const entry of prepared.entries) {
     const quote = fareQuotes.get(entry.fareKey) ?? entry.fareQuote;

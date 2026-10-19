@@ -445,6 +445,12 @@ export function startOpenWorld({
   let tileSourceStyleHandler = null;
   let renderDistanceToolbarRegistered = false;
   const diagnostics = globalThis[`__${globalStem}Diagnostics__`] = {
+    async inspectCrossDemandCalculation(popId) {
+      if (!ready || moduleDisposed) return null;
+      const demand = await runtime.getCrossDemand(runtime.getActiveTileId());
+      const index = demand?.pops?.findIndex(pop => pop[0] === popId) ?? -1;
+      return index < 0 ? null : runtime.inspectCrossTileModeChoice(demand, index);
+    },
     managerProcessing: managerProcessing.snapshot,
     nativeExpenseLengthVersion: NATIVE_EXPENSE_LENGTH_VERSION,
     inducedCrossDemandVersion: INDUCED_CROSS_DEMAND_VERSION,
