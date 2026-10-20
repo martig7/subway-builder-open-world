@@ -1,19 +1,19 @@
 {
   "assets": [
     {
-      "bytes": 1073265,
+      "bytes": 6945874,
       "path": "cross_commutes.json",
-      "sha256": "fe28da531948b9a48bd44900b1a5623d2a53e945fc776b8dfb1dc761b0c09acb"
+      "sha256": "642a4bcb5b49b96c00d08318d252e829dfcc847783c4235be3f04e8c1ddb08b5"
     },
     {
-      "bytes": 5210934,
+      "bytes": 11744824,
       "path": "cross_demand.json.gz",
-      "sha256": "cd3a27dcc20b6bbeefc74a15844d3e4d166c1c097cef5b05d76c7cebddf96a56"
+      "sha256": "6ded0b44f4fc70f64392ab0ccabc94a655a99f07035774b9c6d6a5eb402e3abd"
     },
     {
-      "bytes": 146631,
+      "bytes": 146537,
       "path": "demand_data.json.gz",
-      "sha256": "e8ef9f1eed754bfb707b38991f214620b6a2b42fae035cd11d6b6877675ef685"
+      "sha256": "ef8667b1fff9b1063c338b2234dd822f593ef3fff11df5137a45596a5c0ea4a2"
     }
   ],
   "cityCode": "NEC_CM03_RM04",
@@ -21,12 +21,12 @@
     "demandData": "demand_data.json.gz"
   },
   "drivingModel": {
-    "datasetId": "geofabrik-nec-fa3341c01012db3c-car-v6",
-    "graphVersion": "osrm:geofabrik-nec-fa3341c01012db3c-car-v6:passenger-ferry-v1:fdae73efc51988f5:straight-water-v1:b5be204e65676946",
-    "label": "OSRM driving profile (geofabrik-nec-fa3341c01012db3c-car-v6)",
+    "datasetId": "geofabrik-nec-74b2760605ededff-car-v6",
+    "graphVersion": "osrm:geofabrik-nec-74b2760605ededff-car-v6:passenger-ferry-v1:3fa7b989a14036ed:straight-water-v1:15a4fc1b3bfecffc",
+    "label": "OSRM driving profile (geofabrik-nec-74b2760605ededff-car-v6)",
     "longDistanceFallback": "great-circle \u00d7 configured circuity at configured fallback speed",
     "passengerFerry": {
-      "catalogId": "fdae73efc51988f5b3cded79903c6a2ee4f885581dc99927a202c1e359acfa1d",
+      "catalogId": "3fa7b989a14036edff5163c4706077e0a9ddbabb788b309fb0856658dae17f72",
       "costModel": "existing distance-based game cost; ferry fares not supplied",
       "scheduleWaitSeconds": 0,
       "transferSeconds": 300.0,
@@ -36,7 +36,7 @@
     "provider": "osrm",
     "straightWater": {
       "costModel": "existing game driving-distance cost; not a real ferry service",
-      "landMaskId": "b5be204e6567694609480f8dd3954fbbcb55751c5b095a4b2c3759fdce9c384a",
+      "landMaskId": "15a4fc1b3bfecffcf68d3e1529a63a7bf0d8c1a341d2765b68c9192ec49b4499",
       "maxShoreAccessMetres": 1500.0,
       "shoreAccessSpeedMps": 1.4,
       "synthetic": true,
@@ -59,6 +59,6 @@
     "schemaVersion": 1
   },
   "schemaVersion": 1,
-  "sha256": "e8ef9f1eed754bfb707b38991f214620b6a2b42fae035cd11d6b6877675ef685",
+  "sha256": "ef8667b1fff9b1063c338b2234dd822f593ef3fff11df5137a45596a5c0ea4a2",
   "tileId": "NEC_CM03_RM04"
 }

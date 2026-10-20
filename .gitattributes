@@ -1,2 +1,3 @@
 open-world-platform/native/linux/*.sh text eol=lf
 worlds/nec-corridor/geography/tile-views.json text eol=lf
+prototype/nec-corridor/generated/demand/**/*.json text eol=lf

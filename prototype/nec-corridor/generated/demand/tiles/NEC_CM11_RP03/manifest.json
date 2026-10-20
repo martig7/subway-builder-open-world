@@ -1,0 +1,64 @@
+{
+  "assets": [
+    {
+      "bytes": 6945874,
+      "path": "cross_commutes.json",
+      "sha256": "4118966071a083753e9f86001692a3f0c9ad8d6f80aaa9f81d3b7e2723f9ac52"
+    },
+    {
+      "bytes": 11744825,
+      "path": "cross_demand.json.gz",
+      "sha256": "f655fa5b729b34fc0a7243c377dace279b7808049625d727bcbd349783c9b181"
+    },
+    {
+      "bytes": 99760,
+      "path": "demand_data.json.gz",
+      "sha256": "11f1569e2203574772b8dc906ad8f812e88666adf55985ce4d192a160a55bbb1"
+    }
+  ],
+  "cityCode": "NEC_CM11_RP03",
+  "dataFiles": {
+    "demandData": "demand_data.json.gz"
+  },
+  "drivingModel": {
+    "datasetId": "geofabrik-nec-74b2760605ededff-car-v6",
+    "graphVersion": "osrm:geofabrik-nec-74b2760605ededff-car-v6:passenger-ferry-v1:3fa7b989a14036ed:straight-water-v1:15a4fc1b3bfecffc",
+    "label": "OSRM driving profile (geofabrik-nec-74b2760605ededff-car-v6)",
+    "longDistanceFallback": "great-circle \u00d7 configured circuity at configured fallback speed",
+    "passengerFerry": {
+      "catalogId": "3fa7b989a14036edff5163c4706077e0a9ddbabb788b309fb0856658dae17f72",
+      "costModel": "existing distance-based game cost; ferry fares not supplied",
+      "scheduleWaitSeconds": 0,
+      "transferSeconds": 300.0,
+      "version": "passenger-ferry-v1"
+    },
+    "profile": "driving",
+    "provider": "osrm",
+    "straightWater": {
+      "costModel": "existing game driving-distance cost; not a real ferry service",
+      "landMaskId": "15a4fc1b3bfecffcf68d3e1529a63a7bf0d8c1a341d2765b68c9192ec49b4499",
+      "maxShoreAccessMetres": 1500.0,
+      "shoreAccessSpeedMps": 1.4,
+      "synthetic": true,
+      "transferSeconds": 0,
+      "version": "straight-water-v1",
+      "waterSpeedKph": 5.0
+    }
+  },
+  "runtimeFiles": {
+    "crossCommutes": {
+      "encoding": "canonical-json",
+      "path": "cross_commutes.json",
+      "role": "cross-tile-commute-summary"
+    },
+    "crossDemand": {
+      "encoding": "gzip-json",
+      "path": "cross_demand.json.gz",
+      "role": "cross-tile-demand-viewer"
+    },
+    "schemaVersion": 1
+  },
+  "schemaVersion": 1,
+  "sha256": "11f1569e2203574772b8dc906ad8f812e88666adf55985ce4d192a160a55bbb1",
+  "tileId": "NEC_CM11_RP03"
+}
