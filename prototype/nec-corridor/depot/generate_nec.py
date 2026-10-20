@@ -153,7 +153,7 @@ def _build(tile: dict, depot_code: str, osm_sources: dict[str, Path], by_id: dic
                 ])
                 generator._run_command([
                     "ogr2ogr", "-f", "GeoJSON", str(building_geojson), str(building_pbf),
-                    "multipolygons", "-where", "building IS NOT NULL",
+                    "multipolygons", "-where", "building IS NOT NULL", "-overwrite",
                 ])
                 generator.buildings_geojson = str(building_geojson)
             action()

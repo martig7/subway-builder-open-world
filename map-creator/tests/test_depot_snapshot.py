@@ -1,7 +1,10 @@
 """Real-osmium regression tests; execute in the pinned Depot image."""
+import gzip
 import hashlib
+import json
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -64,6 +67,44 @@ class DepotSnapshotTests(unittest.TestCase):
             merged = self.merge(root, self.sources(root, deleted=True))
             xml = subprocess.check_output(["osmium", "cat", str(merged), "-f", "osm"])
             self.assertEqual([node.get("id") for node in ET.fromstring(xml).findall("node")], ["2"])
+
+    def test_empty_us_water_cell_keeps_valid_index_and_base_tiles(self):
+        from open_world_map_creator.maps.building_boundary import decode_index
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "output").mkdir()
+            generator = self.generator_class(
+                city="NW00", bbox=[-80, 43, -79, 44],
+                osmpbf=str(self.sources(root)[0]), outputdir=str(root / "output"),
+                create_building_foundations=False, create_ocean_foundations=False,
+                cleanup_files=False, ncores=1, RAM=1, verb=False)
+            city = Path(generator.city_dir)
+            buildings = city / "buildings.geojson"
+            buildings.write_text(json.dumps({"type": "FeatureCollection", "features": []}), encoding="utf-8")
+            generator.buildings_geojson = str(buildings)
+            generator.process_buildings()
+            header, arrays = decode_index(gzip.decompress((city / "buildings_index.bin.gz").read_bytes()))
+            self.assertEqual(header["buildings"], 0)
+            self.assertEqual(header["rings"], 0)
+            self.assertEqual(header["coords"], 0)
+            self.assertEqual(header["cells"], 0)
+            self.assertEqual(list(arrays["buildingRings"]), [0])
+            self.assertEqual([header[key] for key in ("minLon", "minLat", "maxLon", "maxLat")], generator.bbox)
+            generator._generate_building_tiles()
+            with sqlite3.connect(generator.buildings_mbtiles) as connection:
+                self.assertEqual(connection.execute("SELECT count(*) FROM tiles").fetchone()[0], 0)
+            base = root / "base.geojson"
+            base.write_text(json.dumps({"type": "FeatureCollection", "features": [
+                {"type": "Feature", "properties": {"fixture": "base-water"},
+                 "geometry": {"type": "Point", "coordinates": [-79.5, 43.5]}}
+            ]}), encoding="utf-8")
+            base_tiles, merged = root / "base.mbtiles", root / "merged.mbtiles"
+            subprocess.run(["tippecanoe", "-o", str(base_tiles), "--layer=water", "-Z0", "-z0", str(base)],
+                           check=True, capture_output=True)
+            subprocess.run(["tile-join", "-o", str(merged), str(base_tiles), generator.buildings_mbtiles],
+                           check=True, capture_output=True)
+            decoded = subprocess.check_output(["tippecanoe-decode", str(merged), "0", "0", "0"])
+            self.assertIn(b'"base-water"', decoded)
 
 
 if __name__ == "__main__":
