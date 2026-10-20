@@ -200,6 +200,12 @@ def osrm(args):
 
 def routing(args):
     from open_world_map_creator.routing.prepare_water_land import prepare as prepare_land
+    preflight = ROOT / "status/routing_sources.json"
+    while preflight.exists() and read(preflight)["status"] == "running":
+        print("[routing] waiting for independent routing-source preparation", flush=True)
+        time.sleep(30)
+    if preflight.exists() and read(preflight)["status"] != "complete":
+        raise RuntimeError("Independent routing-source preparation needs repair before routing")
     work = ROOT / "osrm"
     pbf = work / "nec.osm.pbf"
     land = work / "physical-land.geojson"
