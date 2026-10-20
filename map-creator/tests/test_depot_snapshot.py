@@ -78,6 +78,7 @@ class DepotSnapshotTests(unittest.TestCase):
                 city="NW00", bbox=[-80, 43, -79, 44],
                 osmpbf=str(source), outputdir=str(root / "output"),
                 create_building_foundations=False, create_ocean_foundations=False,
+                cities=["city"], suburbs=["village"], neighborhoods=["locality"],
                 cleanup_files=False, ncores=1, RAM=1, verb=False)
             city = Path(generator.city_dir)
             buildings = city / "buildings.geojson"
@@ -110,6 +111,25 @@ class DepotSnapshotTests(unittest.TestCase):
                            check=True, capture_output=True)
             decoded = subprocess.check_output(["tippecanoe-decode", str(merged), "0", "0", "0"])
             self.assertIn(b'"base-water"', decoded)
+            unlabeled = city / "NW00-nolabels.pmtiles"
+            generator._update_mbtiles_metadata(str(merged))
+            converted = subprocess.run(["pmtiles", "convert", str(merged), str(unlabeled)], capture_output=True)
+            self.assertEqual(converted.returncode, 0, converted.stderr.decode())
+            generator.add_labels()
+            self.assertEqual((city / "NW00.pmtiles").read_bytes(), unlabeled.read_bytes())
+            # A water cell can still contain a named point. Keep real labels
+            # on the normal Depot path instead of treating it as empty.
+            labeled = root / "labeled.osm"
+            labeled.write_text('<osm version="0.6"><node id="10" version="1" lat="43.5" lon="-79.5">'
+                               '<tag k="place" v="city"/><tag k="name" v="FixturePlace"/>'
+                               '</node></osm>', encoding="utf-8")
+            labeled_pbf = labeled.with_suffix(".osm.pbf")
+            subprocess.run(["osmium", "cat", str(labeled), "-o", str(labeled_pbf)], check=True, capture_output=True)
+            generator.city_osmpbf = str(labeled_pbf)
+            (city / "NW00.pmtiles").unlink()
+            generator.add_labels()
+            labels = subprocess.check_output(["tippecanoe-decode", str(city / "NW00.mbtiles")])
+            self.assertIn(b'"FixturePlace"', labels)
 
 
 if __name__ == "__main__":

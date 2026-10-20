@@ -11,12 +11,15 @@ import gzip
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
+import subprocess
 
 from depot.maps import MapGen
 
 OSM_SNAPSHOT_REVISION = "latest-visible-osm-v1"
 EMPTY_BUILDINGS_REVISION = "empty-buildings-v1"
+EMPTY_LABELS_REVISION = "empty-labels-v1"
 
 
 class SnapshotMapGen(MapGen):
@@ -91,6 +94,34 @@ class SnapshotMapGen(MapGen):
         self.buildings_mbtiles = self._empty_building_overlay("buildings", "height")
         if self.create_building_foundations:
             self.buildings_foundations_mbtiles = self._empty_building_overlay("foundations", "foundationDepth")
+
+    def add_labels(self):
+        try:
+            return super().add_labels()
+        except RuntimeError as error:
+            failed = error.__context__
+            root = Path(self.city_dir)
+            # Depot wraps Tippecanoe's empty-input exit. Recover only that
+            # exact labels command, after checking its exported geometries.
+            if not (isinstance(failed, subprocess.CalledProcessError) and failed.returncode == 110
+                    and isinstance(failed.cmd, list) and failed.cmd[0] == "tippecanoe"
+                    and str(root / (self.city + "-onlylabels.pmtiles")) in failed.cmd):
+                raise
+            from shapely.geometry import box, shape
+            bounds = box(*self.bbox)
+            for name in ("cities", "suburbs", "neighborhoods"):
+                data = json.loads((root / (name + ".geojson")).read_text(encoding="utf-8"))
+                if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
+                    raise
+                for feature in data["features"]:
+                    geometry = feature.get("geometry")
+                    if geometry is not None and shape(geometry).intersects(bounds):
+                        raise
+            source = root / (self.city + "-nolabels.pmtiles")
+            pending = root / (self.city + ".pending.pmtiles")
+            shutil.copyfile(source, pending)
+            os.replace(pending, root / (self.city + ".pmtiles"))
+            print(f"[osm-labels] {EMPTY_LABELS_REVISION} city={self.city}", flush=True)
 
     def _merge_osmpbf_files(self):
         root = Path(self.city_dir)
