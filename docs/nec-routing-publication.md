@@ -1,5 +1,23 @@
 # NEC routing publication
 
+## Madison expansion
+
+The 164-cell footprint extends the existing 59 cells west through Madison,
+Wisconsin. It adds 105 cells and omits seven candidates without US territory,
+while retaining US Great Lakes water cells. New OSM and LODES inputs are US-only.
+Michigan uses 2021 LODES OD data because 2022/2023 is unavailable; the other states
+use 2023.
+
+Production on `gianc@richmpc` completed on 2026-10-20. The conservation audit
+passed and all 165 stored-route packages were verified. The NEC release was
+built and installed as `northeast-corridor-open-world` v0.7.0; all 1,150 installed
+artifact hashes match. All 18 NEC consumer tests pass. A fresh Subway Builder
+1.7.1 process registered all 164 cells, including `NEC_CM16_RP03`, and its renderer
+successfully fetched a Madison map tile. NEC was dormant during this check;
+navigation into an active Native Save was not exercised.
+
+Exact verification: [nec-madison-results.json](nec-madison-results.json).
+
 ## v0.6.0 verification
 
 The 36-tile build was installed and reloaded in Subway Builder. All 153,140
@@ -35,7 +53,7 @@ Exact measurements: [nec-v060-routing-results.json](nec-v060-routing-results.jso
 
 ## Publication process
 
-NEC v0.6.0 uses the same shared routing and stored-path implementation as Japan.
+NEC uses the same shared routing and stored-path implementation as Japan.
 Its World enables `stored-driving-routes-v1` and the `shared-native-v4` service.
 The release consumer is `prototype/nec-corridor/mod`, with installed manifest
 `northeast-corridor-open-world`.
@@ -57,9 +75,11 @@ After changing the NEC footprint or demand, publish routing in this order:
    change in this step.
 4. Run `map-creator/scripts/build_route_geometry.ps1` against that final demand
    using the same NEC OSRM dataset. Write to `generated/routes`. This produces
-   native archives for all 36 tiles and one cross archive. Keep the SQLite build
-   cache on the Runner; it is not installed.
-5. Build `prototype/nec-corridor/mod/scripts/build-release-mod.mjs` from split
+   native archives for every selected tile (164 for Madison) and one cross
+   archive. Keep the SQLite build cache on the Runner; it is not installed.
+5. Require unified z0–z9 world / z10–z15 map archives for every selected tile;
+   preserve verified retained packages during transfer. Build
+   `prototype/nec-corridor/mod/scripts/build-release-mod.mjs` from split
    map/demand artifacts. The shared builder verifies every route archive hash
    and its exact input demand hash before packaging. A subsequent demand change
    requires republishing archives; stale archives must not be reused by editing
@@ -69,10 +89,10 @@ After changing the NEC footprint or demand, publish routing in this order:
    stored-driving-routes-v1`, then reload the game and verify native and cross
    paths through its `map://paths/<city>/<pop>` fetch adapter.
 
-The pinned NEC dataset for this release is
-`geofabrik-nec-fa3341c01012db3c-car-v6`. Runner paths and endpoint selection are
-machine configuration, not World facts. Heavy generation belongs on the
-configured Runner.
+The Madison footprint uses `geofabrik-nec-74b2760605ededff-car-v6`. The v0.6.0
+measurements above used `geofabrik-nec-fa3341c01012db3c-car-v6`. Runner paths and
+endpoint selection are machine configuration, not World facts. Heavy generation
+belongs on the configured Runner.
 
 Stored geometry describes the driving line, as in Japan. Explicit OSRM
 `NoRoute`/`NoSegment` archive records use a geometric display fallback; they do

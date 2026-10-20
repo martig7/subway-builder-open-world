@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-10-20T08:02:37.899Z",
+  "branch": "codex/nec-madison-expansion",
+  "dataCommit": "473f254",
+  "consumerDirectory": "prototype/nec-corridor/mod",
+  "processingRunner": "gianc@richmpc",
+  "runnerMonitorModel": "gpt-6-luna",
+  "producerCompletedAt": "2026-10-20T07:35:31.023649+00:00",
+  "expansion": {
+    "baselineCells": 59,
+    "addedCells": 105,
+    "selectedCells": 164,
+    "omittedCellsWithoutUSTerritory": 7,
+    "madisonTileId": "NEC_CM16_RP03",
+    "processingCountries": [
+      "US"
+    ],
+    "workplaceJurisdictions": 21,
+    "lodesYear": 2023,
+    "lodesYearOverrides": {
+      "MI": 2021
+    }
+  },
+  "maps": {
+    "verifiedPackages": 164,
+    "baselineUnifiedPackagesPreserved": 59,
+    "newUnifiedPackages": 105
+  },
+  "routing": {
+    "datasetId": "geofabrik-nec-74b2760605ededff-car-v6",
+    "pbfSha256": "74b2760605ededffe5f48dd8e7d2a6fe990e08cdb4ed972096b5de0fff9fb548",
+    "conservationAudit": "passed",
+    "physicalLandIntegrityGate": "passed",
+    "remainingUnusableWaterAreas": 0,
+    "routeArchivePackages": 165,
+    "madisonToNewYorkProbeMetres": 1509485.6
+  },
+  "tests": {
+    "platformPassed": 1539,
+    "necPythonPassed": 17,
+    "necConsumerPassed": 18,
+    "pinnedDepotRegressionsPassed": 3,
+    "worldDefinitionsValidated": 4,
+    "nativeEmptyBuildingIndex": "The installed game 1.7.1 encoder matches the 104-byte index; its reader accepts zero buildings"
+  },
+  "installed": {
+    "manifestId": "northeast-corridor-open-world",
+    "version": "0.7.0",
+    "bundleSha256": "5566c45424a8e8ea9cbc1b7f6afbdf162647c99e0b3616e36e42174f0bcdb6f2",
+    "bundleModifiedAt": "2026-10-20T07:50:31.044388+00:00",
+    "buildModifiedAt": "2026-10-20T07:50:31.044388+00:00",
+    "marker": "NEC_CM16_RP03",
+    "selectedCells": 164,
+    "installedFilesVerified": 1150,
+    "serverVersion": "native-pmtiles-directory-v4",
+    "routeArchiveVersion": "stored-driving-routes-v1",
+    "healthHttpStatus": 200,
+    "allSelectedTilesHealthy": true,
+    "probes": [
+      {
+        "name": "Madison",
+        "path": "NEC_CM16_RP03/14/4123/6015.mvt",
+        "httpStatus": 200,
+        "bytes": 53766
+      },
+      {
+        "name": "retained-wide-basemap",
+        "path": "NEC_CM03_RM03/2/2/2.mvt",
+        "httpStatus": 200,
+        "bytes": 36457
+      }
+    ]
+  },
+  "runtime": {
+    "verifiedAt": "2026-10-20T08:02:37.899Z",
+    "activeNec": false,
+    "dormantNec": true,
+    "necStatus": "dormant",
+    "worldId": "nec-corridor-world",
+    "runtimeManifestId": "local.nec-corridor-open-world",
+    "registeredNecCities": 164,
+    "madisonRegistered": true,
+    "madisonCityDefinition": {
+      "code": "NEC_CM16_RP03",
+      "name": "Grid -16, 3 Open World",
+      "initialViewState": {
+        "longitude": -89.04194107,
+        "latitude": 42.69724361,
+        "zoom": 9,
+        "bearing": 0
+      }
+    },
+    "madisonMapFetch": {
+      "httpStatus": 200,
+      "bytes": 53766
+    },
+    "saveMutationRequested": false
+  },
+  "runtimeVerificationScope": "Fresh game; NEC registration and renderer map fetch with NEC dormant. Active Native Save navigation was not exercised.",
+  "followUpMonitor": "paused after producer completion"
+}

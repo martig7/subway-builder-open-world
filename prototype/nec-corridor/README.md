@@ -45,6 +45,10 @@ catalog is not a completed consumer publication: retrieve and verify the full
 artifact set, refresh the World vegetation footprint, rebuild/install the NEC
 consumer, and verify the reloaded game before treating the expansion as delivered.
 
+The 164-cell release was built, installed, and checked in a fresh Subway Builder
+1.7.1 process on 2026-10-20. See the [Madison publication verification](../../docs/nec-routing-publication.md#madison-expansion)
+for artifact checks and runtime evidence.
+
 Reproduce the selection with the existing catalog compiler:
 
 ```powershell
