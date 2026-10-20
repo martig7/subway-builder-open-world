@@ -56,6 +56,50 @@ python map-creator/scripts/expand_nec_west.py `
   --boundary <tl_2024_us_state.zip> --apply
 ```
 
+### Intercity demand overlay
+
+The **Cross-city demand** panel also offers **Intercity clusters**, using the
+same shared viewer and 50 km nearest-city/town catchments as Japan. Residents
+shows outgoing commuters; Workers shows incoming commuters. Selecting a city
+combines connections to other cities, including commutes inside the same Tile
+View. Selecting a commute shows its original endpoints. These catchments are
+approximate and do not represent municipal boundaries. This presentation
+artifact does not alter simulation demand.
+
+The policy is `worlds/nec-corridor/intercity-map.json`. Its generated artifact is
+`generated/demand/world/intercity_demand.json.gz`; the consumer build verifies
+the policy and every native/cross-demand file hash before embedding it. Refresh
+it whenever the selected demand inputs or published city labels change. Run the
+following on the configured processing Runner with the matching map and demand
+packages, from the repository root:
+
+```powershell
+# The inventory command is read-only and works for NEC's published OSM labels.
+python map-creator/scripts/audit_japan_labels.py inventory `
+  --maps-root prototype/nec-corridor/generated/maps `
+  --catalog worlds/nec-corridor/geography/tile-views.json `
+  --output <work>/nec-labels.jsonl.gz
+$env:PYTHONPATH = (Join-Path (Get-Location) 'map-creator/src')
+python -m open_world_map_creator.demand.intercity_map `
+  --config worlds/nec-corridor/intercity-map.json `
+  --catalog worlds/nec-corridor/geography/tile-views.json `
+  --labels <work>/nec-labels.jsonl.gz `
+  --demand-root prototype/nec-corridor/generated/demand `
+  --output prototype/nec-corridor/generated/demand/world/intercity_demand.json.gz
+```
+
+This requires SciPy plus the PMTiles/MVT inventory dependencies. Retrieve the
+artifact, run `npm test` in `mod/`, then `npm run build:release` and
+`npm run install:release` for the installed `northeast-corridor-open-world`
+consumer. Reload the mod in Subway Builder and select **Intercity clusters**.
+
+The 2026-10-20 artifact covers all 164 selected Tile Views: 3,086 clusters,
+362,712 intercity cohorts, and 40,455,320 intercity commuters. Its conservation
+report classifies the remaining 9,821,547 commuters within one cluster and 338
+outside the bounded catchments, totaling 50,277,205 input commuters. The consumer
+regression test checks the artifact against all 164 native demand hashes and
+the cross-demand hash, as well as conservation and same/cross-tile coverage.
+
 The sections below describe the completed **59-tile baseline**, before the
 Madison expansion. Their measured demand/routing totals are historical and must
 be replaced only by verified expanded artifacts.

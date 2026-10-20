@@ -25,6 +25,7 @@
   "demand": {
     "adapter": "lodes-us",
     "definition": "demand.json",
+    "intercityMap": "intercity-map.json",
     "routingProfile": "osrm-driving-v1",
     "routeGeometry": "stored-driving-routes-v1",
     "nativePopPrefixes": ["nec-native-pop-"],
