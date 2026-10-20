@@ -20,6 +20,19 @@ EMPTY_BUILDINGS_REVISION = "empty-buildings-v1"
 
 
 class SnapshotMapGen(MapGen):
+    def extract_osm_buildings(self):
+        root = Path(self.city_dir)
+        pbf = root / (self.city.lower() + "-buildings.osm.pbf")
+        output = root / "buildings.geojson"
+        pending = root / "buildings.pending.geojson"
+        self._run_command(["osmium", "tags-filter", str(self.city_osmpbf),
+                           "n/building=*", "w/building=*", "-o", str(pbf), "--overwrite"])
+        pending.unlink(missing_ok=True)
+        self._run_command(["ogr2ogr", "-f", "GeoJSON", str(pending), str(pbf),
+                           "multipolygons", "-where", "building IS NOT NULL"])
+        os.replace(pending, output)
+        self.buildings_geojson = str(output)
+
     def _empty_buildings(self):
         if self.buildings_geojson is None:
             return False

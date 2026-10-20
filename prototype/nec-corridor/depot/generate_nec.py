@@ -145,17 +145,7 @@ def _build(tile: dict, depot_code: str, osm_sources: dict[str, Path], by_id: dic
                 # catalog endpoint is external and can move independently of
                 # the pinned OSM inputs, so derive building footprints from
                 # the already extracted tile PBF instead.
-                building_pbf = city_dir / f"{depot_code.lower()}-buildings.osm.pbf"
-                building_geojson = city_dir / "buildings.geojson"
-                generator._run_command([
-                    "osmium", "tags-filter", str(generator.city_osmpbf),
-                    "n/building=*", "w/building=*", "-o", str(building_pbf), "--overwrite",
-                ])
-                generator._run_command([
-                    "ogr2ogr", "-f", "GeoJSON", str(building_geojson), str(building_pbf),
-                    "multipolygons", "-where", "building IS NOT NULL", "-overwrite",
-                ])
-                generator.buildings_geojson = str(building_geojson)
+                generator.extract_osm_buildings()
             action()
         stages.append({"name": name, "seconds": round(time.perf_counter() - stage_started, 3), "resumed": resumed})
     asset_bytes = _publish(tile_id, depot_code, city_dir, tile)

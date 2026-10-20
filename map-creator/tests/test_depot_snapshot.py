@@ -73,15 +73,20 @@ class DepotSnapshotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "output").mkdir()
+            source = self.sources(root)[0]
             generator = self.generator_class(
                 city="NW00", bbox=[-80, 43, -79, 44],
-                osmpbf=str(self.sources(root)[0]), outputdir=str(root / "output"),
+                osmpbf=str(source), outputdir=str(root / "output"),
                 create_building_foundations=False, create_ocean_foundations=False,
                 cleanup_files=False, ncores=1, RAM=1, verb=False)
             city = Path(generator.city_dir)
             buildings = city / "buildings.geojson"
-            buildings.write_text(json.dumps({"type": "FeatureCollection", "features": []}), encoding="utf-8")
-            generator.buildings_geojson = str(buildings)
+            generator.city_osmpbf = str(source)
+            generator.extract_osm_buildings()
+            first_export = buildings.read_bytes()
+            generator.extract_osm_buildings()
+            self.assertEqual(buildings.read_bytes(), first_export)
+            self.assertEqual(json.loads(first_export)["features"], [])
             generator.process_buildings()
             header, arrays = decode_index(gzip.decompress((city / "buildings_index.bin.gz").read_bytes()))
             self.assertEqual(header["buildings"], 0)
