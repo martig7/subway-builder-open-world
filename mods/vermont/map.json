@@ -1,0 +1,11 @@
+{
+  "sourceWorld": "nec-corridor",
+  "sourceTileId": "NEC_CP01_RP04",
+  "column": 1,
+  "row": 4,
+  "cityCode": "VERMONT",
+  "name": "Vermont",
+  "population": 125903,
+  "minZoom": 8,
+  "buildMarker": "vermont-map-only-v1"
+}

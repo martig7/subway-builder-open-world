@@ -1,0 +1,9 @@
+{
+  "id": "gcm.vermont",
+  "name": "Vermont",
+  "description": "Grid cell 1,4 from the Northeast Corridor map, available as a native Vermont city using the existing Open World app's installed data and tile server.",
+  "version": "0.1.0",
+  "author": { "name": "Giancarlo Martinelli (gcm)" },
+  "main": "index.js",
+  "dependencies": { "subway-builder": ">=1.7.0 <1.8.0" }
+}
