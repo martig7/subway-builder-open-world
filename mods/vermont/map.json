@@ -7,5 +7,7 @@
   "name": "Vermont",
   "population": 125903,
   "minZoom": 8,
-  "buildMarker": "vermont-map-only-v1"
+  "buildMarker": "vermont-map-only-v2-greenspace",
+  "vegetationArtifact": "assets/vegetation.geojson",
+  "vegetationSha256": "acead708228a0d043c56f33eadedcdb9c16480d5e7f9555a4f6c8af7136a3d73"
 }

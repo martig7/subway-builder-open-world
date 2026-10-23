@@ -2,3 +2,4 @@ open-world-platform/native/linux/*.sh text eol=lf
 worlds/nec-corridor/geography/tile-views.json text eol=lf
 worlds/nec-corridor/intercity-map.json text eol=lf
 prototype/nec-corridor/generated/demand/**/*.json text eol=lf
+mods/vermont/assets/vegetation.geojson text eol=lf

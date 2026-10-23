@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { releaseZip } from './release-zip.js';
 import { STANDALONE_MAP_VERSION } from '../runtime/register-standalone-map.js';
 
@@ -15,18 +16,33 @@ export async function buildStandaloneMapMod({ repositoryRoot, modRoot }) {
   const tile = catalog.tiles.find(candidate => candidate.id === selection.sourceTileId && candidate.status === 'selected');
   if (!tile || tile.column !== selection.column || tile.row !== selection.row) throw new Error('Requested grid cell does not match the source tile');
   const map = {
+    manifestId: manifest.id,
     code: selection.cityCode, name: selection.name, description: manifest.description,
     population: selection.population, initialViewState: tile.initialViewState ?? tile.initialView,
     minZoom: selection.minZoom, maxZoom: catalog.maxZoom ?? 15,
     sourceTileId: tile.id, basemapRevision: definition.map.basemapRevision,
     tileBase: `http://127.0.0.1:${definition.runtime.tileServerPort}`,
+    nativeParkSourceLayer: definition.map.nativeParkSourceLayer ?? 'parks',
   };
+  let vegetation = null;
+  if (selection.vegetationArtifact) {
+    const artifactPath = path.resolve(modRoot, selection.vegetationArtifact);
+    if (path.relative(modRoot, artifactPath).startsWith('..') || path.isAbsolute(path.relative(modRoot, artifactPath))) throw new Error('Invalid map vegetation path');
+    const bytes = await readFile(artifactPath);
+    if (createHash('sha256').update(bytes).digest('hex') !== selection.vegetationSha256) throw new Error('Map vegetation checksum mismatch');
+    vegetation = JSON.parse(bytes);
+    if (vegetation.sourceTileId !== tile.id || JSON.stringify(vegetation.boundary) !== JSON.stringify(tile.boundary)
+      || vegetation.type !== 'FeatureCollection' || !vegetation.features?.length) throw new Error('Map vegetation does not match its grid cell');
+  }
   const platformRoot = path.resolve(import.meta.dirname, '..', '..');
   const built = await build({ bundle: true, format: 'iife', platform: 'browser', target: 'es2022',
     legalComments: 'none', write: false, metafile: true, stdin: {
       contents: `import { registerStandaloneMap } from './src/runtime/register-standalone-map.js';
+import { attachStandaloneMapStyle } from './src/runtime/ui/standalone-map-style.js';
 try {
-  const registration = registerStandaloneMap(globalThis.SubwayBuilderAPI, ${JSON.stringify(map)});
+  const map = ${JSON.stringify(map)};
+  const registration = registerStandaloneMap(globalThis.SubwayBuilderAPI, map);
+  attachStandaloneMapStyle(globalThis.SubwayBuilderAPI, map, ${JSON.stringify(vegetation)});
   console.info('[${selection.name}]', ${JSON.stringify(selection.buildMarker)}, registration);
 } catch (error) {
   console.error('[${selection.name}] map registration failed', error);
@@ -35,7 +51,9 @@ try {
       resolveDir: platformRoot, sourcefile: 'standalone-map-entry.js', loader: 'js',
     } });
   const inputs = Object.keys(built.metafile.inputs);
-  if (inputs.some(file => !file.endsWith('register-standalone-map.js') && !file.endsWith('standalone-map-entry.js'))) {
+  const allowed = ['register-standalone-map.js', 'standalone-map-entry.js', 'standalone-map-style.js',
+    'native-park-landuse.js', 'vegetation-layer.js', 'world-context-theme.js'];
+  if (inputs.some(file => !allowed.some(name => file.endsWith(name)))) {
     throw new Error('Standalone map unexpectedly includes additional runtime modules');
   }
   const bundle = Buffer.from(built.outputFiles[0].contents);

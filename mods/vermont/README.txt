@@ -1,8 +1,8 @@
-Vermont map mod 0.1.0
+Vermont map mod 0.1.1
 
 This mod adds one native city named Vermont: Northeast Corridor grid cell 1,4
 (NEC_CP01_RP04), around Burlington and Montpelier. It is the grid cell, not the
-whole state. City/save code: VERMONT. Build marker: vermont-map-only-v1.
+whole state. City/save code: VERMONT. Build marker: vermont-map-only-v2-greenspace.
 
 REQUIREMENT
 The existing Subway Builder Open World app must already have NEC_CP01_RP04
@@ -22,7 +22,11 @@ inside Subway Builder's mods folder:
 Enable Vermont in the game, reload mods/restart, and start a new Vermont city.
 Subway Builder 1.7.x is required. Use native game saves as usual.
 
-This mod only registers the city and binds its map/data to the existing app.
+This mod registers the city and binds its map/data to the existing app. Its
+map styling includes the native parks and a small, embedded vegetation mask
+clipped to this cell, shown below zoom 10; native parks supply close-up detail.
+Both follow the native park color and recover after
+theme changes. Other cities keep their own styling.
 It adds no World navigation, cross-tile demand, simulation patches, finance
 changes, save handling, workers, timers or panels. Demand is the existing
 cell-local native demand; cross-cell commutes are not added.
@@ -34,4 +38,15 @@ The supported existing server identifies itself with the HTTP header
 X-PMTiles-Server-Version: native-pmtiles-directory-v4.
 
 Map data: OpenStreetMap contributors (ODbL). Existing native demand: US Census
-LODES, as packaged by Open World. This ZIP contains no map or demand datasets.
+LODES, as packaged by Open World. Vegetation: NASA EOSDIS GIBS, MODIS MCD12Q1
+v061 (2023), processed by Open World. The embedded mask is decorative, coarse
+forest/vegetation shading, not detailed land cover. It is not used by gameplay.
+This ZIP contains no PMTiles or demand datasets.
+
+DEVELOPMENT
+The pinned vegetation clip can be reproduced with the map-creator Python
+environment (Shapely installed), from the repository root:
+  python -m open_world_map_creator.tile_vegetation --world worlds/nec-corridor --tile NEC_CP01_RP04 --output mods/vermont/assets/vegetation.geojson
+Set PYTHONPATH=map-creator/src first. Update map.json's vegetationSha256 only
+after reviewing the output. npm run build embeds that checked artifact in the
+single index.js; players do not need Python, Node, or any additional setup.

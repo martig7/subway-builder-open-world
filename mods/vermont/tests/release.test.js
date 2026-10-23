@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, copyFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, copyFile, cp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { crc32, inflateRawSync } from 'node:zlib';
@@ -14,8 +14,10 @@ test('the forwardable ZIP registers only Vermont and reuses existing NEC files a
   const modRoot = await mkdtemp(path.join(tmpdir(), 'vermont-release-'));
   try {
     for (const name of ['manifest.json', 'map.json', 'README.txt']) await copyFile(path.join(sourceModRoot, name), path.join(modRoot, name));
+    await cp(path.join(sourceModRoot, 'assets'), path.join(modRoot, 'assets'), { recursive: true });
     const built = await buildStandaloneMapMod({ repositoryRoot, modRoot });
-    assert.equal(built.inputs.length, 2, 'only the registration seam and generated entry may be bundled');
+    assert.equal(built.inputs.length, 6, 'only native city registration and map presentation may be bundled');
+    assert.ok(!built.inputs.some(file => /start-open-world|worker|simulation|geographic-context-overlay|tile-package-adapter/.test(file)));
     const zip = await readFile(built.archivePath), files = new Map(); let offset = 0;
     while (zip.readUInt32LE(offset) === 0x04034b50) {
       const length = zip.readUInt32LE(offset + 18), nameLength = zip.readUInt16LE(offset + 26), extra = zip.readUInt16LE(offset + 28);
@@ -31,7 +33,7 @@ test('the forwardable ZIP registers only Vermont and reuses existing NEC files a
     const nativeCity = { code: 'NYC', name: 'New York' }, necCity = { code: 'NEC_CP01_RP04', name: 'Grid 1, 4 Open World' };
     const cities = [nativeCity, necCity], data = [], tiles = [], visibility = [], logs = [];
     const api = new Proxy({
-      registerCity(city) { cities.push(city); }, utils: { getCities: () => cities },
+      registerCity(city) { cities.push(city); }, utils: { getCities: () => cities }, hooks: {},
       cities: { setCityDataFiles: (...args) => data.push(args) },
       map: { setTileURLOverride: options => tiles.push(options), setDefaultLayerVisibility: (...args) => visibility.push(args) },
     }, { get(target, key) { assert.ok(key in target, `Unexpected API use: ${String(key)}`); return target[key]; } });
@@ -56,7 +58,7 @@ test('the forwardable ZIP registers only Vermont and reuses existing NEC files a
     assert.equal(tiles[0].tilesUrl, 'http://127.0.0.1:8799/NEC_CP01_RP04/{z}/{x}/{y}.mvt?v=nec-corridor-z0-z9-v2');
     assert.equal(tiles[0].maxZoom, 15);
     assert.equal(visibility[0][0], 'VERMONT');
-    assert.equal(logs[0][1], 'vermont-map-only-v1');
+    assert.equal(logs[0][1], 'vermont-map-only-v2-greenspace');
     assert.equal(logs[0][2].version, 'standalone-map-registration-v1');
     vm.runInNewContext(bundle, sandbox);
     assert.equal(cities.length, 3, 'reload must not duplicate the city');
