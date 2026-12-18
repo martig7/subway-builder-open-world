@@ -1,8 +1,8 @@
 import { SHARED_TRANSIT_STATE_KEYS, hasCompleteNativeTopology } from './shared-transit-network.js';
 import { stripNetworkFromSnapshot } from './network-projection.js';
-import { serializeNativeReliabilityHistory } from './native-reliability-snapshot.js';
+import { serializeNativeReliabilityHistory, serializeNativeRiderWaitHistory } from './native-reliability-snapshot.js';
 
-export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v5';
+export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v6';
 export const NATIVE_HANDOFF_LOAD_WAIT_VERSION = 'native-handoff-load-wait-v1';
 const OWNER = Symbol.for('open-world.native-handoff-load-observer');
 const RECOVERY_METADATA_KEY = 'openWorldNativeRecovery';
@@ -11,7 +11,8 @@ const LEDGER_KEYS = [
   'playTimeSeconds', 'totalLifetimeRidership', 'dailyStats', 'stationsDemolishedAllTime',
   'buildingDemolitionSpendAllTime', 'everDemolishedBuilding', 'demolishedOsmIds',
   'routesDeletedAllTime', 'firstTransferMadeAt', 'hasGoneBankrupt', 'rockefellerPaidOut',
-  'yardsEnabled', 'yards', 'trackEditSession', 'reliabilityHistory',
+  'yardsEnabled', 'yards', 'trackEditSession', 'reliabilityHistory', 'riderWaitHistory',
+  'pendingTrackConversions', 'warningMutes',
 ];
 
 const PAIR_CACHE_LIMIT = 8_192;
@@ -139,9 +140,11 @@ function compareState(expected, actual, { networkOnly = false, nativeLoad = fals
       // loadSave also uses null for no edit session. A synthesized recovery
       // session for disrupted routes remains a non-null mismatch and falls back.
       else if (key === 'trackEditSession') expectedValue = null;
+        else if (key === 'pendingTrackConversions' || key === 'warningMutes') expectedValue = {};
     }
-    const actualValue = nativeLoad && key === 'reliabilityHistory'
-      ? serializeNativeReliabilityHistory(actual?.[key]) : actual?.[key];
+    let actualValue = actual?.[key];
+    if (nativeLoad && key === 'reliabilityHistory') actualValue = serializeNativeReliabilityHistory(actualValue);
+    if (nativeLoad && key === 'riderWaitHistory') actualValue = serializeNativeRiderWaitHistory(actualValue);
     const mismatch = nativeLoad && key === 'signals'
       ? compareSignals(expected[key], actual?.[key], budget)
       : difference(expectedValue, actualValue, path, budget);

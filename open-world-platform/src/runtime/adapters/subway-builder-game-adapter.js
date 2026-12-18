@@ -2,7 +2,7 @@ import { runFrameBudgeted } from '../frame-budget.js';
 import { queryNativeDirectedTrackGraph } from '../native-directed-track-search.js';
 import { shareNativeSaveReferences } from '../native-save-reference-sharing.js';
 import { ownNativeHandoffSnapshot } from '../native-handoff-snapshot.js';
-import { serializeNativeReliabilityHistory } from '../native-reliability-snapshot.js';
+import { serializeNativeReliabilityHistory, serializeNativeRiderWaitHistory } from '../native-reliability-snapshot.js';
 import { observeNativeTileHandoff } from '../native-handoff-verification.js';
 import { armTileRenderingRetirement } from '../tile-rendering-retirement.js';
 import { createNetworkProfile } from '../cross-tile-mode-choice.js';
@@ -41,9 +41,17 @@ import {
 /** Resolve this build's named UI seams from its already-loaded renderer module.
  * Bundled export aliases change between releases, so never pin their letters. */
 export async function nativeRoutePanelBindings(document = globalThis.document, load = url => import(url)) {
-  const url = [...(document?.scripts ?? [])].map(s => s.src).find(src => /\/index-[^/]+\.js$/.test(src));
+  const scripts = [...(document?.scripts ?? [])].map(s => s.src);
+  const main = scripts.find(src => /\/main-[^/]+\.js$/.test(src));
+  const url = main ?? scripts.find(src => /\/index-[^/]+\.js$/.test(src));
   if (!url) return null;
-  const module = await load(url), exports = Object.values(module);
+  // 1.8 loads the hooks from main and shares JSX and time ranges via a
+  // modulepreload. Only reuse the game's own sibling module.
+  const shared = main && [...(document.querySelectorAll?.('link[rel="modulepreload"]') ?? [])]
+    .map(link => link.href).find(href => href.startsWith(main.slice(0, main.lastIndexOf('/') + 1))
+      && /^manualTrainOps-[\w-]+\.js$/.test(href.slice(main.lastIndexOf('/') + 1)));
+  const exports = Object.values(await load(url));
+  if (shared) exports.push(...Object.values(await load(shared)));
   const named = name => exports.find(value => typeof value === 'function' && value.name === name);
   const bindings = Object.fromEntries(['useUi', 'usePanelNavState', 'useRoutes', 'useStations', 'getTimeOfDayRanges'].map(name => [name, named(name)]));
   bindings.jsxRuntime = exports.find(value => value && typeof value === 'object' && typeof value.jsx === 'function' && typeof value.jsxs === 'function');
@@ -223,6 +231,13 @@ export function prepareNativeTileRestoreSnapshot(snapshot, {
   }
   if (preserveCompletedCommutes) {
     draft.data.completedCommutes = compactNativeSnapshot({ data: authoritativeFinanceState }).data.completedCommutes ?? [];
+  }
+  if (preserveNativeFinance && (Object.hasOwn(authoritativeFinanceState ?? {}, 'riderWaitHistory')
+    || Object.hasOwn(fallbackState ?? {}, 'riderWaitHistory'))) {
+    draft.data.riderWaitHistory = serializeNativeRiderWaitHistory(
+      Object.hasOwn(authoritativeFinanceState ?? {}, 'riderWaitHistory')
+        ? authoritativeFinanceState.riderWaitHistory : fallbackState?.riderWaitHistory,
+    );
   }
   if (preserveNativeFinance && (Object.hasOwn(authoritativeFinanceState ?? {}, 'reliabilityHistory')
     || Object.hasOwn(fallbackState ?? {}, 'reliabilityHistory'))) {
@@ -3255,7 +3270,7 @@ export class SubwayBuilderGameAdapter {
           nativeSessionId: state.gameSessionId ?? null,
           metadataMarked: false,
         }, generate)
-        : generate();
+        : await generate();
       const generatedWithInfrastructureCursor = Number.isFinite(state.lastInfrastructureChargeTime)
         ? { ...generated, data: {
           ...generated.data,
@@ -3288,6 +3303,12 @@ export class SubwayBuilderGameAdapter {
     ];
     for (const key of liveKeys) {
       if (state[key] !== undefined) data[key] = state[key];
+    }
+    for (const key of ['pendingTrackConversions', 'warningMutes']) {
+      if (Object.hasOwn(state, key)) data[key] = Object.keys(state[key] ?? {}).length ? structuredClone(state[key]) : undefined;
+    }
+    if (Object.hasOwn(state, 'riderWaitHistory')) {
+      data.riderWaitHistory = serializeNativeRiderWaitHistory(state.riderWaitHistory);
     }
     if (Object.hasOwn(state, 'reliabilityHistory')) {
       data.reliabilityHistory = serializeNativeReliabilityHistory(state.reliabilityHistory);

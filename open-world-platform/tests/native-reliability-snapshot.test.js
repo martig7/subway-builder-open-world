@@ -38,6 +38,30 @@ test('template snapshots update native reliability without repeating demand comp
   assert.equal(template.data.reliabilityHistory.lastHourTimestamp, 0);
 });
 
+test('1.8 awaits native saves and refreshes wait times, conversions and muted warnings', async () => {
+  const data = { tracks: [], routes: [], trains: [], stations: [] };
+  const state = createSubwayBuilderHostState({
+    cityCode: 'NEC', gameSessionId: 'session', loadSave() {},
+    async generateSave() { return { cityCode: 'NEC', data, version: 4 }; },
+    pendingTrackConversions: { t: { days: 2 } }, warningMutes: { r: true },
+    riderWaitHistory: { lastHourTimestamp: 3600, currentHour: {}, byRoute: { r: { all: [
+      { timestamp: 0, riders: 1, excessSum: 1.6, delayedRiders: 1, rideRiders: 2, rideExcessSum: 8.1, rideDelayedRiders: 0 },
+    ] } } },
+  });
+  const adapter = new SubwayBuilderGameAdapter({
+    api: { version: '1.0.0', cities: { setCityDataFiles() {} } },
+    callbacks: { getState: () => state, setMoney() {}, setTicketCost() {} },
+  });
+  const first = await adapter.captureSnapshot();
+  assert.equal(first.version, 4);
+  const saved = await adapter.captureSnapshot(first);
+  assert.deepEqual(saved.data.riderWaitHistory.byRoute.r.all, [0, 1, 2, 1, 2, 8, 0]);
+  state.pendingTrackConversions.t.days--;
+  assert.equal(saved.data.pendingTrackConversions.t.days, 2);
+  state.warningMutes = {};
+  assert.equal((await adapter.captureSnapshot(saved)).data.warningMutes, undefined);
+});
+
 test('tile restoration preserves the authoritative reliability field, including explicitly empty history', () => {
   const old = { v: 1, lastHourTimestamp: 0, currentHour: { R: { all: [1, 1, 0, 0] } }, byRoute: {} };
   const current = { lastHourTimestamp: 3600,

@@ -141,6 +141,26 @@ test('mod panel attachment replaces the previous generation and disposal restore
   assert.equal(resolved.jsxRuntime, runtime); assert.equal(resolved.usePanelNavState, usePanelNavState);
 });
 
+test('1.8 route panel resolves hooks and JSX across the renderer and sibling preload', async () => {
+  const root = 'file:///game/public/';
+  const main = root + 'main-D_a6uesY.js', shared = root + 'manualTrainOps-HcqrpplN.js';
+  const runtime = { jsx() {}, jsxs() {} };
+  const hooks = { useUi() {}, useRoutes() {}, useStations() {}, usePanelNavState() {} };
+  function getTimeOfDayRanges() {}
+  const scripts = [{ src: main }], loaded = [];
+  const load = async url => {
+    loaded.push(url);
+    return url === main ? hooks : { j: runtime, e5: getTimeOfDayRanges };
+  };
+  const links = [{ href: 'https://example.org/manualTrainOps-unrelated.js' }];
+  const document = { scripts, querySelectorAll: () => links };
+  assert.equal(await nativeRoutePanelBindings(document, load), null);
+  links.push({ href: shared });
+  const bindings = await nativeRoutePanelBindings(document, load);
+  assert.deepEqual(loaded, [main, main, shared]);
+  assert.deepEqual(bindings, { ...hooks, getTimeOfDayRanges, jsxRuntime: runtime });
+});
+
 test('Ultra reliability stays unavailable without manufacturing or replacing native samples', () => {
   const original = { byRoute: { r: { samples: [123] } } }, before = structuredClone(original);
   const React = { createElement: (type, props, ...children) => ({ type, props, children }) };

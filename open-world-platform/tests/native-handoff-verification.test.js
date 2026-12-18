@@ -113,6 +113,17 @@ for (const changed of [false, true]) test(`1.7.2 handoff verifies deserialized r
   assert.equal(f.consume().reused, !changed, 'reliability must agree with the staged Native Save');
 });
 
+for (const changed of [false, true]) test(`1.8 handoff verifies rider wait history (changed=${changed})`, () => {
+  const all = { riders: 3, excessSum: 5, delayedRiders: 1, rideRiders: 4, rideExcessSum: 8, rideDelayedRiders: 2 };
+  const history = { lastHourTimestamp: 3600, currentHour: { r: { all } }, byRoute: {} };
+  const f = setup({ load: (state, save) => ({ ...loadNative170(state, save), riderWaitHistory: history }) });
+  f.snapshot.data.riderWaitHistory = { v: 2, lastHourTimestamp: 3600,
+    currentHour: { r: { all: [3, 5, 1, 4, 8, 2] } }, byRoute: {} };
+  f.state.loadSave(f.handoff());
+  if (changed) f.state.riderWaitHistory.currentHour.r.all.rideRiders++;
+  assert.equal(f.consume().reused, !changed);
+});
+
 for (const value of [undefined, null]) test(`native nullish yard defaults preserve exact reuse (${value})`, () => {
   const f = setup();
   f.snapshot.data.yardsEnabled = value;

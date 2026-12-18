@@ -1,4 +1,6 @@
-// node scripts/test-native-game-bundle.mjs <extracted renderer/public/index-*.js>
+// node scripts/test-native-game-bundle.mjs <renderer/public/index-*.js or main-*.js> [--simulate-host]
+// Keep the 1.8 manualTrainOps chunk beside main. The simulated host uses
+// native compression with fixture data, without live IPC or demand overlays.
 // This executes selected shipped functions, never the game module/application.
 // The existing NEC lifecycle scenario supplies data and assertions. Its fake
 // save generator, selected setters, hook registration and hook dispatch are
@@ -16,9 +18,10 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parse } from 'acorn';
-import { serializeNativeReliabilityHistory } from '../src/runtime/native-reliability-snapshot.js';
+import { serializeNativeReliabilityHistory, serializeNativeRiderWaitHistory } from '../src/runtime/native-reliability-snapshot.js';
 
 const input = process.argv[2];
+const simulateHost = process.argv.includes('--simulate-host');
 if (!input) throw Error('Provide the renderer index extracted from the installed game app.asar');
 const bundlePath = resolve(input);
 const source = await readFile(bundlePath, 'utf8');
@@ -45,8 +48,10 @@ const stats = { decoderFunctions: 0, decoderRotations: 0, decoderAliases: 0,
   hookRegistrations: {}, hookDispatches: {}, hookInvocations: {}, reliabilitySaves: 0, nativeErrors: [] };
 const quietLogger = Object.fromEntries(['debug', 'info', 'warn', 'error', 'log'].map((name) => [name, () => {}]));
 const context = vm.createContext({
-  console: quietLogger, logger: quietLogger, Error, structuredClone,
+  console: quietLogger, logger: quietLogger, Error, structuredClone, performance,
   window: {}, localStorage: { getItem: () => null },
+  isSimHostActive: () => simulateHost, captureMapLayerDiagnostics() {}, getAnnotations: () => [],
+  buildDemandOverlay: () => undefined, flushModPerfNow() {},
   v4: randomUUID, currentModId: 'local.nec-corridor-open-world',
   modErrorReporter: { record: (event) => stats.nativeErrors.push(event.message) },
   useInfrequentUpdatesStore: { getState: () => ({ constructionElevation: 0, layersToShow: [] }) },
@@ -54,7 +59,7 @@ const context = vm.createContext({
   isFeatureEnabled: () => false, isHeavyMetroLegacyCarLength: () => false,
   generateRouteThumbnail: () => undefined, newspaperService: { getArticles: () => [] },
   getSavedBlueprints: () => [], getIsTutorialActive: () => false,
-  telemetry$1: { trackGameAction() {} },
+  telemetry$1: { trackGameAction() {} }, recordModCall() {},
   resolveCity: (code) => ({ code }), resolveCityCode: (code) => code,
   getCityUid: (city) => city.code, setLifetimeStatsCity() {},
   uiComponents: new Map(), notifyUIComponentChange() {}, stopAllCrossingBells() {},
@@ -66,25 +71,51 @@ const evaluate = (code, filename) => new vm.Script(code, { filename }).runInCont
 // Initialize only obfuscator string tables/decoders and their table rotations.
 // No imports, store creation, React mounting, Electron or game initialization
 // expression is eligible. The VM receives no filesystem/network/process tools.
-const decoderSource = [];
-for (const node of ast.body) {
-  if (node.type === 'FunctionDeclaration' && /^_0x/.test(node.id.name)) {
-    decoderSource.push(text(node)); stats.decoderFunctions++;
-  } else if (node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression'
-    && node.expression.callee.type === 'FunctionExpression'
-    && /parseInt\(/.test(text(node)) && /shift/.test(text(node)) && /while/.test(text(node))) {
-    decoderSource.push(text(node)); stats.decoderRotations++;
-  } else if (node.type === 'VariableDeclaration') {
-    for (const declaration of node.declarations) {
-      if (declaration.id.type === 'Identifier' && /^_0x/.test(declaration.id.name)
-        && declaration.init?.type === 'Identifier' && /^_0x/.test(declaration.init.name)) {
-        decoderSource.push(`${node.kind} ${text(declaration)};`); stats.decoderAliases++;
+function decoderSetup(ast, text) {
+  const decoderSource = [];
+  for (const node of ast.body) {
+    if (node.type === 'FunctionDeclaration' && /^_0x/.test(node.id.name)) {
+      decoderSource.push(text(node)); stats.decoderFunctions++;
+    } else if (node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression'
+      && node.expression.callee.type === 'FunctionExpression'
+      && /parseInt\(/.test(text(node)) && /shift/.test(text(node)) && /while/.test(text(node))) {
+      decoderSource.push(text(node)); stats.decoderRotations++;
+    } else if (node.type === 'VariableDeclaration') {
+      for (const declaration of node.declarations) {
+        if (declaration.id.type === 'Identifier' && /^_0x/.test(declaration.id.name)
+          && declaration.init?.type === 'Identifier' && /^_0x/.test(declaration.init.name)) {
+          decoderSource.push(`${node.kind} ${text(declaration)};`); stats.decoderAliases++;
+        }
       }
     }
   }
+  return decoderSource.join('\n');
 }
+evaluate(decoderSetup(ast, text), 'native-game:string-decoders');
 assert.ok(stats.decoderFunctions > 0 && stats.decoderRotations > 0, 'Expected shipped string-table decoders');
-evaluate(decoderSource.join('\n'), 'native-game:string-decoders');
+
+// 1.8 moved compression into a sibling chunk with its own private string tables.
+const compression = ['compressDemandData', 'compressCommuteSummary', 'compressModeChoice', 'trimPathForStorage'];
+if (!functions.has('compressDemandData')) {
+  const chunk = ast.body.find(n => n.type === 'ImportDeclaration'
+    && /^\.\/manualTrainOps-[\w-]+\.js$/.test(n.source.value)
+    && n.specifiers.some(s => s.local.name === 'compressDemandData'));
+  assert.ok(chunk, 'Missing renderer compression import');
+  const shared = await readFile(resolve(bundlePath, '..', chunk.source.value), 'utf8');
+  const tree = parse(shared, { ecmaVersion: 'latest', sourceType: 'module' });
+  const slice = n => shared.slice(n.start, n.end);
+  const history = tree.body.flatMap(n => n.type === 'VariableDeclaration' ? n.declarations : [])
+    .find(n => n.id.name === 'EMPTY_RELIABILITY_HISTORY');
+  if (history) evaluate(`var ${slice(history)};`, 'native-game:shared-history');
+  compression.push('compressPops', 'compressDemandPoint', 'compressDemandPoints', 'compressMovements',
+    'compressCompletedCommute', 'compressCompletedCommutes');
+  const helpers = tree.body.filter(n => n.type === 'FunctionDeclaration' && compression.includes(n.id.name));
+  assert.equal(helpers.length, compression.length);
+  Object.assign(context, evaluate(`(() => { ${decoderSetup(tree, slice)}
+    ${helpers.map(slice).join('\n')}
+    return { ${compression.join(',')} }; })()`, 'native-game:compression'));
+  stats.compressionChunkSha256 = createHash('sha256').update(shared).digest('hex');
+}
 
 function loadFunction(name) {
   const node = functions.get(name);
@@ -100,14 +131,16 @@ const callbackArrays = declarations.filter((node) => /Callbacks$/.test(node.id.n
   && node.init?.type === 'ArrayExpression' && node.init.elements.length === 0);
 for (const node of callbackArrays) evaluate(`var ${text(node)};`, `native-game:${node.id.name}`);
 const dispatchNames = ['GameInit', 'GameEnd', 'GameSaved', 'GameLoaded', 'CityLoad', 'MapReady', 'DayChange', 'ScheduleChange'];
-for (const name of ['makeUnsubscribe', 'compressDemandData', 'compressCommuteSummary', 'compressModeChoice',
-  'trimPathForStorage', 'reapplyCustomMapLayers', ...dispatchNames.map((name) => `trigger${name}`)]) loadFunction(name);
+for (const name of ['makeUnsubscribe', ...(functions.has('compressDemandData') ? compression : []),
+  'reapplyCustomMapLayers', ...dispatchNames.map((name) => `trigger${name}`)]) loadFunction(name);
 // 1.7.2 adds reliability to Native Saves. Use the shipped serializer when
 // present so this harness also remains runnable against the older baseline.
 const hasReliabilitySaves = functions.has('serializeReliabilityHistory');
 if (hasReliabilitySaves) {
   for (const name of ['serializeReliabilityHistory', 'deserializeReliabilityHistory', 'isFiniteNumberArray']) loadFunction(name);
+  if (functions.has('isFiniteNumberArray$1')) loadFunction('isFiniteNumberArray$1');
   for (const name of ['EMPTY_RELIABILITY_HISTORY', 'RELIABILITY_MAX_ENTRIES']) {
+    if (Object.hasOwn(context, name)) continue;
     const declaration = declarations.find((node) => node.id.name === name);
     assert.ok(declaration, `Shipped value ${name} was not found`);
     evaluate(`var ${text(declaration)};`, `native-game:${name}`);
@@ -129,8 +162,24 @@ if (hasReliabilitySaves) {
   }
   stats.reliabilityDifferentialCases = 32;
 }
+if (functions.has('withDemandTrackingSuppressed')) {
+  context.suppressDepth = 0;
+  loadFunction('withDemandTrackingSuppressed');
+}
+for (const name of ['settleHook', 'ownMapRegistration']) if (functions.has(name)) loadFunction(name);
 const nativeCompression = context.compressDemandData;
 context.compressDemandData = (...args) => { stats.compressionCalls++; return nativeCompression(...args); };
+if (functions.has('serializeRiderWaitHistory')) {
+  loadFunction('serializeRiderWaitHistory');
+  for (let i = 0; i < 32; i++) {
+    const sample = { riders: i, excessSum: i * 1.6, delayedRiders: i >> 1,
+      rideRiders: i % 5, rideExcessSum: i * 3.2, rideDelayedRiders: i % 3 };
+    const history = { lastHourTimestamp: i * 3600, currentHour: { R: { all: sample } },
+      byRoute: { R: { all: i ? [{ ...sample, timestamp: 0 }] : [] } } };
+    assert.deepEqual(serializeNativeRiderWaitHistory(history), structuredClone(context.serializeRiderWaitHistory(history)));
+  }
+  stats.riderWaitDifferentialCases = 32;
+}
 
 const store = declarations.find((node) => node.id.name === 'useMainStore');
 const factory = store?.init?.arguments?.[0];
@@ -158,6 +207,20 @@ const harness = {
       assert.ok(methods.has(name), `Shipped store action ${name} was not found`);
       state[name] = evaluate(`(${text(methods.get(name))})`, `native-game:store.${name}`);
     }
+    if (functions.has('serializeRiderWaitHistory')) {
+      state.companies ??= {};
+      state.pendingTrackConversions ??= {};
+      state.warningMutes ??= {};
+      state.riderWaitHistory = { lastHourTimestamp: 0, currentHour: {}, byRoute: {} };
+    }
+    // Exercise the asynchronous renderer branch with an in-memory transport.
+    // No live simulator, process IPC, or on-disk save is involved.
+    if (simulateHost) context.querySimHost = async query => {
+      assert.equal(query.points, state.demandData.points);
+      assert.equal(query.completedCommutes, state.completedCommutes);
+      stats.simulatedHostQueries = (stats.simulatedHostQueries ?? 0) + 1;
+      return { compressedDemandData: context.compressDemandData(state.demandData, state.popMovements, query.completedCommutes) };
+    };
     if (hasReliabilitySaves) state.reliabilityHistory = {
       lastHourTimestamp: 28_800,
       currentHour: { 'source-route': { all: { count: 3, onTime: 2, delaySum: 12.4, addedSum: 5.6 } } },
@@ -170,12 +233,12 @@ const harness = {
       lastCommute: { transitPaths: [], walking: { distance: 100, time: 100 }, modeChoice: { car: 1, transit: 0, walk: 0 } },
     });
     const nativeGenerate = state.generateSave;
-    state.generateSave = (...args) => {
+    state.generateSave = async (...args) => {
       counters.generateSave++; stats.generateSaveCalls++;
       const saveCallbacksBefore = stats.hookInvocations.onGameSaved ?? 0;
       let save;
-      try { save = nativeGenerate(...args); }
-      catch (error) { stats.nativeErrors.push(error.message); throw error; }
+      try { save = await nativeGenerate(...args); }
+      catch (error) { stats.nativeErrors.push(error.stack ?? error.message); throw error; }
       stats.nativeSaveEchoes += (stats.hookInvocations.onGameSaved ?? 0) - saveCallbacksBefore;
       assert.equal(save.version, context.CURRENT_SAVE_VERSION);
       assert.equal(save.data.compressedDemandData.v, 2);
@@ -265,6 +328,7 @@ globalThis.__openWorldNativeBundleHarness = harness;
 try {
   await import(`data:text/javascript;base64,${Buffer.from(adaptedFixture).toString('base64')}`);
   assert.equal(recoveryVerified, true);
+  if (simulateHost) assert.ok(stats.simulatedHostQueries > 0);
   assert.ok(stats.compressedPopRows > 0);
   assert.ok(stats.nativeSaveEchoes > 0, 'Native generateSave must dispatch its save echo into the mod');
   if (hasReliabilitySaves) assert.ok(stats.reliabilitySaves > 0);
