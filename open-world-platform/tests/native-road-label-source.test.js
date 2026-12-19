@@ -78,6 +78,40 @@ test('leaves unrelated sources, worlds, and non-label consumers untouched', () =
   guard.dispose();
 });
 
+test('1.8 flat labels use matching named roads and terrain restores the full native URL', () => {
+  const Map = fixture(), map = new Map();
+  const layer = { id: 'roads-draped-minor', source: 'roads-source', layout: { visibility: 'none' } };
+  map.layers.push(layer);
+  const listeners = new Set();
+  map.on = (_, callback) => listeners.add(callback);
+  map.off = (_, callback) => listeners.delete(callback);
+  map.getLayer = id => map.layers.find(l => l.id === id);
+  map.getLayoutProperty = id => map.getLayer(id).layout.visibility;
+  const state = { roadsGeojsonUrl: 'city/roads.geojson.gz', roadsGeojson: collection(road(1), road(2, 'A')) };
+  const guard = createNativeRoadLabelSourceGuard({ isEnabled: () => true, getState: () => state });
+  guard.attach(map);
+  map.addSource('roads-source', { type: 'geojson', data: state.roadsGeojsonUrl });
+  const source = map.getSource('roads-source');
+  assert.deepEqual(source._data.features, [state.roadsGeojson.features[1]]);
+  assert.equal(listeners.size, 1);
+  layer.layout.visibility = 'visible';
+  listeners.forEach(fn => fn());
+  assert.equal(source._data, state.roadsGeojsonUrl);
+  layer.layout.visibility = 'none';
+  listeners.forEach(fn => fn());
+  listeners.forEach(fn => fn());
+  assert.equal(map.loads.length, 3);
+  assert.equal(source._data.features.length, 1);
+  source.setData('another-city');
+  assert.equal(source._data, 'another-city');
+  source.setData(state.roadsGeojsonUrl);
+  assert.equal(source._data.features.length, 1);
+  assert.equal(state.roadsGeojson.features.length, 2);
+  source.onRemove();
+  assert.equal(listeners.size, 0);
+  guard.dispose();
+});
+
 test('drops the filtered array only after native source removal', () => {
   const Map = fixture(), map = new Map();
   const guard = createNativeRoadLabelSourceGuard({ isEnabled: () => true });
@@ -97,7 +131,7 @@ test('replaces the previous patch generation and native wrapper, then restores t
   const Map = fixture(), map = new Map(), native = Map.prototype.addSource;
   let disposed = false;
   const oldWrapper = function (...args) { return native.apply(this, args); };
-  const previous = { version: 'native-road-label-source-v1', wrapper: oldWrapper,
+  const previous = { version: 'native-road-label-source-v2', wrapper: oldWrapper,
     dispose() { disposed = true; Map.prototype.addSource = native; delete Map.prototype.__openWorldNativeRoadLabelSource; } };
   Map.prototype.addSource = oldWrapper;
   Map.prototype.__openWorldNativeRoadLabelSource = previous;

@@ -779,6 +779,7 @@ export function startOpenWorld({
   let sessionReloadPromise = null;
   const roadLabelSourceGuard = createNativeRoadLabelSourceGuard({
     isEnabled: () => isCurrent() && ownsCurrentCity(),
+    getState: () => game.callbacks.getState(),
     onReport: report => { diagnostics.nativeRoadLabelSource = report; },
   });
   const ownsSession = owner => owner != null && session === owner && isCurrent();
