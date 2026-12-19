@@ -20,6 +20,7 @@
     "nativeParkSourceLayer": "landuse",
     "worldVegetation": "modis-igbp-2023-v1",
     "worldVegetationDetail": "world",
+    "worldContextTileId": "NEC_CM01_RP02",
     "basemapRevision": "nec-corridor-z0-z9-v2"
   },
   "demand": {
@@ -37,7 +38,7 @@
     "tileServerProvider": "shared-native-v4",
     "tileBaseGlobal": "NEC_CORRIDOR_TILE_BASE",
     "diagnosticNamespace": "nec-corridor",
-    "healthTile": "NEC_CP00_RP00/0/0/0.mvt?v=nec-corridor-z0-z9-v2",
+    "healthTile": "NEC_CM01_RP02/0/0/0.mvt?v=nec-corridor-z0-z9-v2",
     "requiredHostCapabilities": ["native-save-authority-v1", "native-ledger-authority-v1"]
   },
   "release": {

@@ -4,9 +4,20 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
+import { loadWorldDefinition } from '../../../../open-world-platform/src/contracts/load-world-definition.js';
+import { createOpenWorldCityRegistration } from '../../../../open-world-platform/src/runtime/open-world-city-registration.js';
 
 const modRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const prototypeRoot = path.resolve(modRoot, '..');
+test('NEC uses a unified overview archive even when the active city has no world land', async () => {
+  const { definition } = await loadWorldDefinition(path.resolve(modRoot, '../../../worlds/nec-corridor'));
+  const tileId = definition.map.worldContextTileId;
+  assert.equal(tileId, 'NEC_CM01_RP02');
+  const { tileUrl } = createOpenWorldCityRegistration({ definition });
+  assert.equal(tileUrl({ tileId }, 'http://localhost').replace('{z}/{x}/{y}', '0/0/0'),
+    `http://localhost/${definition.runtime.healthTile}`);
+});
+
 const planScript = path.join(prototypeRoot, 'tools', 'build-unified-basemaps.ps1');
 const buildScript = path.join(prototypeRoot, 'build-nec.ps1');
 
