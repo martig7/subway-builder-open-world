@@ -19,6 +19,43 @@ function harness() {
   return { root, budget, workers, timers, step, pressure, advance: ms => { now += ms; } };
 }
 
+test('1.8.3 routing keeps the static network through transfers, reassignment and idle retirement', async () => {
+  const f = harness();
+  const faces = Array.from({ length: 7 }, () =>
+    new f.root.Worker('file:///game/popCommuteWorker.worker-CzSOKT34.js', { type: 'module' }));
+  const replies = [];
+  for (const [i, face] of faces.entries()) {
+    face.addEventListener('message', event => replies.push([i, event.data]));
+    const routeStops = new Uint32Array([2, 3]);
+    face.postMessage({ setNetwork: { version: 10, staticVersion: 1, staticPart: { stops: ['A', 'B'] },
+      dynamic: { routeStops } } }, [routeStops.buffer]);
+    assert.equal(routeStops.byteLength, 0);
+    face.postMessage({ popCommutes: [i] });
+  }
+  await f.step();
+  assert.equal(f.workers.length, 3);
+  assert.equal(f.budget.snapshot().networkClones, 1);
+  for (let i = 0; i < 7; i++) {
+    const worker = f.workers[i % 3];
+    assert.deepEqual(worker.messages.at(-1), { popCommutes: [i] });
+    worker.finish(i);
+    await f.step();
+  }
+  assert.deepEqual(replies, faces.map((_, i) => [i, i]));
+  for (const expire of f.timers.values()) expire();
+  assert.equal(f.budget.snapshot().workers, 0);
+  faces[6].postMessage({ setNetwork: { version: 11, staticVersion: 1, dynamic: { stopCount: 2 } } });
+  faces[6].postMessage({ popCommutes: [7] });
+  await f.step();
+  assert.deepEqual(f.workers.at(-1).messages[0].setNetwork,
+    { version: 11, staticVersion: 1, staticPart: { stops: ['A', 'B'] }, dynamic: { stopCount: 2 } });
+  f.workers.at(-1).finish(7);
+  faces[6].postMessage({ setNetwork: { version: 12, staticVersion: 2, staticPart: { stops: ['C'] }, dynamic: {} } });
+  faces[6].postMessage({ popCommutes: [8] });
+  await f.step();
+  assert.deepEqual(f.workers.at(-1).messages.at(-2).setNetwork.staticPart.stops, ['C']);
+});
+
 test('24 native logical workers share six physical workers and one cloned network per version', async () => {
   const f = harness(), faces = Array.from({ length: 24 }, () => new f.root.Worker(url, { type: 'module' }));
   const network = { version: 1, network: { stops: ['original'] } }, received = [];
@@ -130,7 +167,7 @@ test('other workers pass through unchanged and hot reload restores the previous 
   assert.equal(other, f.workers[0]);
   const prior = f.root.Worker;
   assert.equal(installNativeCommuteWorkerBudget({ root: f.root }), f.budget);
-  f.root.__openWorldNativeCommuteWorkerBudget__.version = 'native-commute-worker-budget-v2';
+  f.root.__openWorldNativeCommuteWorkerBudget__.version = 'native-commute-worker-budget-v3';
   const next = installNativeCommuteWorkerBudget({ root: f.root });
   assert.notEqual(f.root.Worker, prior);
   assert.notEqual(next, f.budget);

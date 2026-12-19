@@ -1,7 +1,8 @@
-export const NATIVE_COMMUTE_WORKER_BUDGET_VERSION = 'native-commute-worker-budget-v3';
+export const NATIVE_COMMUTE_WORKER_BUDGET_VERSION = 'native-commute-worker-budget-v4';
 const KEY = '__openWorldNativeCommuteWorkerBudget__';
-// Protocol verified against Subway Builder 1.7.0 and 1.7.2. Unknown builds pass through.
-const SCRIPTS = new Set(['popCommuteWorker.worker-CI81Zuw7.js', 'popCommuteWorker.worker-CAqx0wJ7.js']);
+// Protocol verified against 1.7.0, 1.7.2 and 1.8.3. Unknown builds pass through.
+const SPLIT_NETWORK = 'popCommuteWorker.worker-CzSOKT34.js';
+const SCRIPTS = new Set(['popCommuteWorker.worker-CI81Zuw7.js', 'popCommuteWorker.worker-CAqx0wJ7.js', SPLIT_NETWORK]);
 
 /** Preserve the game's logical pool and original routing code while bounding
  * physical network replicas. The verified protocol has one terminal response
@@ -14,6 +15,7 @@ export function installNativeCommuteWorkerBudget({ root = globalThis, now = () =
   if (typeof Original !== 'function' || typeof root.EventTarget !== 'function' || typeof root.structuredClone !== 'function') return null;
   const slots = new Set(), queue = [], networks = new WeakMap();
   const maxWorkers = Math.min(6, Math.max(1, root.navigator?.hardwareConcurrency ?? 6));
+  let splitNetwork = false, recentNetwork = null;
   let memory = null, idleTimer = null, scheduled = false, scriptUrl = null;
   const stats = { logicalWorkers: 0, created: 0, retired: 0, completed: 0, cancelled: 0, networkClones: 0, peakBusy: 0 };
   const busy = () => [...slots].filter(slot => slot.job != null).length;
@@ -23,7 +25,10 @@ export function installNativeCommuteWorkerBudget({ root = globalThis, now = () =
         || (memory.headroom != null && memory.headroom < 512 * 1024 ** 2)) return 1;
       if (memory.allocated != null && memory.allocated >= 3 * 1024 ** 3) return Math.min(2, maxWorkers);
     }
-    return maxWorkers;
+    // Seven 1.8.3 routing workers held ~570 MiB during a 980-train
+    // handoff. Leave room for the simulation and the destination map even
+    // when precise cross-worker memory samples are unavailable.
+    return splitNetwork ? Math.min(3, maxWorkers) : maxWorkers;
   };
   const cancelIdle = () => { if (idleTimer != null) root.clearTimeout(idleTimer); idleTimer = null; };
   const retire = slot => { slot.worker.terminate(); slots.delete(slot); stats.retired++; };
@@ -96,13 +101,33 @@ export function installNativeCommuteWorkerBudget({ root = globalThis, now = () =
     postMessage(data, options) {
       if (this.closed) return;
       cancelIdle();
+      const transfer = Array.isArray(options) ? options : options?.transfer;
       if (data?.setNetwork && typeof data.setNetwork === 'object') {
+        if (splitNetwork) {
+          // The native pool assigns a version per wave, then sends each
+          // logical worker its own transferable copy. Later waves may omit
+          // staticPart. A different physical worker must still receive it.
+          const update = data.setNetwork;
+          const recent = recentNetwork?.deref();
+          if (recent && recent.version === update.version && recent.staticVersion === update.staticVersion) {
+            if (transfer?.length) root.structuredClone(null, { transfer });
+            this.network = recent;
+            return;
+          }
+          const next = root.structuredClone(update, transfer ? { transfer } : undefined);
+          if (!next.staticPart && this.network?.staticVersion === next.staticVersion) {
+            next.staticPart = this.network.staticPart;
+          }
+          this.network = next;
+          recentNetwork = new WeakRef(next);
+          stats.networkClones++;
+          return;
+        }
         let network = networks.get(data.setNetwork);
         if (!network) { network = root.structuredClone(data.setNetwork); networks.set(data.setNetwork, network); stats.networkClones++; }
         this.network = network;
         return;
       }
-      const transfer = Array.isArray(options) ? options : options?.transfer;
       const copy = root.structuredClone(data, transfer ? { transfer } : undefined);
       if (!this.network && !copy?.network) {
         queueMicrotask(() => emit(this, 'message', { batchError: 'Native commute batch has no routing network' }));
@@ -125,6 +150,7 @@ export function installNativeCommuteWorkerBudget({ root = globalThis, now = () =
     if (!['file:', 'app:'].includes(url?.protocol) || !SCRIPTS.has(url.pathname.split('/').at(-1)) || args[1]?.type !== 'module'
       || (scriptUrl != null && scriptUrl !== url.href)) return Reflect.construct(target, args, newTarget);
     scriptUrl = url.href;
+    splitNetwork = url.pathname.endsWith('/' + SPLIT_NETWORK);
     return new LogicalWorker(args[0], args[1]);
   } });
   const controller = {
