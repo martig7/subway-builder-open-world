@@ -195,6 +195,12 @@ static async Task ReleaseServiceSmoke(ReleaseManifest manifest, InstallLocations
                 break;
             }
             catch (HttpRequestException) { await Task.Delay(200, deadline.Token); }
+            // A single request timeout must not hide a startup failure and
+            // its stderr. Recheck the process within the original deadline.
+            catch (TaskCanceledException) when (!deadline.IsCancellationRequested)
+            {
+                await Task.Delay(200, deadline.Token);
+            }
         }
     }
     finally
