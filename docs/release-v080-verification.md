@@ -1,5 +1,10 @@
 # Open World 0.8.0 release verification
 
+**Publication on hold.** The signed draft predates the tile-switch fix in
+`3daf642`. The original stress run recorded a cancelled westbound transfer
+that recovered through the save loader. Subsequent east–west passes did not
+explain the cancellation or cover the diagonal switch reported later.
+
 Subway Builder 1.8.3 on Windows was tested with Northeast Corridor and Japan
 enabled together. Improved Schematics was also enabled. The game ran at
 native Ultrafast with yards disabled in the railway fixtures.
@@ -147,13 +152,18 @@ binaries from uploaded artifacts.
 
 ## Remaining publication checks
 
-The tracked Unix catalog still targets 0.7.0. The default 0.8.0 build
-rejects it. Refresh the embedded envelope with the publisher-signed 0.8.0
-catalog and repeat the full Linux test with the matching assets on both
-architectures before distributing the packages.
+The [signed draft installation run](https://github.com/martig7/subway-builder-open-world/actions/runs/50531960257)
+passed on Windows, Linux x64 and Linux ARM64 with 211 archives. The run
+predates the fix. Those jobs do not launch Subway Builder.
 
-The existing publisher certificate was unavailable on the test machine.
-Before publishing, run the [Windows release workflow](../open-world-platform/native/README.md#release)
-with the intended publisher certificate, verify the signed setup against
-the signed catalog and repeat the installed update check. Regenerate support
-archives and checksums after signing. Keep local test saves out of the release.
+With the updated development bundles, a hot reload followed by the return
+to NEC_CP00_RP00 exhausted renderer memory during demand preparation.
+After resuming the autosave in a fresh renderer, the switch from NEC_CP00_RP00
+to NEC_CM01_RM01 reached simulation readiness with 921 active trains,
+940 stations, 18,294 tracks and 54 routes. The paused clock and balance
+matched. The live audit confirmed v8 exact reuse. The changed-payload
+fallback is covered by automated tests and remains unconfirmed in game.
+
+Investigate the memory failure, complete the [in-game checks](in-game-release-checks.md),
+rebuild and sign the candidate with the corrected bundles and repeat installer
+CI and gameplay verification against those exact artifacts before publishing.

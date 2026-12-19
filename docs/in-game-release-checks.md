@@ -1,0 +1,57 @@
+# In-game release checks
+
+Use disposable copies of local saves. Keep saves and raw diagnostic logs out of Git.
+Record the game build, candidate commit, installed and packaged bundle SHA-256
+values, enabled mods, fixture, tile sequence, timing and outcome for each run.
+Installer CI covers package installation and server health. Record gameplay separately.
+
+## Check a route
+
+1. Start a fresh game process with local debugging enabled on loopback and both
+   worlds enabled. Load the source save from the main menu. Confirm that the
+   save list is populated, the expected city owns the runtime and the game is ready.
+2. Record the clock, balance, financial histories, riders, train IDs and assignments,
+   track and station IDs, routes and renderer memory. For a paused comparison
+   allow outstanding work to settle first. Retain the baseline for the return leg.
+3. Switch through the listed tiles in order using the map. Wait for simulation
+   readiness after each click. Before any manual reload, check the complete route
+   from the repository root on Windows with Node 22.4+ and the game's
+   DevToolsActivePort file. Run one command per fresh session.
+
+```powershell
+node tools/check-tile-run.mjs NEC_CP00_RP00 NEC_CM01_RM01 NEC_CP00_RP00
+node tools/check-tile-run.mjs NEC_CP00_RP00 NEC_CM01_RP00 NEC_CP00_RP00
+node tools/check-tile-run.mjs JP_TOKYO_MAINLAND JP_KANAGAWA_MAINLAND JP_TOKYO_MAINLAND
+```
+
+4. Save the command output. It reads the current renderer's bounded event history.
+   Each leg needs a matched transfer, native verification, map readiness and
+   simulation readiness. Review every restore reason. A missing trace, cancellation,
+   unexpected save reload, session change or error requires investigation.
+   Record even a recovered failure. Never substitute a successful retry for it.
+5. Compare the paused state to the baseline. Explain every difference. Inspect
+   overview land and streets at low and high zoom. Check that trains move after
+   resuming and that the ledger explains the balance change.
+6. Reload the source checkpoint from the game menu and compare with the file.
+   Continue for at least one autosave interval after readiness. Record peak and
+   settled memory and any memory warning, renderer replacement or return to menu.
+   A passing route audit alone cannot establish memory stability or save fidelity.
+
+## Vary the test
+
+- Run both NEC routes with the original 980-train checkpoint and again after
+  running Ultrafast into the morning peak. Include the 921-active-train state
+  at 09:46:19 when available. Test paused, running and immediately after autosave.
+- Repeat Japan with a working railway. Include a fresh city and an existing save
+  for each world. Repeat the reported failure sequence three times from cold
+  starts and run consecutive switches and reloads without restarting.
+- Rotate one extra destination per candidate, including coastlines and edge tiles.
+  Record tile IDs so a failure can be replayed.
+- Separately test a development mod reload and repeat the affected route.
+  Label hot-reload results separately. Preserve the first error, route and
+  memory readings before restarting. Treat an unexplained crash or checkpoint
+  error as unresolved until reproduced and fixed or explicitly accepted.
+
+The automated tests exercise both the lifecycle decision and the route checker
+with simulated failures. The commands above inspect a real game run and do
+not drive the game or change the save.

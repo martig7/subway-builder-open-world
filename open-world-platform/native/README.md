@@ -157,6 +157,10 @@ and SHA-256 value from the signed release catalog.
 
 ## Release
 
+Before publishing, complete the [in-game release checks](../../docs/in-game-release-checks.md)
+on the candidate bundles. Record the commit, bundle hashes, routes and failures
+alongside the installer CI results. Repeat affected checks after a rebuild.
+
 The release command builds Northeast Corridor (164 tiles in 17 map downloads) and includes Japan
 (47 prefecture tiles) when `-JapanModRoot` and `-JapanTileRoot` are supplied.
 Tokyo–Kanagawa remains an optional compatibility consumer. Each release build replaces only its packaged manifest identity,
