@@ -9,11 +9,12 @@ parallelism are updated by [ADR-0005](0005-background-demand-forecasts.md). Its
 accounting ownership and nonblocking refresh rules supersede the routing barriers
 described below.
 
-Ultra-high-speed mode is an explicit option in Map rendering. The user's on/off
-choice is remembered between sessions for each runnable mod, independently of
-Native Save selection. Lifecycle shutdowns and temporary tile handoff holds do
-not change that preference. New installations default to off; upgrading a live
-older runtime retains its current choice.
+Open World on Subway Builder 1.8 uses the game's native speeds, including
+Ultrafast. Map rendering no longer offers Ultra, and startup ignores old
+Ultra preferences. This also removes the extra active-city forecast used to
+start Ultra during routing. Background World accounting remains in place.
+The cached tick rules below describe the legacy controller.
+
 The standalone Ultra Speed mod (`mods/ultra-speed`, manifest `gcm.ultra-speed`)
 bundles the same controller and UI for native cities. It is a publication shell,
 not a World consumer: it uses loaded native demand and ordinary native saves,

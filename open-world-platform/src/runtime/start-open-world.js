@@ -61,15 +61,15 @@ import { createOpenWorldRoutePaths } from './route-path-controller.js';
 import { storedRouteLoader } from './stored-route-paths.js';
 import { createCrossModeShareEvaluator } from './cross-mode-share-evaluator.js';
 import { monitorSharedTileServerHealth } from './tile-server-health.js';
-import { createCachedSimulation, usesSimulationHost } from './cached-simulation.js';
-import { createCompactDemandForecast, compactRevenueProfile } from './compact-demand-forecast.js';
+import { createCachedSimulation } from './cached-simulation.js';
+import { createCompactDemandForecast } from './compact-demand-forecast.js';
 import { NATIVE_EXPENSE_LENGTH_VERSION } from './native-finance-model.js';
 import { createTileSimulationHandoff, TILE_SIMULATION_HANDOFF_VERSION } from './tile-simulation-handoff.js';
 import { createRuntimeModePreferences } from './runtime-mode-preferences.js';
 import { createNativeRoadLabelSourceGuard } from './native-road-label-source.js';
 import { registerIntercityTrains } from './intercity-trains.js';
-import { yieldBrowserPaint, runFrameBudgeted } from './frame-budget.js';
-import { routeLoadStatisticsSteps, routeLoadStatisticsView } from './route-load-statistics.js';
+import { yieldBrowserPaint } from './frame-budget.js';
+import { routeLoadStatisticsView } from './route-load-statistics.js';
 import { installRendererMemoryDiagnostics } from './renderer-memory-diagnostics.js';
 import { installRendererDebugRecorder } from './renderer-debug-recorder.js';
 import { createRendererTileCacheBudget } from './renderer-tile-cache-budget.js';
@@ -78,7 +78,6 @@ import { installNativeArrowWorkerBridge } from './native-arrow-worker-bridge.js'
 import { installNativeDemandSubscriptionGuard } from './native-demand-subscription-guard.js';
 import { createNativeConstructionReader, createNativeConstructionPreviewScheduler } from './native-construction-preview.js';
 import { installEarlyNativeMapLayerGuard } from './native-map-layer-preload.js';
-import { bootstrapSavedDemandForecast, checkpointSavedDemandForecast } from './saved-demand-forecast.js';
 import { NATIVE_RELIABILITY_SNAPSHOT_VERSION } from './native-reliability-snapshot.js';
 import { NATIVE_DIRECTED_TRACK_SEARCH_VERSION } from './native-directed-track-search.js';
 import { prepareTileOwnership } from './tile-ownership.js';
@@ -147,12 +146,9 @@ export function startOpenWorld({
   const dormantRuntimeKey = `__${globalStem}DormantRuntimeV1__`;
   const activeRuntimeKey = `__${globalStem}ActiveRuntimeV1__`;
   const previousRuntime = globalThis[activeRuntimeKey];
-  const previousHandoff = previousRuntime?.diagnostics?.tileSimulationHandoff;
   const modePreferences = createRuntimeModePreferences({
     modId: definition.identity.manifestId,
     initialChoices: previousRuntime?.modePreferences?.snapshot?.() ?? (previousRuntime ? {
-      ultraHighSpeed: ['staging', 'queued', 'preparing', 'restoring', 'error'].includes(previousHandoff?.status)
-        ? previousHandoff.requested : previousRuntime.cachedSimulation?.snapshot?.().enabled,
       experimentalAutosaves: previousRuntime.diagnostics?.prototypeSaveWriter?.snapshot?.().experimentalEnabled
         ?? previousRuntime.diagnostics?.prototypeSaveWriter?.snapshot?.().enabled,
     } : undefined),
@@ -741,23 +737,13 @@ export function startOpenWorld({
   diagnostics.demandDayEvents = { version: demandRegistry.dayEventsVersion, latest: null };
   let startupModeSharePromise = null;
   let startupDemandSettlement = null;
-  const simulationControlListeners = new Set();
   const demandForecast = createCompactDemandForecast({ cache: derivedDemandCache,
     context: () => runtime.compactForecastContext(), worldId: () => runtime.getWorldId(),
     getState: () => game.callbacks.getState(),
     post: posting => game.postBackgroundNativeFinanceNow(posting, { includeFinancialHistory: false }),
-    onReplace: () => {
-      const profile = demandForecast.profileForTile(currentCityCode());
-      if (profile) { cachedSimulation.replaceForecast(profile);checkpointSavedDemandForecast(game.callbacks.getState(), runtime.getWorldId(), profile); }
-    },
   });
   runtime.forecastAccounting = () => demandForecast.snapshot().owned;
   diagnostics.compactDemandForecast = demandForecast.snapshot;
-  let startupTileForecast = null;
-  const forecastForTile = tileId => demandForecast.profileForTile(tileId)
-    ?? (startupTileForecast?.epoch === loadEpoch && startupTileForecast.worldId === runtime.getWorldId()
-      && startupTileForecast.nativeSessionId === api.gameState.getGameSessionId?.()
-      && startupTileForecast.tileId === tileId ? startupTileForecast.profile : null);
   let commuteRevision = 0;
   let startPromise = null;
   let startupTail = Promise.resolve();
@@ -803,23 +789,6 @@ export function startOpenWorld({
     const startedAt = performance.now();
     try {
       const result = await runtime.recalculateCrossTileModeShare({ reason, day, force, isCurrent: current,
-        onActiveNativeProfile: async profile => {
-          if (!current() || demandForecast.snapshot().ready) return;
-          // This profile has already consumed its normal place in World seat
-          // allocation. Run its rates now without starting another routing job
-          // or publishing the unfinished inactive/cross accounting streams.
-          const routeLoads = await runFrameBudgeted(routeLoadStatisticsSteps(profile,
-            { [contextTileId]: game.captureCrossTileNetworkProfile(contextTileId) }), { cancelled: () => !current() });
-          if (!current()) return;
-          const compact = compactRevenueProfile({ ...profile, ...(routeLoads ? { routeLoads } : {}) });
-          startupTileForecast = { profile: compact, epoch, worldId: runtime.getWorldId(),
-            nativeSessionId, tileId: contextTileId };
-          checkpointSavedDemandForecast(game.callbacks.getState(), runtime.getWorldId(), compact);
-          cachedSimulation.replaceForecast(compact);
-          await restoreSavedSimulationChoice(owner, epoch, { deferAssignments: true });
-          if (current()) recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-active-forecast-ready',
-            version: 'ultra-speed-active-forecast-v1', tileId: contextTileId, simulationReadyAt: Date.now() });
-        },
         evaluateCrossModeShares: input => {
           if (!current()) throw new Error('Open World session ended before demand evaluation');
           return owner.crossModeShares.evaluate(input).then(result => {
@@ -878,13 +847,11 @@ export function startOpenWorld({
         const failure = state.status === 'failed' && diagnostics.latestCrossModeShare?.reason === reason
           ? diagnostics.latestCrossModeShare.error : null;
         diagnostics.startupDemandSettlement = { ...state, ...(failure ? { error: failure } : {}), reason, epoch };
-        for (const listener of simulationControlListeners) listener(simulationControls.snapshot());
       },
       onError: error => console.warn(`${logLabel} deferred startup mode-share failed`, error),
       onReady: async () => {
         settlementReady = true;
         demandContext?.refresh();
-        await restoreSavedSimulationChoice(owner, epoch);
         if (ownsSession(owner) && loadEpoch === epoch) recordAuthoritativeLoad({ phase: 'authoritative-load',
           segment: 'startup-simulation-ready', version: TILE_SIMULATION_HANDOFF_VERSION,
           reason, simulationReadyAt: Date.now() });
@@ -944,7 +911,6 @@ export function startOpenWorld({
     postingWorkerSource: workerSources.hourlyFinance,
     managerProcessing,
     backgroundRecalculation: true,
-    forecastProfile: forecastForTile,
     onFlush: demandForecast.flush,
     isReady: () => ready && isCurrent() && ownsCurrentCity(),
     onHour: () => settleCrossTileCommutes('cached-simulation'),
@@ -954,7 +920,6 @@ export function startOpenWorld({
       const publish = async () => {
         await refresh;
         diagnostics.demandDayEvents.latest = await demandContext.publishDayChange(day, expected);
-        for (const listener of simulationControlListeners) listener(simulationControls.snapshot());
       };
       // Keep subscriber ordering and cancellation without making routing a tick barrier.
       if (session?.modeShareInvalidation.snapshot().running) {
@@ -1024,64 +989,7 @@ export function startOpenWorld({
     },
   });
   diagnostics.retryTileSimulation = tileSimulationHandoff.retry;
-  // Only the UI facade persists intent. Lifecycle teardown and temporary Tile
-  // View holds continue to call the raw simulation without changing preferences.
-  diagnostics.ultraSpeedRestoreVersion = 'ultra-speed-active-forecast-v1';
-  const nativeHost = () => usesSimulationHost(game.callbacks.getState());
-  const simulationControls = {
-    snapshot() {
-      const state = tileSimulationHandoff.mode.snapshot();
-      if (nativeHost()) return { ...state, enabled: false, status: 'native-host' };
-      const requested = modePreferences.snapshot().ultraHighSpeed;
-      const startup = diagnostics.startupDemandSettlement;
-      const managerProgress = managerProcessing.progress();
-      const calculationProgress = { ...managerProgress, status: startup?.status,
-        jobs: managerProgress.jobs.map(job => ({ ...job,
-          tileName: tileCatalog.tiles.find(tile => (tile.gameCityCode ?? tile.id) === job.tileId)?.name })),
-        preparing: ['queued', 'preparing', 'waiting-for-memory'].includes(startup?.status)
-          || Boolean(state.backgroundCalculating || session?.modeShareInvalidation.snapshot().running),
-        forecastOnly: state.forecastOnly,
-        error: startup?.status === 'failed' ? startup.error : state.error };
-      if (requested && !state.enabled && !tileSimulationHandoff.isPending() && startup?.status === 'failed') {
-        return { ...state, enabled: requested, status: 'error', error: startup.error, calculationProgress };
-      }
-      return { ...state, enabled: requested,
-        backgroundError: state.enabled && startup?.status === 'failed' ? startup.error : null,
-        activeForecastOnly: Boolean(state.enabled && state.forecastOnly && !demandForecast.snapshot().ready),
-        backgroundCalculating: Boolean(state.backgroundCalculating || (state.enabled && forecastForTile(currentCityCode())
-          && (startup?.status === 'preparing' || session?.modeShareInvalidation.snapshot().running))),
-        nativeFallback: !state.enabled && demandForecast.snapshot().owned,
-        calculationProgress,
-        status: requested && !state.enabled && !state.error && state.status !== 'error' ? 'restoring' : state.status };
-    },
-    subscribe(listener) {
-      const notify = () => listener(simulationControls.snapshot());
-      simulationControlListeners.add(listener);
-      const unsubscribeMode = tileSimulationHandoff.mode.subscribe(notify);
-      const unsubscribePreference = modePreferences.subscribe(notify);
-      const unsubscribeProgress = managerProcessing.subscribe(notify);
-      return () => { simulationControlListeners.delete(listener); unsubscribeMode(); unsubscribePreference(); unsubscribeProgress(); };
-    },
-    async setEnabled(value) {
-      if (value && nativeHost()) return simulationControls.snapshot();
-      modePreferences.setUltraHighSpeed(value);
-      if (value && !ready) return simulationControls.snapshot();
-      if (value && startupDemandSettlement?.snapshot().status === 'failed' && !tileSimulationHandoff.isPending()) {
-        await trackSimulationPreparation(deferStartupModeShare('ultra-speed-retry', api.gameState.getCurrentDay?.() ?? null));
-      } else if (value && !settlementReady && !tileSimulationHandoff.isPending()) {
-        // Before the ordered World pass reaches this tile, record intent and
-        // leave native ticks in charge. Its completed active profile enables
-        // Ultra without allowing a UI click to overtake other seat allocations.
-        if (forecastForTile(currentCityCode())) await cachedSimulation.setEnabled(true, { deferAssignments: true });
-      } else await tileSimulationHandoff.mode.setEnabled(value);
-      return simulationControls.snapshot();
-    },
-  };
-  async function restoreSavedSimulationChoice(owner, epoch, { deferAssignments = false } = {}) {
-    if (!ownsSession(owner) || loadEpoch !== epoch || !ready || tileSimulationHandoff.isPending()
-      || nativeHost() || !modePreferences.snapshot().ultraHighSpeed) return;
-    await cachedSimulation.setEnabled(true, { deferAssignments });
-  }
+  diagnostics.speedControl = 'native-ultrafast-v1';
   diagnostics.modePreferences = modePreferences.snapshot;
   if (activeDemandPreparation) tilePackages.prepareActiveNativeDemand = args => {
     const profile = cachedSimulation.preparedNativeProfile(args.tileId);
@@ -1194,7 +1102,6 @@ export function startOpenWorld({
       renderDistanceToolbarRegistered = Boolean(registerRenderDistanceToolbar({
         api,
         controller: geographicContextController,
-        simulation: simulationControls,
         saveWriter: prototypeSaveWriter,
         stationNames,
         panelId: `${namespace}-render-distance`,
@@ -1422,7 +1329,6 @@ export function startOpenWorld({
           if (!ownsSession(owner) || loadEpoch !== epoch) continue;
           if (demandForecast.snapshot().ready) {
             settlementReady = true;
-            await restoreSavedSimulationChoice(owner, epoch, { deferAssignments: true });
           }
           trackSimulationPreparation(deferStartupModeShare(request.reason, api.gameState.getCurrentDay?.() ?? null, owner));
           if (!ownsSession(owner) || loadEpoch !== epoch) continue;
@@ -1620,25 +1526,8 @@ export function startOpenWorld({
         if (!ownsSession(startingSession)) return;
         if (demandForecast.snapshot().ready) {
           settlementReady = true;
-          await restoreSavedSimulationChoice(startingSession, loadEpoch, { deferAssignments: true });
           recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-forecast-ready',
             version: demandForecast.snapshot().version, simulationReadyAt: Date.now() });
-        } else {
-          const source = game.callbacks.getState(), epoch = loadEpoch, sessionId = source.gameSessionId;
-          const current = () => ownsSession(startingSession) && epoch === loadEpoch && source.gameSessionId === sessionId
-            && game.callbacks.getState().gameSessionId === sessionId && currentCityCode() === loadedCityCode
-            && game.callbacks.getState().demandData?.popsMap === source.demandData?.popsMap;
-          const savedForecast = await bootstrapSavedDemandForecast(source, runtime.getWorldId(), { isCurrent: current });
-          if (savedForecast && current()) {
-            startupTileForecast = { profile: savedForecast.profile, epoch, worldId: runtime.getWorldId(),
-              nativeSessionId: sessionId, tileId: loadedCityCode };
-            diagnostics.savedDemandForecast = { source: savedForecast.source, knownDirections: savedForecast.knownDirections,
-              version: 'native-save-demand-forecast-v1', dailyRevenue: savedForecast.profile.dailyRevenue,
-              attributedDailyRevenue: savedForecast.profile.hourly.reduce((n, h) => n + Object.values(h.revenueByRoute).reduce((a, v) => a + v, 0), 0) };
-            await restoreSavedSimulationChoice(startingSession, epoch, { deferAssignments: true });
-            recordAuthoritativeLoad({ phase: 'authoritative-load', segment: 'startup-saved-demand-forecast-ready',
-              version: 'native-save-demand-forecast-v1', simulationReadyAt: Date.now() });
-          }
         }
         trackSimulationPreparation(deferStartupModeShare('startup', api.gameState.getCurrentDay?.() ?? null, startingSession));
         diagnostics.startup = {
@@ -2330,7 +2219,6 @@ export function startOpenWorld({
   }, { includeView: false }));
   const controller = Object.freeze({
     cachedSimulation,
-    simulationControls,
     stationNames,
     modePreferences,
     platformRelease: OPEN_WORLD_PLATFORM_RELEASE,

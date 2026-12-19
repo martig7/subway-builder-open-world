@@ -60,24 +60,20 @@ test('registers the render-distance slider as a map rendering toolbar panel', ()
   assert.equal(renderDistanceLabel(9), '9 km');
 });
 
-test('map rendering exposes the cached simulation toggle and its calculation status', () => {
-  let requested;
+test('map rendering leaves speed controls to the native game even with legacy props', () => {
   const React = {
     createElement: (type, props, ...children) => typeof type === 'function' ? type(props) : ({ type, props: props ?? {}, children: children.flat() }),
     useState: value => [typeof value === 'function' ? value() : value, () => {}],
     useEffect: effect => effect(),
   };
-  const simulation = { snapshot: () => ({ enabled: true, status: 'calculating' }),
-    subscribe: () => () => {}, setEnabled: value => { requested = value; } };
+  const simulation = { snapshot: () => assert.fail('legacy speed controls mounted') };
   const panel = RenderDistancePanel({ React, simulation,
     controller: { getRenderDistance: () => 3,
     getRenderDistanceLimits: () => ({ min: 1, max: 11 }), subscribeRenderDistance: () => () => {} } });
   const nodes = function* (node) { if (!node || typeof node !== 'object') return; yield node; for (const child of node.children ?? []) yield* nodes(child); };
   const toggle = [...nodes(panel)].find(node => node.props.role === 'switch');
-  assert.equal(toggle.props.checked, true);
-  toggle.props.onChange({ target: { checked: false } });
-  assert.equal(requested, false);
-  assert.match(JSON.stringify(panel), /Calculating journeys/);
+  assert.equal(toggle.props['aria-label'], 'Experimental tile-server autosaves');
+  assert.doesNotMatch(JSON.stringify(panel), /Calculating journeys|Ultra/);
 });
 
 test('map rendering always exposes the experimental save toggle, disabled until the writer is configured', () => {

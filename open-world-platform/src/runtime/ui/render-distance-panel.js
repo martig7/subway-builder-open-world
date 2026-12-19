@@ -1,4 +1,3 @@
-import { UltraSpeedControl } from './ultra-speed-control.js';
 import { RENDER_DISTANCE } from './renderer-virtualization.js';
 import { prototypeSaveProgressText } from '../prototype-save-progress.js';
 import { stationNameRepairText } from '../station-name-repair.js';
@@ -18,7 +17,7 @@ export function renderDistanceLabel(value) {
 const mebibytes = bytes => `${(bytes / 1048576).toFixed(1)} MiB`;
 const seconds = ms => `${(ms / 1000).toFixed(1)} s`;
 
-export function RenderDistancePanel({ React, controller, simulation, saveWriter, stationNames }) {
+export function RenderDistancePanel({ React, controller, saveWriter, stationNames }) {
   const h = React.createElement;
   const [settings, setSettings] = React.useState({ distance: controller.getRenderDistance(), shape: controller.getRenderShape?.() ?? 'circle' });
   const { distance, shape } = settings;
@@ -83,7 +82,6 @@ export function RenderDistancePanel({ React, controller, simulation, saveWriter,
     h('div', { role: 'status', className: 'text-xs', 'aria-live': 'polite' }, stationNameRepairText(stationNameState)),
     h('p', { className: 'text-[11px] leading-4 text-muted-foreground' },
       'Fills empty names and “Station” using nearby roads. With manager station naming enabled, installed neighboring Tile Packages can name off-tile stations without switching tiles.')),
-  simulation && h('div', { className: 'border-t pt-3' }, h(UltraSpeedControl, { React, simulation })),
   h('div', { className: 'flex flex-col gap-2 border-t pt-3' },
     saveState?.managerEnabled && h('p', { className: 'text-xs' }, 'Manager autosaves are enabled. Change this option in Open World Manager.'),
     h('label', { className: 'flex items-center gap-2 text-sm font-medium' },
@@ -112,7 +110,6 @@ export function RenderDistancePanel({ React, controller, simulation, saveWriter,
 export function registerRenderDistanceToolbar({
   api,
   controller,
-  simulation,
   saveWriter,
   stationNames,
   panelId = 'open-world-render-distance',
@@ -127,7 +124,7 @@ export function registerRenderDistanceToolbar({
     tooltip: 'Map rendering',
     title: 'Map rendering',
     width: 340,
-    render: () => React.createElement(RenderDistancePanel, { React, controller, simulation, saveWriter, stationNames }),
+    render: () => React.createElement(RenderDistancePanel, { React, controller, saveWriter, stationNames }),
   });
   return { registration, panelId };
 }

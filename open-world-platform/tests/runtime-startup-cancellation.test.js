@@ -12,7 +12,6 @@ import { GeographicContextOverlayController } from '../src/runtime/ui/geographic
 import { HashCityNavigationAdapter } from '../src/runtime/adapters/hash-city-navigation-adapter.js';
 import { SubwayBuilderGameAdapter } from '../src/runtime/adapters/subway-builder-game-adapter.js';
 import { nativeHandoffEvidence } from '../src/runtime/native-handoff-verification.js';
-import { checkpointSavedDemandForecast } from '../src/runtime/saved-demand-forecast.js';
 import { SHARED_TRANSIT_STATE_KEYS } from '../src/runtime/shared-transit-network.js';
 import definition from '../../worlds/tokyo-kanagawa/world.json' with { type: 'json' };
 import catalogSource from '../../worlds/tokyo-kanagawa/geography/tile-views.json' with { type: 'json' };
@@ -302,194 +301,24 @@ test('startup reports a nonmemory failure without scheduling another attempt', a
   });
 });
 
-test('failed remembered Ultra restoration reports the startup error and retries on explicit enable', async t => {
-  let attempts = 0;
-  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => {
-    attempts++;
-    return attempts === 1 ? { status: 'recalculated', nativeFinanceProfile: { status: 'pending',
-      failed: [{ tileId: 'JP_TOKYO_MAINLAND', error: 'trainTypes.find is not a function', errorName: 'TypeError' }], unavailable: [] } }
-      : { status: 'cached' };
-  });
-  await harness(async ({ controller, idle, state }) => {
-    state.setDemandData = value => { state.demandData = value; };
-    state.setTrains = value => { state.trains = value; };
-    await controller.simulationControls.setEnabled(true);
-    const changes = [], unsubscribe = controller.simulationControls.subscribe(value => changes.push(value));
-    await controller.lifecycle.gameLoaded('save-A');
-    idle.shift()(); await new Promise(setImmediate);
-    assert.equal(controller.diagnostics.startupDemandSettlement.status, 'failed');
-    assert.equal(controller.cachedSimulation.snapshot().enabled, false);
-    const failed = controller.simulationControls.snapshot();
-    assert.equal(failed.enabled, true, 'the remembered user choice remains selected');
-    assert.equal(failed.status, 'error', 'a terminal preparation failure cannot display endless restoring');
-    assert.match(failed.error, /trainTypes.find is not a function/);
-    assert.equal(changes.at(-1).status, 'error', 'the visible control is notified when preparation fails');
-    await controller.simulationControls.setEnabled(false);
-    assert.equal(controller.simulationControls.snapshot().status, 'off');
-    const retry = controller.simulationControls.setEnabled(true);
-    await new Promise(setImmediate);
-    assert.equal(attempts, 1, 'retry uses the normal deferred startup admission');
-    idle.shift()(); await retry;
-    assert.equal(attempts, 2);
-    assert.equal(controller.diagnostics.startupDemandSettlement.status, 'ready');
-    assert.equal(controller.cachedSimulation.snapshot().enabled, true);
-    assert.equal(globalThis.SubwayBuilderOpenWorldDemand.getContext().demandReady, true);
-    assert.equal(controller.simulationControls.snapshot().error, null);
-    unsubscribe();
-  });
-});
-
-test('Ultra bootstraps saved rates before routing and settles each replacement exactly once', async t => {
-  const remaining = deferred();
-  const active = { hourly: Array.from({ length: 24 }, () => ({ revenue: 3600, revenueByRoute: {},
-    completedCommutes: [{ size: 3600, origin: 'home', stationRoutes: [] }] })) };
-  const updated = { hourly: active.hourly.map(row => ({ ...row, revenue: 7200 })) };
-  const empty = { hourly: active.hourly.map(() => ({ revenue: 0, revenueByRoute: {}, completedCommutes: [] })) };
-  t.mock.method(SubwayBuilderGameAdapter.prototype, 'calculateNativeFinanceProfile', () => ({ expenseProfile: {
-    routeHourly: {}, infrastructureItems: [{ category: 'trackMaintenance', hourlyCost: 1800 }],
-  } }));
-  t.mock.method(WorldTileRuntime.prototype, 'compactForecastSnapshot', async () => ({
-    tiles: { JP_TOKYO_MAINLAND: updated, JP_KANAGAWA_MAINLAND: empty }, cross: empty,
-  }));
-  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => {
-    await remaining.promise; return { status: 'cached' };
-  });
-  await harness(async ({ controller, state, idle }) => {
-    await controller.simulationControls.setEnabled(true);
-    state.setDemandData = value => { state.demandData = value; };
-    state.setTrains = value => { state.trains = value; };
-    state.financialHistory.openWorldAuthoritativeWorldId = 'saved-world';
-    checkpointSavedDemandForecast(state, 'saved-world', active);
-    await controller.lifecycle.gameLoaded('save-A');
-    try {
-      assert.equal(controller.diagnostics.savedDemandForecast.source, 'native-save-forecast');
-      assert.equal(controller.cachedSimulation.snapshot().enabled, true, 'Ultra is ready before deferred routing starts');
-      assert.equal(idle.length, 1);
-      state.setTimeConfig({ paused: false, timeSpeed: 'ultrafast' });
-      const money = state.money;
-      await state.handleIncrementGameState(); await state.generateSave();
-      assert.equal(state.money - money, 120);
-      assert.equal(state.totalLifetimeRidership, 240);
-      idle.shift()(); await new Promise(setImmediate);
-      remaining.resolve();
-      for (let attempt = 0; attempt < 100 && controller.diagnostics.startupDemandSettlement.status === 'preparing'; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 1));
-      }
-      assert.equal(controller.diagnostics.startupDemandSettlement.status, 'ready');
-      assert.equal(state.money - money, 120, 'replacement does not replay income');
-      await state.handleIncrementGameState(); const save = await state.generateSave();
-      assert.equal(state.money - money, 480);
-      assert.equal(state.financialHistory.currentHourRevenue, 720);
-      assert.equal(state.financialHistory.currentHourExpenses, 240);
-      assert.equal(state.totalLifetimeRidership, 480);
-      assert.equal(save.data.money, state.money);
-      assert.equal(save.data.financialHistory.openWorldActiveDemandForecast.profile.dailyRevenue, 172800);
-    } finally { remaining.resolve(); }
-  });
-});
-
-test('Ultra uses the prepared active-city forecast while the World forecast is still running', async t => {
-  const remaining = deferred(), entered = deferred();
-  const active = { hourly: Array.from({ length: 24 }, () => ({ revenue: 3600, revenueByRoute: {},
-    completedCommutes: [{ size: 3600, origin: 'home', stationRoutes: [] }] })) };
-  const updated = { hourly: active.hourly.map(row => ({ ...row, revenue: 7200 })) };
-  const empty = { hourly: active.hourly.map(() => ({ revenue: 0, revenueByRoute: {}, completedCommutes: [] })) };
-  t.mock.method(SubwayBuilderGameAdapter.prototype, 'calculateNativeFinanceProfile', () => ({ expenseProfile: {
-    routeHourly: {}, infrastructureItems: [{ category: 'trackMaintenance', hourlyCost: 1800 }],
-  } }));
-  t.mock.method(WorldTileRuntime.prototype, 'compactForecastSnapshot', async () => ({
-    tiles: { JP_TOKYO_MAINLAND: updated, JP_KANAGAWA_MAINLAND: empty }, cross: empty,
-  }));
-  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async options => {
-    entered.resolve(); await options.onActiveNativeProfile(active);
-    await remaining.promise; return { status: 'cached' };
-  });
-  await harness(async ({ controller, state, idle }) => {
-    await controller.simulationControls.setEnabled(true);
-    state.setDemandData = value => { state.demandData = value; };
-    state.setTrains = value => { state.trains = value; };
-    await controller.lifecycle.gameLoaded('save-A');
-    idle.shift()(); await entered.promise; await new Promise(setImmediate);
-    try {
-      assert.equal(controller.diagnostics.startupDemandSettlement.status, 'preparing');
-      assert.equal(controller.cachedSimulation.snapshot().status, 'ready');
-      assert.equal(controller.cachedSimulation.snapshot().forecastOnly, true);
-      assert.equal(controller.cachedSimulation.snapshot().calculations, 0, 'do not start another seat allocation');
-      state.setTimeConfig({ paused: false, timeSpeed: 'ultrafast' });
-      const from = state.timeConfig.elapsedSeconds;
-      const money = state.money;
-      await state.handleIncrementGameState();
-      assert.equal(state.timeConfig.elapsedSeconds - from, 240, 'Ultra ticks while the rest of the World routes');
-      assert.equal(controller.simulationControls.snapshot().backgroundCalculating, true);
-      assert.equal(controller.simulationControls.snapshot().activeForecastOnly, true);
-      const save = await state.generateSave();
-      assert.equal(state.money - money, 120, 'saving settles revenue minus current full-network expenses');
-      assert.equal(state.financialHistory.currentHourRevenue, 240);
-      assert.equal(state.financialHistory.currentHourExpenses, 120);
-      assert.equal(save.data.money, state.money);
-      assert.equal(save.data.elapsedSeconds, state.timeConfig.elapsedSeconds);
-      assert.equal(state.totalLifetimeRidership, 240);
-      remaining.resolve();
-      for (let attempt = 0; attempt < 100 && controller.diagnostics.startupDemandSettlement.status === 'preparing'; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 1));
-      }
-      assert.equal(controller.diagnostics.startupDemandSettlement.status, 'ready');
-      assert.equal(state.money - money, 120, 'full forecast adoption does not replay active income or expenses');
-      assert.equal(controller.simulationControls.snapshot().activeForecastOnly, false);
-      await state.handleIncrementGameState();
-      await state.generateSave();
-      assert.equal(state.money - money, 480, 'the new rate applies only after replacement');
-      assert.equal(state.financialHistory.currentHourRevenue, 720);
-      assert.equal(state.financialHistory.currentHourExpenses, 240);
-      assert.equal(state.totalLifetimeRidership, 480);
-    } finally { remaining.resolve(); }
-  });
-});
-
-for (const retire of ['disable', 'game-end', 'native-save', 'service-edit'])
-test(`an active-city forecast cannot enable Ultra after ${retire}`, async t => {
-  const entered = deferred(), release = deferred(), finished = deferred();
-  let attempts = 0;
-  const active = { hourly: Array.from({ length: 24 }, () => ({ revenue: 3600, completedCommutes: [] })) };
-  t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async options => {
-    if (++attempts > 1) return { status: 'cancelled' };
-    entered.resolve(); await release.promise; await options.onActiveNativeProfile(active);
-    finished.resolve(); return { status: 'cached' };
-  });
-  await harness(async ({ controller, state, hooks, idle }) => {
-    await controller.simulationControls.setEnabled(true);
-    await controller.lifecycle.gameLoaded('save-A');
-    idle.shift()(); await entered.promise;
-    // A click during preparation records intent without starting a parallel
-    // active-first routing calculation.
-    await controller.simulationControls.setEnabled(true);
-    assert.equal(controller.cachedSimulation.snapshot().enabled, false);
-    if (retire === 'disable') await controller.simulationControls.setEnabled(false);
-    else if (retire === 'game-end') hooks.get('onGameEnd')();
-    else if (retire === 'native-save') { state.gameSessionId = 'another-save'; }
-    else hooks.get('onTicketPriceChanged')();
-    release.resolve(); await finished.promise; await new Promise(setImmediate);
-    assert.equal(controller.cachedSimulation.snapshot().enabled, false);
-  });
-});
-
-test('a fresh runtime restores both choices, enabling Ultra only after network finance is ready', async t => {
+test('Open World restores autosaves and leaves speed with the game after demand settlement', async t => {
   const finance = deferred(), entered = deferred();
   t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => {
     entered.resolve(); await finance.promise; return { status: 'cached' };
   });
   await harness(async ({ controller, restart, idle, hooks }) => {
-    await controller.simulationControls.setEnabled(true);
+    // Simulate a preference persisted by the pre-1.8 toolbar.
+    controller.modePreferences.setUltraHighSpeed(true);
     await controller.diagnostics.prototypeSaveWriter.configureAutomatic({ origins: ['http://127.0.0.1:8800'],
       fetchFn: async () => Response.json({ version: 'tile-save-prototype-v1' }) });
     controller.diagnostics.prototypeSaveWriter.setEnabled(true);
     hooks.get('onGameEnd')();
-    assert.equal(controller.modePreferences.snapshot().ultraHighSpeed, true, 'lifecycle disable does not change user intent');
     controller.dispose();
     const next = restart();
+    assert.equal(next.diagnostics.speedControl, 'native-ultrafast-v1');
     assert.equal(next.diagnostics.prototypeSaveWriter.snapshot().enabled, true);
     assert.equal(next.diagnostics.prototypeSaveWriter.snapshot().configured, false, 'writer discovery is independent of remembered selection');
-    assert.equal(next.simulationControls.snapshot().enabled, true);
+    assert.equal(next.simulationControls, undefined);
     assert.equal(next.cachedSimulation.snapshot().enabled, false, 'do not enable on an uninitialized native store');
     const enabled = [];
     t.mock.method(next.cachedSimulation, 'setEnabled', async value => { enabled.push(value); return { status: value ? 'ready' : 'off' }; });
@@ -497,38 +326,13 @@ test('a fresh runtime restores both choices, enabling Ultra only after network f
     idle.shift()(); await entered.promise;
     assert.deepEqual(enabled.filter(Boolean), [], 'do not race startup demand allocation');
     finance.resolve(); await new Promise(setImmediate);
-    assert.deepEqual(enabled.filter(Boolean), [true]);
-    assert.equal(next.modePreferences.snapshot().ultraHighSpeed, true);
+    assert.deepEqual(enabled.filter(Boolean), []);
   });
 });
-
-for (const cancellation of ['user-disables', 'game-end', 'hot-reload']) {
-  test(`remembered Ultra restoration cannot outlive ${cancellation}`, async t => {
-    const finance = deferred(), entered = deferred();
-    t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => {
-      entered.resolve(); await finance.promise; return { status: 'cached' };
-    });
-    await harness(async ({ controller, restart, idle, hooks }) => {
-      await controller.simulationControls.setEnabled(true);
-      const enabled = [];
-      t.mock.method(controller.cachedSimulation, 'setEnabled', async value => { enabled.push(value); return { status: value ? 'ready' : 'off' }; });
-      await controller.lifecycle.gameLoaded('save-A');
-      idle.shift()(); await entered.promise;
-      if (cancellation === 'user-disables') await controller.simulationControls.setEnabled(false);
-      else if (cancellation === 'game-end') hooks.get('onGameEnd')();
-      else restart();
-      finance.resolve(); await new Promise(setImmediate);
-      assert.deepEqual(enabled.filter(Boolean), []);
-      assert.equal(controller.modePreferences.snapshot().ultraHighSpeed, cancellation !== 'user-disables');
-    });
-  });
-}
 
 test('an explicit off choice persists through runtime restart', async t => {
   t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => ({ status: 'cached' }));
   await harness(async ({ controller, restart, idle }) => {
-    await controller.simulationControls.setEnabled(true);
-    await controller.simulationControls.setEnabled(false);
     controller.diagnostics.prototypeSaveWriter.setEnabled(false);
     controller.dispose();
     const next = restart();
@@ -537,7 +341,7 @@ test('an explicit off choice persists through runtime restart', async t => {
     await next.lifecycle.gameLoaded('save-A');
     idle.shift()(); await new Promise(setImmediate);
     assert.deepEqual(enabled.filter(Boolean), []);
-    assert.equal(next.simulationControls.snapshot().enabled, false);
+    assert.equal(next.simulationControls, undefined);
     assert.equal(next.diagnostics.prototypeSaveWriter.snapshot().enabled, false);
   });
 });

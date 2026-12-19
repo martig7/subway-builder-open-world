@@ -313,13 +313,7 @@ test('autosave is observational and cannot checkpoint or mutate native finance',
       'a repaired navigation token must be consumed after the destination becomes authoritative',
     );
     assert.equal(state.money, sourceMoney, 'tile initialization must not replace the source balance');
-    // Disposable rates are scoped to a native session and tile. They may be
-    // rebuilt for the destination; every ledger field must remain exact.
-    const restoredLedger = { ...state.financialHistory };
-    const sourceLedger = { ...sourceHistory };
-    delete restoredLedger[SAVED_DEMAND_FORECAST_FIELD];
-    delete sourceLedger[SAVED_DEMAND_FORECAST_FIELD];
-    assert.deepEqual(restoredLedger, sourceLedger,
+    assert.deepEqual(state.financialHistory, sourceHistory,
       'tile initialization must not replace the source financial ledger');
     assert.deepEqual(state.routes, sourceRoutes,
       'tile initialization must restore the source routes');
@@ -334,10 +328,7 @@ test('autosave is observational and cannot checkpoint or mutate native finance',
     }
     assert.equal(mod.diagnostics.latestCrossModeShare?.tileId, destinationTileId,
       'destination forecast publication must finish before observing autosave');
-    const destinationForecast = state.financialHistory[SAVED_DEMAND_FORECAST_FIELD];
-    assert.equal(destinationForecast?.tileId, destinationTileId);
-    assert.equal(destinationForecast?.nativeSessionId, state.gameSessionId);
-    assert.equal(destinationForecast?.worldId, 'autosave-finance-isolation-world');
+    assert.equal(state.financialHistory[SAVED_DEMAND_FORECAST_FIELD], undefined, 'native speed needs no Ultra rates in the ledger');
 
     scopedStorage.operations.length = 0;
     counters.generateSave = 0;
@@ -394,7 +385,7 @@ test('autosave is observational and cannot checkpoint or mutate native finance',
       ));
       if (restarted && counters.toolbarRegistrations > 0
         && mod.diagnostics.startupDemandSettlement?.status === 'ready'
-        && state.financialHistory[SAVED_DEMAND_FORECAST_FIELD]?.nativeSessionId === state.gameSessionId) break;
+        && mod.diagnostics.compactDemandForecast().ready) break;
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
@@ -408,8 +399,8 @@ test('autosave is observational and cannot checkpoint or mutate native finance',
     assert.ok(counters.toolbarRegistrations > 0, 'new-game startup must restore the in-game panels');
     assert.equal(mod.diagnostics.startupDemandSettlement?.status, 'ready',
       'new-game startup must finish before sending schedule and midnight hooks');
-    assert.equal(state.financialHistory[SAVED_DEMAND_FORECAST_FIELD]?.nativeSessionId, state.gameSessionId,
-      'the ready forecast must belong to the new native session');
+    assert.equal(mod.diagnostics.compactDemandForecast().ready, true);
+    assert.equal(state.financialHistory[SAVED_DEMAND_FORECAST_FIELD], undefined);
     assert.equal(globalThis.__necCorridorDiagnostics__?.currentWorld?.worldId, 'brand-new-native-session');
     const newRuntimeReady = globalThis.__necCorridorDiagnostics__?.authoritativeLoads
       ?.findLast((event) => event.segment === 'runtime-ready-for-ui');
