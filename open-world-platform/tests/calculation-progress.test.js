@@ -8,17 +8,19 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 const frame = data => new TextEncoder().encode(JSON.stringify(data) + '\n');
 
 function fixture(options = {}) {
-  let controller, begun;
+  let controller, begun, replied;
   const started = new Promise(resolve => { begun = resolve; });
+  const firstReply = new Promise(resolve => { replied = resolve; });
   const client = createManagerProcessing({ baseUrl: 'http://127.0.0.1:8799', fetchFn: async (url, options) => {
     const route = new URL(url).pathname;
     if (route.endsWith('/begin')) return Response.json({ id: 'a'.repeat(32) });
+    if (route.endsWith('/reply')) replied();
     if (route.endsWith('/run')) return new Response(new ReadableStream({ start(c) {
       controller = c; options.signal.addEventListener('abort', () => c.error(options.signal.reason), { once: true }); begun();
     } }));
     return Response.json({});
   }, ...options });
-  return { client, started, send: data => controller.enqueue(frame(data)), close: () => controller.close() };
+  return { client, started, firstReply, send: data => controller.enqueue(frame(data)), close: () => controller.close() };
 }
 
 test('live stream exposes routing totals, fare counts and completion without retaining result data', async () => {
@@ -31,7 +33,7 @@ test('live stream exposes routing totals, fare counts and completion without ret
   assert.equal(f.client.progress().jobs[0].total, 10);
   f.send({ type: 'fare-stations', stations: [] });
   f.send({ type: 'fare-requests', sequence: 0, total: 5, requests: [{ key: 'one', stationRoutes: [] }, { key: 'two', stationRoutes: [] }] });
-  await tick();
+  await f.firstReply;
   const snapshot = f.client.progress();
   assert.equal(snapshot.jobs[0].phase, 'fares'); assert.equal(snapshot.jobs[0].completed, 2); assert.equal(snapshot.jobs[0].total, 5);
   snapshot.jobs[0].completed = 999; assert.equal(f.client.progress().jobs[0].completed, 2);
@@ -51,7 +53,9 @@ test('fare bursts update counters immediately but coalesce settings notification
   await f.started;
   f.send({ type: 'fare-stations', stations: [] });
   f.send({ type: 'fare-requests', sequence: 0, total: 64, requests: Array.from({ length: 64 }, (_, key) => ({ key: String(key), stationRoutes: [] })) });
-  await tick();
+  // The frame budget may yield between quotes. The first reply is sent
+  // only after all 64 quotes, while the simulated notification clock is frozen.
+  await f.firstReply;
   assert.equal(f.client.progress().jobs[0].completed, 64);
   assert.equal(notifications, 1);
   assert.equal(typeof scheduled, 'function');
