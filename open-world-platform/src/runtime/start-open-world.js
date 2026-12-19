@@ -61,7 +61,7 @@ import { createOpenWorldRoutePaths } from './route-path-controller.js';
 import { storedRouteLoader } from './stored-route-paths.js';
 import { createCrossModeShareEvaluator } from './cross-mode-share-evaluator.js';
 import { monitorSharedTileServerHealth } from './tile-server-health.js';
-import { createCachedSimulation } from './cached-simulation.js';
+import { createCachedSimulation, usesSimulationHost } from './cached-simulation.js';
 import { createCompactDemandForecast, compactRevenueProfile } from './compact-demand-forecast.js';
 import { NATIVE_EXPENSE_LENGTH_VERSION } from './native-finance-model.js';
 import { createTileSimulationHandoff, TILE_SIMULATION_HANDOFF_VERSION } from './tile-simulation-handoff.js';
@@ -1027,9 +1027,11 @@ export function startOpenWorld({
   // Only the UI facade persists intent. Lifecycle teardown and temporary Tile
   // View holds continue to call the raw simulation without changing preferences.
   diagnostics.ultraSpeedRestoreVersion = 'ultra-speed-active-forecast-v1';
+  const nativeHost = () => usesSimulationHost(game.callbacks.getState());
   const simulationControls = {
     snapshot() {
       const state = tileSimulationHandoff.mode.snapshot();
+      if (nativeHost()) return { ...state, enabled: false, status: 'native-host' };
       const requested = modePreferences.snapshot().ultraHighSpeed;
       const startup = diagnostics.startupDemandSettlement;
       const managerProgress = managerProcessing.progress();
@@ -1061,6 +1063,7 @@ export function startOpenWorld({
       return () => { simulationControlListeners.delete(listener); unsubscribeMode(); unsubscribePreference(); unsubscribeProgress(); };
     },
     async setEnabled(value) {
+      if (value && nativeHost()) return simulationControls.snapshot();
       modePreferences.setUltraHighSpeed(value);
       if (value && !ready) return simulationControls.snapshot();
       if (value && startupDemandSettlement?.snapshot().status === 'failed' && !tileSimulationHandoff.isPending()) {
@@ -1076,7 +1079,7 @@ export function startOpenWorld({
   };
   async function restoreSavedSimulationChoice(owner, epoch, { deferAssignments = false } = {}) {
     if (!ownsSession(owner) || loadEpoch !== epoch || !ready || tileSimulationHandoff.isPending()
-      || !modePreferences.snapshot().ultraHighSpeed) return;
+      || nativeHost() || !modePreferences.snapshot().ultraHighSpeed) return;
     await cachedSimulation.setEnabled(true, { deferAssignments });
   }
   diagnostics.modePreferences = modePreferences.snapshot;

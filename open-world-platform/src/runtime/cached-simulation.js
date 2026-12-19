@@ -10,7 +10,13 @@ import { runFrameBudgeted } from './frame-budget.js';
 import { createManagerJourneyView } from './manager-journey-view.js';
 import { routeLoadStatisticsSteps } from './route-load-statistics.js';
 
-export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v27-manager-journeys';
+export const CACHED_SIMULATION_VERSION = 'open-world-cached-simulation-v28-host-aware';
+
+// The 1.8 renderer consumes host frames even when its legacy tick is wrapped.
+// Keep one clock and one source of finance postings.
+export function usesSimulationHost(state) {
+  return typeof state?.applySimHostFrame === 'function' && typeof state?.runHostWave === 'function';
+}
 const OWNER = Symbol.for('open-world.cached-simulation');
 const NATIVE_ACTIONS = ['handleIncrementGameState', 'simulateCommutes', 'calculatePaths'];
 const modes = () => ({ walking: 0, driving: 0, transit: 0, unknown: 0 });
@@ -413,6 +419,7 @@ export function createCachedSimulation({ game, api, getState, isReady = () => tr
       } catch (failure) { fail(failure); throw failure; }
     },
     async setEnabled(value, { deferAssignments = false, hydrateNative = true } = {}) {
+      if (value && usesSimulationHost(getState())) value = false;
       const request = ++modeRequest;
       if (disposed) return;
       if (stopping) { await stopping; if (request !== modeRequest || disposed) return snapshot(); }

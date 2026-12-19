@@ -37,6 +37,24 @@ test('prototype is opt-in, saves with a stable pause, and restores playback with
   assert.equal(f.controller.snapshot().last.data, undefined);
 });
 
+test('async schema 5 saves pass through unchanged and unknown schemas never upload', async () => {
+  const f = fixture({ writeSave: (save, options) => {
+    assert.equal(save.version, 5);
+    options.beforeCommit();
+    return { bytes: 123, durationMs: 50, path: 'schema5.metro' };
+  } });
+  await f.configure();
+  const generate = f.state.generateSave;
+  let version = 5;
+  f.state.generateSave = async options => ({ ...generate(options), version });
+  assert.equal((await f.controller.invoke(f.native)).path, 'schema5.metro');
+  version = 6;
+  await f.controller.invoke(f.native);
+  assert.match(f.controller.snapshot().error, /schema 4 or 5/);
+  assert.equal(f.counts().uploads, 1);
+  assert.equal(f.state.timeConfig.paused, false);
+});
+
 test('experimental autosaves use a normal native autosave name without transport details', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 0, 2, 3, 4, 5).getTime() });
   let savedName;

@@ -69,6 +69,20 @@ internal static class PrototypeSaveWriterTests
             var changed = Encoding.UTF8.GetBytes(json.Replace("session-one", "session-two"));
             writer.Append(id, 0, changed, Convert.ToHexString(SHA256.HashData(changed)));
             Throws(() => writer.Commit(id, 1, changed.Length));
+            using var future = JsonDocument.Parse(json.Replace("\"version\":4", "\"version\":6"));
+            Throws(() => writer.Begin(future.RootElement));
+            var schema5 = json.Replace("\"version\":4", "\"version\":5");
+            using var newer = JsonDocument.Parse(schema5);
+            id = writer.Begin(newer.RootElement);
+            var payload = Encoding.UTF8.GetBytes(schema5);
+            writer.Append(id, 0, payload, Convert.ToHexString(SHA256.HashData(payload)));
+            var saved5 = writer.Commit(id, 1, payload.Length);
+            var file5 = File.ReadAllBytes(saved5.Path);
+            using (var stream5 = new MemoryStream(file5, 4098, file5.Length - 4098))
+            using (var gzip5 = new GZipStream(stream5, CompressionMode.Decompress))
+            using (var result5 = JsonDocument.Parse(gzip5))
+                if (result5.RootElement.GetProperty("mainSave").GetRawText() != schema5)
+                    throw new Exception("Native schema 5 payload changed");
             File.WriteAllText(Path.Combine(root, "ordinary.metro"), "not owned by the prototype");
             for (var i = 0; i < 6; i++)
             {

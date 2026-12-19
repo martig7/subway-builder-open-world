@@ -4,6 +4,8 @@ export function UltraSpeedControl({ React, simulation, id = 'open-world-cached-s
   const h = React.createElement;
   const [state, setState] = React.useState(() => simulation.snapshot());
   React.useEffect(() => simulation.subscribe(setState), [simulation]);
+  if (state?.status === 'native-host') return h('p', { role: 'status' },
+    'Subway Builder controls simulation speed in this version. Use the game’s speed controls. Cached Ultra mode is unavailable.');
   return h('div', { className: 'flex flex-col gap-2' },
     h('label', { className: 'flex items-center gap-2 text-sm font-medium' },
       h('input', { type: 'checkbox', role: 'switch', id, checked: state?.enabled ?? false,

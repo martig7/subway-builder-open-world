@@ -120,7 +120,7 @@ export function createPrototypeSaveController({ getState, isReady = () => true,
       const generated = performance.now();
       let save = await stable.generateSave({ name: nativeAutosaveName(), [STREAM_SAVE]: true });
       const generateMs = performance.now() - generated;
-      if (save.version !== 4) throw new Error('Prototype supports native save schema 4 only');
+      if (![4, 5].includes(save.version)) throw new Error('Expected native save schema 4 or 5');
       // Prototype uploads omit native journey-history rows: the demand model,
       // topology and trains stream untouched, and the live game is never
       // modified. Native saves keep the full history.

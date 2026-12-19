@@ -40,6 +40,19 @@ async function withMod(run) {
   finally { await globalThis.__subwayBuilderUltraSpeedModV1__?.dispose(); delete globalThis.__openWorldUltraSpeedOwnershipV1__; }
 }
 
+test('1.8 host frames retain native clock ownership when Ultra is requested', async () => {
+  const f = fixture();
+  Object.assign(f.state, { applySimHostFrame() {}, runHostWave() {} });
+  const tick = f.state.handleIncrementGameState;
+  const mod = await startUltraSpeed(f);
+  try {
+    await mod.setEnabled(true);
+    assert.equal(mod.snapshot().enabled, false);
+    assert.equal(mod.snapshot().status, 'native-host');
+    assert.equal(f.state.handleIncrementGameState, tick);
+  } finally { await mod.dispose(); }
+});
+
 test('native city uses shared cached ticks, pause, synchronous saves and midnight invalidation without a server', async () => {
   await withMod(async (f, mod) => {
     assert.equal(mod.snapshot().enabled, false);

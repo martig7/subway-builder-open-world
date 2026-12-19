@@ -151,7 +151,8 @@ public sealed class PrototypeSaveWriter : IDisposable
         foreach (var key in new[] { "name", "cityCode", "gameSessionId" })
             if (!value.TryGetProperty(key, out var field) || field.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(field.GetString()))
                 throw new InvalidDataException($"Missing save {key}");
-        if (value.GetProperty("version").GetInt32() != 4) throw new InvalidDataException("Prototype supports native save schema 4 only");
+        if (value.GetProperty("version").GetInt32() is not (4 or 5))
+            throw new InvalidDataException("Expected native save schema 4 or 5");
         if (value.GetProperty("timestamp").GetInt64() <= 0 || value.GetProperty("metadata").ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Invalid save metadata");
         // Validate fixed header fields before creating a file.

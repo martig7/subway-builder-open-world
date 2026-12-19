@@ -1,4 +1,4 @@
-import { createCachedSimulation } from './cached-simulation.js';
+import { createCachedSimulation, usesSimulationHost } from './cached-simulation.js';
 import { SubwayBuilderGameAdapter, nativeRoutePanelBindings } from './adapters/subway-builder-game-adapter.js';
 import { attachUltraRoutePanel } from './ui/ultra-route-statistics.js';
 import { installNativeSharedTransitObserver } from './adapters/native-shared-transit-observer.js';
@@ -28,10 +28,11 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
   const owner = () => ultraSpeedWorldOwner(null, api.mods);
   const loaded = () => available && getState()?.gameSessionId && getState()?.cityCode
     && getState()?.demandData?.popsMap instanceof Map && getState()?.demandData?.points instanceof Map;
+  const nativeHost = () => usesSimulationHost(getState());
   const snapshot = () => ({ ...(simulation?.snapshot() ?? {}),
-    version: ULTRA_SPEED_STANDALONE_VERSION, simulationVersion: simulation?.snapshot().version ?? null, enabled: preferences.snapshot().ultraHighSpeed,
+    version: ULTRA_SPEED_STANDALONE_VERSION, simulationVersion: simulation?.snapshot().version ?? null, enabled: !nativeHost() && preferences.snapshot().ultraHighSpeed,
     status: owner() ? 'open-world' : !loaded() ? 'unavailable'
-      : simulation?.snapshot().status ?? 'restoring', worldOwner: owner(), error: error ?? simulation?.snapshot().error ?? null });
+      : nativeHost() ? 'native-host' : simulation?.snapshot().status ?? 'restoring', worldOwner: owner(), error: error ?? simulation?.snapshot().error ?? null });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
   const retire = () => {
     const previous = simulation;
@@ -51,6 +52,7 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
       // A World may become visible in the host registry after its synchronous
       // registration callback, while this reconciliation waits for teardown.
       if (owner() || !loaded()) { retire(); notify(); await teardown; return; }
+      if (nativeHost()) { retire(); notify(); await teardown; return; }
       if (!simulation) {
         game ??= new SubwayBuilderGameAdapter({ api, callbacks });
         await game.assertSupported();
@@ -80,7 +82,7 @@ export async function startUltraSpeed({ api = globalThis.SubwayBuilderAPI,
     snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     async setEnabled(value) {
-      if (disposed || owner()) return snapshot();
+      if (disposed || owner() || nativeHost()) return snapshot();
       preferences.setUltraHighSpeed(value);
       // Cancel preparation immediately; queued reconciliation may still be
       // waiting for a native wave or worker from the enable request.

@@ -35,17 +35,31 @@ The platform suite passed 1,544 tests. The NEC and Japan suites passed 20 and
 NEC intercity runs on richmpc. The bundle contained
 `native-handoff-exact-reuse-v6` and `native-reliability-snapshot-v2`.
 
+## Live Windows checks on Steam 1.8.3
+
+The NEC development build registered 164 cities. Grid -1, 0 loaded in normal
+mode. A manual schema 5 save reloaded with 79.5 elapsed seconds and $3 billion.
+The file contained a METR header, a two-byte empty index and gzip data at
+offset 4098 with a matching compressed CRC32. The manager writer now permits
+schemas 4 and 5. The installed game read the manager-generated test file as
+schema 5. Both writer layers reject unknown schemas.
+
+With the old cached controller, the native clock advanced 62.5 seconds while
+the controller reported zero cached ticks. The v28 controller therefore
+leaves simulation to the host on 1.8 and reports cached Ultra unavailable.
+After hot reload and a diagnostic reset, an enable attempt returned
+`native-host` with `enabled: false`. The native clock advanced normally.
+The switch to Grid 0, 0 completed in 4.41 seconds with 121.5 elapsed seconds,
+the game paused and the full balance preserved. This test had no built routes.
+
 ## Before declaring support
 
 1. Verify the [1.8 simulation process](https://www.subwaybuilder.com/changelog)
-   receives the intended route, demand, clock and finance changes across a tile
-   transition. Check for duplicate ticks and stale renderer state with cached
-   simulation both off and on. The prior commute harness assumes an uncapped
+   receives route, demand and finance changes across a tile transition on a
+   city with working trains. The prior commute harness assumes an uncapped
    pool. The 1.8.3 renderer caps that pool at eight. Its worker is outside the
    1.7 budgeting allowlist and passes through unchanged.
-2. Exercise a disposable schema 5 save in the game with a real load, restart
-   and tile switch. The optional manager writer still requires schema 4 in
-   both JavaScript and C#. Verify the disk format before enabling schema 5.
+2. Verify long-running manager autosaves with a populated network.
    Keep the optional 1.7 native read patch disabled on unreviewed builds.
 3. Confirm route statistics render in the game. Recover the complete Japan
    map, routing and demand inputs, including the matching intercity artifact.

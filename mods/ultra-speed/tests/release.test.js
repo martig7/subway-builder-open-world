@@ -85,7 +85,7 @@ test('release ZIP is self-contained and its bundled entry loads without city dat
       await mod.whenIdle(); await mod.setEnabled(true);
       assert.equal(mod.snapshot().error, null); assert.equal(mod.snapshot().status, 'ready');
       assert.equal(mod.snapshot().assignedPops, 1);
-      assert.ok(workers.includes('open-world-native-demand-worker-evaluator-v4-bounded'));
+      assert.ok(workers.includes('open-world-native-demand-worker-evaluator-v8-handoff-allocation'));
       assert.ok(workers.includes('finance'));
       await state.handleIncrementGameState(); assert.equal(state.timeConfig.elapsedSeconds, 25240);
       assert.equal(state.generateSave().data.elapsedSeconds, 25240);
@@ -127,7 +127,7 @@ test('release ZIP is self-contained and its bundled entry loads without city dat
       await mod.setEnabled(true);
       assert.equal(mod.snapshot().error,null);
       assert.equal(mod.snapshot().assignedPops,160);
-      assert.equal(mod.snapshot().capacity.version,'scheduled-segment-capacity-v1');
+      assert.equal(mod.snapshot().capacity.version,'scheduled-segment-capacity-v4-all-path-alternatives');
       assert.ok(mod.snapshot().dailyRidership < 1000);
       assert.ok(mod.snapshot().capacity.unservedPeople > 0);
       assert.equal(mod.snapshot().dailyRidership,mod.snapshot().capacity.carriedPeople);
