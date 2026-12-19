@@ -34,6 +34,39 @@ NEC_CP00_RP00 to NEC_CM01_RP00 reached ready with all trains retained.
 Further service reached 137,408 riders. Use normal mode for cash balance
 checks since sandbox funds are unlimited.
 
+## NEC 980-train reload regression
+
+On Subway Builder 1.8.3, loading a save from the in-game menu after a round
+trip from NEC_CP00_RP00 to NEC_CM01_RP00 could exhaust renderer memory.
+The checkpoint could appear intact before the game returned to the main
+menu. Reading only the pending identity reduced allocations but did not
+prevent that failure on its own.
+
+The in-game fix uses the native main-menu file staging operation and a
+fresh native session key. The diagnostic marker is
+`lastNativeLoad.method === 'native-session-remount-v1'`. It applies to the
+English Load button on recognized save rows for the current city. Other
+cities, unrecognized layouts, and other languages retain the original
+game handler. Repeat this test when the game changes its save UI.
+
+1. Load **OW NEC 980 morning endurance**, a manual checkpoint from the
+   980-train fixture. At 09:15:55 it has 956 active trains, 940 stations,
+   54 routes, 18,294 tracks, 221,859 lifetime riders and $74,701,868,811.74.
+2. Keep the clock paused. Select the western tile and then the original
+   tile, waiting for simulation readiness after each switch.
+3. Select the same checkpoint in the in-game Load/Save menu. Check that
+   the native session key changed and wait for startup-simulation-ready.
+4. Compare the loaded state to the file, then repeat without restarting.
+
+Both consecutive installed-build cycles passed. The two reloads reached
+simulation readiness in approximately 136 seconds each, including demand
+preparation. The highest sampled renderer memory reading during the test
+was 2,684 MiB. Ten-second samples can miss short peaks. The checks covered
+train IDs, routes, speed, stop index and operating time, network IDs, owned
+fleet, clock, balance, lifetime ridership and both financial histories.
+The comparison allowed the added World ID binding matching the save session.
+All 956 trains accrued operating time in a subsequent 31-second Ultrafast run.
+
 ## Maps
 
 The shared native v4 service reported 211 archives. Of 164 NEC archives, 34
@@ -55,7 +88,7 @@ The NEC development ID is local.nec-corridor-open-world. Both release
 JavaScript bundles matched the respective installed development bundles by
 SHA-256. All 33 unsigned candidate assets matched the generated hashes and
 byte counts, stayed below 1,900,000,000 bytes each and covered the selected
-tile IDs. The test run passed 1,545 platform and fixture tests, 21 NEC tests,
+tile IDs. The test run passed 1,550 platform and fixture tests, 21 NEC tests,
 8 Japan tests and 46 Windows native tests. Native tests used Debug to avoid
 replacing the live Release server executable.
 
