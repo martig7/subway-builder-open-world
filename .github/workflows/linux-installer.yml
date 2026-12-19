@@ -10,6 +10,10 @@ on:
         description: 'Install and verify real NEC/Japan packages'
         type: boolean
         default: true
+      test_envelope:
+        description: 'Optional signed candidate catalog JSON for isolated UI and fixture tests only (no tag or full payload)'
+        required: false
+        type: string
   push:
     branches: [codex/linux-installer-manager]
     paths: ['open-world-platform/native/**', '.github/workflows/linux-installer.yml', 'VERSION']
@@ -79,6 +83,22 @@ jobs:
           npm ci --prefix prototype/nec-corridor/mod
           npm test --prefix prototype/nec-corridor/mod > artifacts/nec-tests.log 2>&1
           npm test --prefix prototype/japan/mod > artifacts/japan-tests.log 2>&1
+      - name: Prepare an isolated candidate build
+        if: github.event_name == 'workflow_dispatch' && inputs.test_envelope != ''
+        env:
+          TEST_ENVELOPE: ${{ inputs.test_envelope }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          FULL_PAYLOAD: ${{ inputs.full_payload }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          if os.environ['RELEASE_TAG'] or os.environ['FULL_PAYLOAD'] != 'false':
+              raise SystemExit('Test envelopes cannot be combined with release downloads or a version override')
+          envelope = json.loads(os.environ['TEST_ENVELOPE'])
+          # The app verifies the signature and VERSION when loading this embedded resource.
+          path = pathlib.Path('open-world-platform/native/src/OpenWorld.MacBackend/release-envelope.json')
+          path.write_text(json.dumps({k: envelope[k] for k in ('certificate', 'signature', 'catalog')}))
+          PY
       - name: Select the signed release for an explicit compatibility test
         if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         env:
@@ -157,7 +177,7 @@ jobs:
       - name: Remove packaged app (world data removal remains manager-scoped)
         run: sudo dpkg -r open-world-manager
       - name: Collect installable artifacts
-        if: always() && env.COMPATIBILITY_TEST != 'true'
+        if: always() && env.COMPATIBILITY_TEST != 'true' && !inputs.test_envelope
         run: |
           cp "$RUNNER_TEMP/manager-build/"*.deb "$RUNNER_TEMP/manager-build/"*.tar.gz "$RUNNER_TEMP/manager-build/SHA256SUMS" artifacts/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
