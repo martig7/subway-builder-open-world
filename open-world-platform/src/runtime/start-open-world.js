@@ -17,7 +17,7 @@ import {
   DurableStorageAdapter,
   IndexedDbRecordStore,
 } from './adapters/durable-storage-adapter.js';
-import { HashCityNavigationAdapter } from './adapters/hash-city-navigation-adapter.js';
+import { HashCityNavigationAdapter, watchNativeSaveStartup } from './adapters/hash-city-navigation-adapter.js';
 import { registerCrossDemandViewer } from './ui/cross-demand-viewer.js';
 import { registerNetworkProjectionOverlay } from './ui/network-projection-overlay.js';
 import { EmbeddedTilePackageAdapter, resolveRendererDataUrl, assertNativeDemandMemoryBudget } from './embedded-tile-package-adapter.js';
@@ -143,6 +143,7 @@ export function startOpenWorld({
   const tileBase = globalThis[definition.runtime.tileBaseGlobal]
     ?? `http://127.0.0.1:${definition.runtime.tileServerPort}`;
   const registration = registerPilotCities(api, { tileBase });
+  watchNativeSaveStartup({ cities: registration.cities, modId: definition.identity.manifestId });
   const dormantRuntimeKey = `__${globalStem}DormantRuntimeV1__`;
   const activeRuntimeKey = `__${globalStem}ActiveRuntimeV1__`;
   const previousRuntime = globalThis[activeRuntimeKey];

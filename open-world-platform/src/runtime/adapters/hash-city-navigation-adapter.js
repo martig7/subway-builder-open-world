@@ -26,6 +26,51 @@ export function findMountedRouter(document = globalThis.document) {
   return null;
 }
 
+// On a cold 1.8 reload StoreInitializer can reject a mod city before the
+// mod loader runs. Re-enter the same route once with the registered UID,
+// preserving the pending native save and all other route parameters.
+export async function retryLateCityRegistration({ cities, modId, document = globalThis.document, electron = globalThis.electron,
+  router = findMountedRouter(document) }) {
+  const location = router?.state?.location;
+  if (location?.pathname !== '/game') return false;
+  const params = new URLSearchParams(location.search);
+  const code = params.get('city');
+  if (!cities.includes(code)) return false;
+  const failed = () => {
+    const text = document?.body?.textContent ?? '';
+    return text.includes('Unable to load this game') && (text.includes('Pending save retrieval failed')
+      || text.includes(`This save needs the "${code}" city, which isn't installed.`));
+  };
+  if (!failed()) return false;
+  const pending = await electron?.getPendingSaveJson?.();
+  if (!pending?.success || !pending.json) return false;
+  const save = JSON.parse(pending.json);
+  if (save.cityCode !== code || (save.cityUid && ![code, `${modId}:${code}`].includes(save.cityUid))
+    || router.state.location !== location || !failed()) return false;
+  params.set('city', `${modId}:${code}`);
+  await router.navigate(`/game?${params}`, { replace: true });
+  return true;
+}
+
+// Only watch a bare city route during cold startup. Loading may fail several
+// seconds after registration. A qualified route cannot trigger a second retry.
+export function watchNativeSaveStartup(options) {
+  const hash = globalThis.location?.hash;
+  if (!hash?.startsWith('#/game?') || !options.cities.includes(new URLSearchParams(hash.slice(7)).get('city'))) return;
+  let remaining = 30;
+  const check = async () => {
+    if (globalThis.location.hash !== hash) return;
+    try {
+      if (await retryLateCityRegistration(options)) return;
+    } catch (error) {
+      console.warn('Open World native save startup retry failed', error);
+      return;
+    }
+    if (--remaining) setTimeout(check, 1000);
+  };
+  setTimeout(check, 1000);
+}
+
 /** Change the game route without destroying the renderer's mod registrations. */
 export class HashCityNavigationAdapter {
   constructor({ router = null, document = globalThis.document, sessionStorage = globalThis.sessionStorage, tileIds = [], pendingKey = PENDING_KEY } = {}) {
