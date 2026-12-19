@@ -86,6 +86,15 @@ function setup({ load = loadNative170 } = {}) {
   return { snapshot, evidence, observer, original, handoff, consume, get state() { return state; }, get calls() { return calls; } };
 }
 
+for (const override of [undefined, null, 'Renamed']) test(`1.8 station overrides after JSON handoff (${override})`, () => {
+  const f = setup();
+  f.snapshot.data.stationGroups = [{ id: 'g', stationIds: ['s'], customName: undefined }];
+  const payload = JSON.parse(JSON.stringify(f.handoff()));
+  if (override !== undefined) payload.data.stationGroups[0].customName = override;
+  f.state.loadSave(payload);
+  assert.equal(f.consume().reused, override === undefined);
+});
+
 test('a staged exact native load reuses authority after normal 1.7 loader transformations', () => {
   const f = setup();
   assert.equal(f.observer.status().state, 'armed');

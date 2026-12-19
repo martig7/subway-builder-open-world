@@ -2,7 +2,7 @@ import { SHARED_TRANSIT_STATE_KEYS, hasCompleteNativeTopology } from './shared-t
 import { stripNetworkFromSnapshot } from './network-projection.js';
 import { serializeNativeReliabilityHistory, serializeNativeRiderWaitHistory } from './native-reliability-snapshot.js';
 
-export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v6';
+export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v7';
 export const NATIVE_HANDOFF_LOAD_WAIT_VERSION = 'native-handoff-load-wait-v1';
 const OWNER = Symbol.for('open-world.native-handoff-load-observer');
 const RECOVERY_METADATA_KEY = 'openWorldNativeRecovery';
@@ -32,7 +32,9 @@ function mismatchPath(path, suffix = '') {
 
 function ownKeyCount(value) {
   let count = 0;
-  for (const key in value) if (Object.hasOwn(value, key)) count++;
+  // JSON drops undefined object fields (e.g. 1.8 station group overrides).
+  // Keep null, empty collections and all defined values significant.
+  for (const key in value) if (Object.hasOwn(value, key) && value[key] !== undefined) count++;
   return count;
 }
 
@@ -69,7 +71,7 @@ function difference(left, right, path, budget, depth = 0, resetSignalStatus = fa
     if (Object.getPrototypeOf(left) !== Object.prototype || Object.getPrototypeOf(right) !== Object.prototype) return mismatchPath(path);
     if (ownKeyCount(left) !== ownKeyCount(right)) return mismatchPath(path, ':keys');
     for (const key in left) {
-      if (!Object.hasOwn(left, key)) continue;
+      if (!Object.hasOwn(left, key) || left[key] === undefined) continue;
       path.push(key);
       if (!Object.hasOwn(right, key)) return mismatchPath(path, ':missing');
       const mismatch = resetSignalStatus && key === 'status' ? null
