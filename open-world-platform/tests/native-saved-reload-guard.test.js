@@ -156,7 +156,7 @@ test('hot reload replaces the preceding guard and wrapper, preserving its saved-
   const f = fixture({ frozen: false }), original = f.electron.reloadWindow;
   const old = installNativeSavedReloadGuard(f.options); await old.flush();
   const oldWrapper = f.electron.reloadWindow;
-  old.version = 'native-saved-reload-v6';
+  old.version = 'native-saved-reload-v7';
   const guard = installNativeSavedReloadGuard(f.options); await guard.flush();
   assert.notEqual(guard, old); assert.notEqual(f.electron.reloadWindow, oldWrapper);
   assert.equal(f.electron.reloadWindow.__openWorldNativeReloadRecoveryVersion__, NATIVE_SAVED_RELOAD_VERSION);
@@ -280,4 +280,26 @@ test('legacy renderer checkpoints are replaced but navigation handoffs are prese
     assert.equal(f.calls.loads.length, reason === 'renderer-reload' ? 1 : 0);
     guard.dispose();
   }
+});
+
+test('1.8 checks pending identity without cloning the simulation on startup or cleanup', async () => {
+  const f = fixture();
+  f.electron.getPendingSaveJson = async () => ({ success: true, json: JSON.stringify(f.getPending()) });
+  const guard = installNativeSavedReloadGuard(f.options);
+  await guard.flush();
+  assert.deepEqual(f.calls.loads, ['saved.metro']);
+  f.location.hash = '#/';
+  f.listeners.get('hashchange')();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.calls.clears, 1);
+  assert.equal(f.calls.reads, 0);
+  guard.dispose();
+});
+
+test('pending save identity skips nested lookalikes and escaped strings in large native data', async () => {
+  const { pendingSaveIdentity } = await import('../src/runtime/pending-save-identity.js');
+  const identity = { id: 'C:\\saves\\x.metro', name: 'a "quote", }', timestamp: 42, cityCode: 'A', cityUid: 'mod:A' };
+  const data = [{ cityCode: 'B', name: '}, "cityCode": "B"', history: 'x'.repeat(1000000) }];
+  assert.deepEqual(pendingSaveIdentity(JSON.stringify({ data, ...identity }, null, 2)), identity);
+  assert.throws(() => pendingSaveIdentity('{"data":[{}'), SyntaxError);
 });

@@ -1,3 +1,5 @@
+import { readPendingIdentity } from '../pending-save-identity.js';
+
 const PENDING_KEY = 'kc-two-tile:pending-navigation';
 
 function isRouter(value) {
@@ -42,9 +44,10 @@ export async function retryLateCityRegistration({ cities, modId, document = glob
       || text.includes(`This save needs the "${code}" city, which isn't installed.`));
   };
   if (!failed()) return false;
-  const pending = await electron?.getPendingSaveJson?.();
-  if (!pending?.success || !pending.json) return false;
-  const save = JSON.parse(pending.json);
+  if (!electron?.getPendingSaveJson) return false;
+  const pending = await readPendingIdentity(electron);
+  if (!pending?.success || !pending.data) return false;
+  const save = pending.data;
   if (save.cityCode !== code || (save.cityUid && ![code, `${modId}:${code}`].includes(save.cityUid))
     || router.state.location !== location || !failed()) return false;
   params.set('city', `${modId}:${code}`);

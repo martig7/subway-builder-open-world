@@ -1,9 +1,11 @@
+import { readPendingIdentity } from './pending-save-identity.js';
+
 const GUARD = '__openWorldNativeReloadRecoveryGuard__';
 const ORIGINAL = '__openWorldNativeReloadRecoveryOriginal__';
 const VERSION = '__openWorldNativeReloadRecoveryVersion__';
 const SAVED_FILE = '__openWorldSavedReloadFile__';
 const SAVE_TIMELINE = '__openWorldSavedReloadTimeline__';
-export const NATIVE_SAVED_RELOAD_VERSION = 'native-saved-reload-v7';
+export const NATIVE_SAVED_RELOAD_VERSION = 'native-saved-reload-v8';
 const inGame = location => location?.pathname === '/game' || location?.hash?.replace(/^#/, '').split('?')[0] === '/game';
 const pendingSave = result => result?.save ?? result?.data ?? null;
 const sameSave = (save, file) => {
@@ -26,7 +28,7 @@ export function installNativeSavedReloadGuard({ globalObject = globalThis, elect
   const previousSavedFile = previous?.savedFile;
   previous?.dispose?.();
   const retired = Promise.resolve(previous?.flush?.());
-  const readPendingInfo = electron?.__openWorldGetPendingSaveInfo ?? electron?.getPendingSave;
+  const readPendingInfo = electron?.__openWorldGetPendingSaveInfo ?? electron?.getPendingSaveJson ?? electron?.getPendingSave;
   if (typeof electron?.reloadWindow !== 'function' || typeof electron?.getMostRecentSaves !== 'function'
     || typeof readPendingInfo !== 'function'
     || typeof electron?.loadAndSetPendingSave !== 'function') return {installed:false,dispose() {},flush:async()=>{}};
@@ -37,7 +39,7 @@ export function installNativeSavedReloadGuard({ globalObject = globalThis, elect
   const stats={queries:0,staged:0,unchanged:0,lastSave:null,error:null};
   const remove = () => (electron.removePendingSave??electron.clearPendingSave)?.call(electron);
   const cleanup = async file => {
-    const result=await readPendingInfo.call(electron);
+    const result=await readPendingIdentity(electron);
     if(result?.success!==false && sameSave(pendingSave(result),file))await remove();
     if (sameSave(globalObject[SAVED_FILE], file)) delete globalObject[SAVED_FILE];
   };
@@ -57,7 +59,7 @@ export function installNativeSavedReloadGuard({ globalObject = globalThis, elect
     if(checkedSession!==sessionKey) {
       // Identity is enough to preserve an explicitly selected save. Older
       // hosts without the compact read retain the original full-save fallback.
-      const result=await readPendingInfo.call(electron);
+      const result=await readPendingIdentity(electron);
       if(cancelled())return {status:'skipped'};
       if(result?.success===false)throw new Error(result.error??'Could not inspect the pending native save');
       const existing=pendingSave(result),legacy=existing?.metadata?.openWorldNativeRecovery;
