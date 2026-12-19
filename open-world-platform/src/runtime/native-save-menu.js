@@ -2,6 +2,68 @@ import { findMountedRouter } from './adapters/hash-city-navigation-adapter.js';
 
 const key = Symbol.for('open-world.native-save-menu.v1');
 
+// The 1.8 in-game Load button decodes the entire file into the old renderer
+// and sends it back to Electron before reloading the window. Use the native
+// main-menu staging operation and StoreInitializer's fresh session key instead.
+// Match the actual save row, never a label or list position alone.
+function selectedFile(button) {
+  const key = Object.keys(button).find(k => k.startsWith('__reactFiber$'));
+  let fiber = button[key], root = fiber;
+  while (root?.return) root = root.return;
+  // React can reuse the DOM button for a different save after pagination.
+  if (root?.stateNode?.current && root.stateNode.current !== root) fiber = fiber.alternate;
+  for (let node = fiber; node; node = node.return) {
+    const props = node.memoizedProps;
+    if (props?.save && typeof props.onLoad === 'function' && typeof props.onExport === 'function') {
+      return props.save;
+    }
+  }
+}
+
+export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics,
+  currentCity, getRouter = findMountedRouter, report = message => globalThis.alert(message) }) {
+  if (!document?.addEventListener || !electron?.loadAndSetPendingSave || !recovery?.installed) return () => {};
+  let busy = false, disposed = false;
+  async function load(event) {
+    const button = event.target?.closest?.('button');
+    if (event.defaultPrevented || !button || button.disabled || button.textContent.trim().toLowerCase() !== 'load') return;
+    const file = selectedFile(button);
+    if (!file?.id || typeof file.id !== 'string' || !file.cityCode || file.cityCode !== currentCity()) return;
+    const router = getRouter(document);
+    const location = router?.state?.location;
+    if (location?.pathname !== '/game') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (busy) return;
+    busy = true;
+    let resume;
+    const current = () => !disposed && router.state.location === location && currentCity() === file.cityCode;
+    try {
+      resume = await recovery.suspendForTileNavigation();
+      if (!current()) return;
+      const staged = await electron.loadAndSetPendingSave(file.id, file.autosaveId);
+      if (!current()) return;
+      if (!staged?.success || staged.cityCode !== file.cityCode) {
+        throw new Error(staged?.error || 'Could not verify the selected city.');
+      }
+      recovery.resetForLoad();
+      const params = new URLSearchParams({ city: staged.cityCode, controlSession: crypto.randomUUID() });
+      if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-session-remount-v1', city: staged.cityCode };
+      await router.navigate(`/game?${params}`, { replace: true });
+    } catch (error) {
+      if (current()) report(`Failed to load save. ${error.message}`);
+    } finally {
+      resume?.();
+      busy = false;
+    }
+  }
+  document.addEventListener('click', load, true);
+  return () => {
+    disposed = true;
+    document.removeEventListener('click', load, true);
+  };
+}
+
 // In 1.8 the menu can mount while the game is still loading mods. Its
 // one-shot header check and list request can both return unavailable then.
 // Only revisit those specific failures. Never select a save on the user's behalf.

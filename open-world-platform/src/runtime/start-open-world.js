@@ -18,7 +18,7 @@ import {
   IndexedDbRecordStore,
 } from './adapters/durable-storage-adapter.js';
 import { HashCityNavigationAdapter, watchNativeSaveStartup } from './adapters/hash-city-navigation-adapter.js';
-import { watchNativeSaveMenu } from './native-save-menu.js';
+import { installInGameSaveLoad, watchNativeSaveMenu } from './native-save-menu.js';
 import { registerCrossDemandViewer } from './ui/cross-demand-viewer.js';
 import { registerNetworkProjectionOverlay } from './ui/network-projection-overlay.js';
 import { EmbeddedTilePackageAdapter, resolveRendererDataUrl, assertNativeDemandMemoryBudget } from './embedded-tile-package-adapter.js';
@@ -666,6 +666,10 @@ export function startOpenWorld({
   let started = false;
   let ready = false;
   let settlementReady = false;
+  hookDisposers.push(installInGameSaveLoad({
+    electron, recovery: nativeReloadRecovery, diagnostics,
+    currentCity: () => isCurrent() && ready && ownsCurrentCity() && !navigation.pending() ? currentCityCode() : null,
+  }));
   let demandContext = null;
   let loadEpoch = 0;
   let tileOwnership = null, tileOwnershipPromise = null, foreignGrowthPromise = null;

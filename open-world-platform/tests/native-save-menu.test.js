@@ -1,6 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recoverNativeSaveMenu, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
+import { installInGameSaveLoad, recoverNativeSaveMenu, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
+
+function inGame() {
+  const calls = [];
+  const file = { cityCode: 'NEC_A', id: 'selected.metro', autosaveId: 4 };
+  const button = { textContent: 'Load', __reactFiber$test: { return: {
+    memoizedProps: { save: file, onLoad() {}, onExport() {} },
+  } } };
+  const document = {
+    addEventListener(_, fn) { this.listener = fn; },
+    removeEventListener(_, fn) { assert.equal(this.listener, fn); delete this.listener; },
+  };
+  const recovery = { installed: true,
+    async suspendForTileNavigation() { calls.push('pause'); return () => calls.push('resume'); },
+    resetForLoad() { calls.push('reset'); } };
+  const electron = { async loadAndSetPendingSave(...args) {
+    calls.push(args); return { success: true, cityCode: file.cityCode };
+  } };
+  const router = { state: { location: { pathname: '/game' } }, navigate: path => calls.push(path) };
+  const dispose = installInGameSaveLoad({ document, electron, recovery, currentCity: () => 'NEC_A',
+    getRouter: () => router, report: message => calls.push(message) });
+  const click = () => document.listener({ target: { closest: () => button },
+    preventDefault() {}, stopImmediatePropagation() {} });
+  return { click, dispose, button, calls, file, router, electron, document };
+}
+
+test('in-game load stages the exact native file once and remounts StoreInitializer', async () => {
+  const f = inGame();
+  await Promise.all([f.click(), f.click()]);
+  assert.match(f.calls[3], /^\/game\?city=NEC_A&controlSession=[a-f0-9-]{36}$/);
+  assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'reset', f.calls[3], 'resume']);
+  f.dispose();
+  assert.equal(f.document.listener, undefined);
+});
+
+test('foreign cities, other buttons and main menu stay native', async () => {
+  const f = inGame();
+  f.button.textContent = 'Overwrite';
+  await f.click();
+  f.button.textContent = 'Load';
+  f.file.cityCode = 'JP_B';
+  await f.click();
+  f.file.cityCode = 'NEC_A';
+  f.router.state.location.pathname = '/load-save';
+  await f.click();
+  assert.deepEqual(f.calls, []);
+});
+
+test('failed or abandoned native staging cannot navigate or reset recovery', async () => {
+  const f = inGame();
+  f.electron.loadAndSetPendingSave = async () => ({ success: false, error: 'Missing file' });
+  await f.click();
+  const pending = f.click();
+  f.dispose();
+  await pending;
+  assert.deepEqual(f.calls, ['pause', 'Failed to load save. Missing file', 'resume', 'pause', 'resume']);
+});
 
 function fixture() {
   const calls = [];
