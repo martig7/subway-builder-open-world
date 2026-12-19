@@ -157,7 +157,7 @@ and SHA-256 value from the signed release catalog.
 
 ## Release
 
-The release command builds Northeast Corridor (59 tiles) and includes Japan
+The release command builds Northeast Corridor (164 tiles in 17 map downloads) and includes Japan
 (47 prefecture tiles) when `-JapanModRoot` and `-JapanTileRoot` are supplied.
 Tokyo–Kanagawa remains an optional compatibility consumer. Each release build replaces only its packaged manifest identity,
 verifies the requested semantic version, and declares
@@ -166,12 +166,12 @@ build used by its development mod.
 
 ```powershell
 ./scripts/Publish-NecWindowsRelease.ps1 `
-  -ReleaseAssetBaseUrl https://github.com/OWNER/REPO/releases/download/v0.7.0 `
+  -ReleaseAssetBaseUrl https://github.com/OWNER/REPO/releases/download/v0.8.0 `
   -NecModRoot ../../../prototype/nec-corridor/mod `
   -NecTileRoot ../../../prototype/nec-corridor/generated/mod/tiles `
   -JapanModRoot ../../../prototype/japan/mod `
   -JapanTileRoot ../../../prototype/japan/generated/mod/tiles `
-  -Output ../../../prototype/nec-corridor/generated/release/v0.7.0
+  -Output ../../../prototype/nec-corridor/generated/release/v0.8.0
 ```
 
 The first run creates a five-year RSA code-signing certificate in the current

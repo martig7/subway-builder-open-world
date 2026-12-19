@@ -139,8 +139,8 @@ dotnet run --project $packager -c Release -- `
     --output $resolvedOutput `
     --base-url $ReleaseAssetBaseUrl `
     --version $Version `
-    --expected-tiles 59 `
-    --map-parts 8 `
+    --expected-tiles 164 `
+    --map-parts 17 `
     --manifest-name release-manifest-nec.json
 if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed.' }
 

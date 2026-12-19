@@ -90,7 +90,7 @@ var installedTotal = assets.Sum(asset => asset.InstalledBytes);
 var workingBytes = assets.Max(asset => asset.InstalledBytes + asset.DownloadBytes) + 128L * 1024 * 1024;
 var release = new ReleaseManifest(
     1,
-    new ReleaseProduct(options.ProductId, options.ProductName, options.Version, options.ManifestId, "Giancarlo Martinelli (gcm)", "Subway Builder 1.7.x", options.Port),
+    new ReleaseProduct(options.ProductId, options.ProductName, options.Version, options.ManifestId, "Giancarlo Martinelli (gcm)", "Subway Builder 1.7.x and 1.8.x", options.Port),
     new ReleaseSpace(installedTotal, workingBytes, installedTotal + workingBytes),
     assets);
 release.Validate();
@@ -189,8 +189,8 @@ internal sealed record Options(
             Optional("manifest-id", "northeast-corridor-open-world"),
             Optional("asset-prefix", "nec"),
             Optional("tile-prefix", "NEC"),
-            Integer("expected-tiles", 59),
-            Integer("map-parts", 8),
+            Integer("expected-tiles", 164),
+            Integer("map-parts", 17),
             Integer("port", 8799),
             Optional("manifest-name", "release-manifest.json"));
     }
