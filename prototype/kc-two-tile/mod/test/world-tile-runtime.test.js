@@ -3400,9 +3400,9 @@ test('production adapter restores the exact native clock without changing financ
   Object.assign(fixture.state, structuredClone(sourceFinance));
   const adapter = new SubwayBuilderGameAdapter(fixture);
 
-  await adapter.setAuthoritativeClock(3_585_634);
+  await adapter.setAuthoritativeClock(3_585_634.5);
 
-  assert.equal(fixture.state.timeConfig.elapsedSeconds, 3_585_634);
+  assert.equal(fixture.state.timeConfig.elapsedSeconds, 3_585_634.5);
   assert.equal(fixture.state.timeConfig.paused, true);
   for (const [field, value] of Object.entries(sourceFinance)) {
     assert.deepEqual(fixture.state[field], value, field);

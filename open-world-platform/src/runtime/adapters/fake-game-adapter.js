@@ -190,7 +190,7 @@ export class FakeGameAdapter {
     return mergeSharedTransitNetworkState(destinationSnapshot, sourceSnapshot);
   }
   async setAuthoritativeGameMode(gameMode) { await this.#at('setAuthoritativeGameMode'); if (gameMode == null) return false; this.native.gameMode = gameMode; if (gameMode === 'sandbox') this.native.wallet = Number.MAX_SAFE_INTEGER; return true; }
-  async setAuthoritativeClock(elapsedSeconds) { await this.#at('setAuthoritativeClock'); if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) throw new Error('Invalid authoritative game time'); this.native.clock = Math.round(elapsedSeconds); }
+  async setAuthoritativeClock(elapsedSeconds) { await this.#at('setAuthoritativeClock'); if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) throw new Error('Invalid authoritative game time'); this.native.clock = elapsedSeconds; }
   async setAuthoritativeGlobals({ worldTime, elapsedSeconds = worldTime * 3600, wallet, gameMode = null, farePolicy, financialHistory }) { await this.#at('setAuthoritativeGlobals'); this.native.clock = elapsedSeconds; await this.setAuthoritativeGameMode(gameMode); this.native.wallet = wallet; this.native.transitCost = farePolicy?.fare ?? this.native.transitCost; if (financialHistory) this.native.financialHistory = deepCopy(financialHistory); }
   async restoreCamera(camera) { await this.#at('restoreCamera'); if (camera) this.native.camera = deepCopy(camera); }
   async verifyLoaded() { await this.#at('verifyLoaded'); if (!this.currentPackage || !this.paused) throw new Error('Game was not quiesced/loaded'); }

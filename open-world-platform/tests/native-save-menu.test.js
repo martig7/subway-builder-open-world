@@ -20,7 +20,7 @@ function inGame() {
   } };
   const router = { state: { location: { pathname: '/game' } }, navigate: path => calls.push(path) };
   const dispose = installInGameSaveLoad({ document, electron, recovery, currentCity: () => 'NEC_A',
-    getRouter: () => router, report: message => calls.push(message) });
+    beforeLoad: () => calls.push('retire forecast'), getRouter: () => router, report: message => calls.push(message) });
   const click = () => document.listener({ target: { closest: () => button },
     preventDefault() {}, stopImmediatePropagation() {} });
   return { click, dispose, button, calls, file, router, electron, document };
@@ -29,8 +29,8 @@ function inGame() {
 test('in-game load stages the exact native file once and remounts StoreInitializer', async () => {
   const f = inGame();
   await Promise.all([f.click(), f.click()]);
-  assert.match(f.calls[3], /^\/game\?city=NEC_A&controlSession=[a-f0-9-]{36}$/);
-  assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'reset', f.calls[3], 'resume']);
+  assert.match(f.calls[4], /^\/game\?city=NEC_A&controlSession=[a-f0-9-]{36}$/);
+  assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'retire forecast', 'reset', f.calls[4], 'resume']);
   f.dispose();
   assert.equal(f.document.listener, undefined);
 });

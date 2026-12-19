@@ -20,7 +20,7 @@ function selectedFile(button) {
   }
 }
 
-export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics,
+export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics, beforeLoad,
   currentCity, getRouter = findMountedRouter, report = message => globalThis.alert(message) }) {
   if (!document?.addEventListener || !electron?.loadAndSetPendingSave || !recovery?.installed) return () => {};
   let busy = false, disposed = false;
@@ -46,9 +46,10 @@ export function installInGameSaveLoad({ document = globalThis.document, electron
       if (!staged?.success || staged.cityCode !== file.cityCode) {
         throw new Error(staged?.error || 'Could not verify the selected city.');
       }
-      recovery.resetForLoad();
       const params = new URLSearchParams({ city: staged.cityCode, controlSession: crypto.randomUUID() });
-      if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-session-remount-v1', city: staged.cityCode };
+      beforeLoad();
+      recovery.resetForLoad();
+      if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-session-remount-v2', city: staged.cityCode };
       await router.navigate(`/game?${params}`, { replace: true });
     } catch (error) {
       if (current()) report(`Failed to load save. ${error.message}`);

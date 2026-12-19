@@ -666,10 +666,6 @@ export function startOpenWorld({
   let started = false;
   let ready = false;
   let settlementReady = false;
-  hookDisposers.push(installInGameSaveLoad({
-    electron, recovery: nativeReloadRecovery, diagnostics,
-    currentCity: () => isCurrent() && ready && ownsCurrentCity() && !navigation.pending() ? currentCityCode() : null,
-  }));
   let demandContext = null;
   let loadEpoch = 0;
   let tileOwnership = null, tileOwnershipPromise = null, foreignGrowthPromise = null;
@@ -751,6 +747,18 @@ export function startOpenWorld({
   });
   runtime.forecastAccounting = () => demandForecast.snapshot().owned;
   diagnostics.compactDemandForecast = demandForecast.snapshot;
+  hookDisposers.push(installInGameSaveLoad({
+    electron, recovery: nativeReloadRecovery, diagnostics,
+    currentCity: () => isCurrent() && ready && ownsCurrentCity() && !navigation.pending() ? currentCityCode() : null,
+    beforeLoad() {
+      // Two checkpoints can share both session and World IDs. Retire the old
+      // cursor before the native clock jumps, including any in-flight refresh.
+      loadEpoch++;
+      startupDemandSettlement?.cancel();
+      demandForecast.reset();
+      settlementReady = false;
+    },
+  }));
   let commuteRevision = 0;
   let startPromise = null;
   let startupTail = Promise.resolve();

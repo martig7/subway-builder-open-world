@@ -27,6 +27,22 @@ test('disk forecast excludes points, assignments, balances, settlement cursors a
   assert.equal(compact.revenue,reference.revenue);
   assert.equal(compact.completedCommutes.reduce((n,c)=>n+c.size,0),reference.completedCommutes.reduce((n,c)=>n+c.size,0));
 });
+test('retiring a forecast before loading a later checkpoint in the same session skips the saved interval', async () => {
+  const f = fixture();
+  f.state.timeConfig.elapsedSeconds = 29962.5;
+  await f.controller.replace({ tiles: { A: profile(100), B: profile(200) }, cross: profile(300) });
+  f.controller.reset();
+  f.state.timeConfig.elapsedSeconds = 33355;
+  f.controller.flush();
+  await f.controller.restore();
+  f.controller.flush();
+  assert.deepEqual(f.postings, []);
+  f.state.timeConfig.elapsedSeconds += 3600;
+  f.controller.flush();
+  assert.equal(f.postings.length, 1);
+  assert.equal(f.state.money, 600);
+});
+
 test('replacement settles old rates to the exact instant and never pays active native demand twice',async()=>{
   const f=fixture();await f.controller.replace({tiles:{A:profile(100),B:profile(200)},cross:profile(300)});
   f.state.timeConfig.elapsedSeconds=1800;

@@ -4161,7 +4161,7 @@ export class SubwayBuilderGameAdapter {
     if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) {
       throw new Error('Invalid authoritative game time');
     }
-    this.#state().setTimeConfig({ elapsedSeconds: Math.round(elapsedSeconds), paused: true });
+    this.#state().setTimeConfig({ elapsedSeconds, paused: true });
   }
 
   async setAuthoritativeGlobals({ worldTime, elapsedSeconds = worldTime * 3600, wallet, gameMode = null, farePolicy, financialHistory }) {
@@ -4176,7 +4176,7 @@ export class SubwayBuilderGameAdapter {
       state.setFinancialHistory(structuredClone(financialHistory));
     }
     // Exact game time is separate from the integral-hour inactive simulation clock.
-    this.#state().setTimeConfig({ elapsedSeconds: Math.round(elapsedSeconds), paused: true });
+    this.#state().setTimeConfig({ elapsedSeconds, paused: true });
   }
 
   async restoreCamera(camera) {
