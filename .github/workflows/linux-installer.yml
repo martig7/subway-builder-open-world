@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Matching signed catalog and world assets (empty uses vVERSION)'
+        description: 'Test the current source at the embedded signed catalog tag (empty requires vVERSION)'
         required: false
         type: string
       full_payload:
@@ -79,6 +79,24 @@ jobs:
           npm ci --prefix prototype/nec-corridor/mod
           npm test --prefix prototype/nec-corridor/mod > artifacts/nec-tests.log 2>&1
           npm test --prefix prototype/japan/mod > artifacts/japan-tests.log 2>&1
+      - name: Select the signed release for an explicit compatibility test
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib, re
+          envelope = json.load(open('open-world-platform/native/src/OpenWorld.MacBackend/release-envelope.json'))
+          version = json.loads(base64.b64decode(envelope['catalog']))['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version) or os.environ['RELEASE_TAG'] != 'v' + version:
+              raise SystemExit('Requested tag must match the embedded signed catalog')
+          path = pathlib.Path('VERSION')
+          if path.read_text().strip() != version:
+              print(f'::notice::Compatibility test only. Building current sources with the signed v{version} catalog.')
+              path.write_text(version + '\n')
+              with open(os.environ['GITHUB_ENV'], 'a') as env:
+                  print('COMPATIBILITY_TEST=true', file=env)
+          PY
       - name: Build self-contained desktop app and installers
         run: bash open-world-platform/native/linux/build-manager.sh '${{ matrix.rid }}' "$RUNNER_TEMP/manager-build" > artifacts/build.log 2>&1
       - name: Install packaged application and validate launchers
@@ -139,7 +157,7 @@ jobs:
       - name: Remove packaged app (world data removal remains manager-scoped)
         run: sudo dpkg -r open-world-manager
       - name: Collect installable artifacts
-        if: always()
+        if: always() && env.COMPATIBILITY_TEST != 'true'
         run: |
           cp "$RUNNER_TEMP/manager-build/"*.deb "$RUNNER_TEMP/manager-build/"*.tar.gz "$RUNNER_TEMP/manager-build/SHA256SUMS" artifacts/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
