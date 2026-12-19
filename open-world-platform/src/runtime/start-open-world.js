@@ -473,6 +473,7 @@ export function startOpenWorld({
     saveAuthorityVersion: SAVE_AUTHORITY_VERSION,
     hotReloadDraftCacheVersion: 2,
     loadDiagnosticsVersion: LOAD_DIAGNOSTICS_VERSION,
+    retirementVersion: 'retired-world-release-v1',
     registeredAt: Date.now(),
     transitions: [],
     autosaves: [],
@@ -2280,6 +2281,19 @@ export function startOpenWorld({
       latestMap = null;
       game.restoreNativeCommuteRules();
       if (globalThis[activeRuntimeKey] === controller) delete globalThis[activeRuntimeKey];
+      // Old renderer callbacks can outlive their controller. Drop the retired
+      // generation's references once its native and simulation work has drained.
+      void Promise.allSettled([startupTail, sessionReloadPromise, startupModeSharePromise])
+        .then(() => runtime.releaseRetiredWorld())
+        .then(() => {
+          tilePackages.dispose();
+          game.currentPackage = null;
+          tileOwnership = tileOwnershipPromise = foreignGrowthPromise = null;
+          diagnostics.authoritativeLoads.length = 0;
+          diagnostics.latestAuthoritativeLoad = null;
+          diagnostics.retiredWorldReleased = true;
+        })
+        .catch(error => console.warn(`${logLabel} retired world cleanup failed`, error));
     },
   });
   globalThis[activeRuntimeKey] = controller;

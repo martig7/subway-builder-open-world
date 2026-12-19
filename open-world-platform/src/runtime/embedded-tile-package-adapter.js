@@ -456,6 +456,12 @@ export class EmbeddedTilePackageAdapter {
     this.nativeDemand = new Map();
   }
   tileIds() { return [...this.catalogTileIds]; }
+  dispose() {
+    this.prepared.clear();
+    this.nativeDemand.clear();
+    this.crossDemandBase = this.intercityDemand = null;
+    this.embeddedData = null;
+  }
   hasIntercityDemand() { return Boolean(this.embeddedData?.intercityDemandGzipBase64); }
   async loadIntercityDemand() {
     if (!this.hasIntercityDemand()) throw new Error('Intercity demand clusters are not packaged for this World');

@@ -267,6 +267,19 @@ export class WorldTileRuntime {
     this.lastNativeRevenuePosting = null;
     this.stagedNativeRecovery = null;
   }
+  // Only for final module disposal. A game end can be the middle of a tile
+  // transfer and must keep its in-memory network until the loader finishes.
+  async releaseRetiredWorld() {
+    await this.serial;
+    this.serial = Promise.resolve();
+    this.world = this.viewWorldFallback = null;
+    this.nativeCapacityAllocations.clear();
+    this.crossCapacityAllocation = this.crossModeChoiceCalculations = null;
+    this.nativeRevenueCompilation = this.lastNativeRevenuePosting = null;
+    this.revenueAccrual?.invalidate?.();
+    this.inFlight.clear();
+    this.listeners.clear();
+  }
   async boot(worldId, loadedTileId = null, {
     saveName = null,
     allowLiveFallback = false,

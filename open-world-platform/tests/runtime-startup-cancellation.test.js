@@ -88,6 +88,41 @@ async function harness(run, { storage = new Map(), nativeDayTicks = false, initi
   }
 }
 
+test('hot replacement releases the retired world after pending work without touching the new network', async t => {
+  const runtimes = [];
+  const boot = WorldTileRuntime.prototype.boot;
+  t.mock.method(WorldTileRuntime.prototype, 'boot', function (...args) {
+    runtimes.push(this);
+    return boot.apply(this, args);
+  });
+  await harness(async ({ controller, restart, state }) => {
+    await controller.lifecycle.gameLoaded('save-A');
+    const old = runtimes[0];
+    const tracks = state.tracks;
+    old.crossModeChoiceCalculations = { rows: [1] };
+    old.nativeCapacityAllocations.set('A', {});
+    old.tilePackages.intercityDemand = Promise.resolve({});
+    let finish;
+    old.serial = new Promise(resolve => { finish = resolve; });
+    const next = restart();
+    await next.lifecycle.gameLoaded('save-A');
+    assert.ok(old.world, 'let in-flight operations finish');
+    finish();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(controller.diagnostics.retiredWorldReleased, true);
+    assert.equal(old.world, null);
+    assert.equal(old.game.currentPackage, null);
+    assert.equal(old.nativeCapacityAllocations.size, 0);
+    assert.equal(old.crossModeChoiceCalculations, null);
+    assert.equal(old.tilePackages.crossDemandBase, null);
+    assert.equal(old.tilePackages.intercityDemand, null);
+    assert.equal(old.tilePackages.embeddedData, null);
+    assert.ok(runtimes.at(-1).world);
+    assert.ok(runtimes.at(-1).tilePackages.embeddedData);
+    assert.equal(state.tracks, tracks);
+  });
+});
+
 test('cold native load resolves the saved demand checkpoint World despite a stale session binding', async t => {
   t.mock.method(WorldTileRuntime.prototype, 'recalculateCrossTileModeShare', async () => ({ status: 'cached' }));
   const savedWorldId = 'saved-player-world';
