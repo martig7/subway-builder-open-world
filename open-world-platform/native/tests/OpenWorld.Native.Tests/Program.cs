@@ -16,10 +16,10 @@ if (args.Length == 2 && args[0] == "--native-capture-fixture")
 
 var tests = new (string Name, Func<Task> Run)[]
 {
-    ("manager discovers v0.7.0 from v0.6.0 through a real loopback release endpoint", UpdateCheckerTests.CandidateDiscovery),
+    ("manager discovers v0.8.0 from v0.7.0 through a real loopback release endpoint", UpdateCheckerTests.CandidateDiscovery),
     ("manager handles current, older, draft, prerelease and failed update responses", UpdateCheckerTests.ReleaseEligibility),
     ("manager test update source is restricted to explicit loopback URLs", UpdateCheckerTests.EndpointScope),
-    ("Windows manager update button offers the unpublished candidate from v0.6.0", ManagerUpdateButton),
+    ("Windows manager update button offers the unpublished candidate from v0.7.0", ManagerUpdateButton),
     ("manager processing persists choices and executes streamed jobs in a separate process", () => ManagerProcessingTests.Run(MinimalPmTiles())),
     ("manager station naming streams installed roads and preserves native naming rules", StationNamingTests.Run),
     ("prototype save writer preserves native bytes and never publishes interrupted uploads", PrototypeSaveWriterTests.Run),
@@ -415,7 +415,7 @@ static Task ManagerUpdateButton() => UpdateCheckerTests.WithCandidate(async () =
         try
         {
             var source = ManifestFor(".");
-            var manifest = source with { Product = source.Product with { Version = "0.6.0" } };
+            var manifest = source with { Product = source.Product with { Version = "0.7.0" } };
             var scratch = Path.Combine(Path.GetTempPath(), "update-button-" + Guid.NewGuid().ToString("N"));
             var locations = InstallLocations.Resolve(manifest, scratch, scratch);
             var window = new ManagerWindow(manifest, locations, TileServerRuntimePaths.FromLocations(locations), true,
@@ -424,8 +424,8 @@ static Task ManagerUpdateButton() => UpdateCheckerTests.WithCandidate(async () =
                     try
                     {
                         Equal(true, result.IsAvailable);
-                        Equal("Version 0.7.0 is available.", result.Message);
-                        Equal("https://github.com/martig7/subway-builder-open-world/releases/tag/v0.7.0", result.ReleasePage?.AbsoluteUri);
+                        Equal("Version 0.8.0 is available.", result.Message);
+                        Equal("https://github.com/martig7/subway-builder-open-world/releases/tag/v0.8.0", result.ReleasePage?.AbsoluteUri);
                     }
                     catch (Exception error) { done.TrySetException(error); }
                     dispatcher.BeginInvoke(() => frame.Continue = false);
@@ -433,7 +433,7 @@ static Task ManagerUpdateButton() => UpdateCheckerTests.WithCandidate(async () =
                 });
             ((System.Windows.Controls.Button)window.FindName("UpdatesButton")).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             System.Windows.Threading.Dispatcher.PushFrame(frame);
-            Equal("Version 0.7.0 is available.", ((System.Windows.Controls.TextBlock)window.FindName("ActivityText")).Text);
+            Equal("Version 0.8.0 is available.", ((System.Windows.Controls.TextBlock)window.FindName("ActivityText")).Text);
             window.Close();
             done.TrySetResult();
         }

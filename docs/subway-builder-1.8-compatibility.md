@@ -1,7 +1,7 @@
 # Subway Builder 1.8 compatibility
 
-Partial port tested on Windows with Steam 1.8.3. The release manifests still
-exclude 1.8. The latest published Open World release at the time of the audit
+Open World 0.8.0 candidate tested on Windows with Steam 1.8.3. The NEC and
+Japan release manifests target >=1.7.0 <1.9.0. The latest published Open World release at the time of the audit
 was v0.7.0. The starting branch was `codex/vermont-greenspace` at `8948c10`.
 
 ## Reproducing the renderer checks
@@ -29,8 +29,8 @@ schema validation, demand overlays, and disk writes are outside this test.
 The fixture compares each of the reliability and rider wait serializers
 against 32 cases from the installed renderer.
 
-The platform suite passed 1,544 tests. The NEC and Japan suites passed 20 and
-8 respectively. The NEC development consumer in `prototype/nec-corridor/mod`
+The platform suite passed 1,546 tests. The NEC, Japan, Ultra Speed and Windows
+native suites passed 20, 8, 12 and 46 tests. The NEC development consumer in `prototype/nec-corridor/mod`
 (`local.nec-corridor-open-world`) built with 164 tiles using the Madison and
 NEC intercity runs on richmpc. The bundle contained
 `native-handoff-exact-reuse-v6` and `native-reliability-snapshot-v2`.
@@ -52,7 +52,16 @@ After hot reload and a diagnostic reset, an enable attempt returned
 The switch to Grid 0, 0 completed in 4.41 seconds with 121.5 elapsed seconds,
 the game paused and the full balance preserved. This test had no built routes.
 
-## Before declaring support
+## Release candidate
+
+Both unsigned 0.8.0 release bundles built. Japan used all 188 matching
+assets from the 47 published map manifests. The label inventory contained
+125,190 unique labels. Intercity processing produced 1,559 clusters using
+the matching demand and routing inputs. The Windows manager update button
+offered 0.8.0 to a 0.7.0 fixture through a local release endpoint.
+The live NEC renderer reported version 0.8.0 and a ready runtime after reload.
+
+## Remaining release checks
 
 1. Verify the [1.8 simulation process](https://www.subwaybuilder.com/changelog)
    receives route, demand and finance changes across a tile transition on a
@@ -61,6 +70,6 @@ the game paused and the full balance preserved. This test had no built routes.
    1.7 budgeting allowlist and passes through unchanged.
 2. Verify long-running manager autosaves with a populated network.
    Keep the optional 1.7 native read patch disabled on unreviewed builds.
-3. Confirm route statistics render in the game. Recover the complete Japan
-   map, routing and demand inputs, including the matching intercity artifact.
-   Rebuild both consumers and test the installer before widening release ranges.
+3. Confirm route statistics render in the game and playtest Japan.
+4. Package with the existing trusted release identity on a signing machine.
+   Test install and replacement from the signed artifacts before publication.
