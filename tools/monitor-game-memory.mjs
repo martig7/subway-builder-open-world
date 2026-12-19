@@ -46,6 +46,15 @@ socket.onmessage = ({ data }) => {
   } else if (method === 'Target.detachedFromTarget') {
     targets.delete(params.sessionId);
   } else if (id) {
+    // A worker can exit before its last request arrives. Chrome may then send
+    // the error on the parent connection, without the child's sessionId.
+    if (error?.message === 'Session with given id not found.') {
+      for (const [session, worker] of targets) {
+        if (session && worker.pending === id) targets.delete(session);
+      }
+      console.error(new Date().toISOString(), 'Worker session ended during sampling');
+      return;
+    }
     const target = targets.get(sessionId);
     if (!target) return;
     if (error) throw Error(error.message);

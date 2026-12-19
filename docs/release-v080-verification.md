@@ -161,9 +161,14 @@ to NEC_CP00_RP00 exhausted renderer memory during demand preparation.
 After resuming the autosave in a fresh renderer, the switch from NEC_CP00_RP00
 to NEC_CM01_RM01 reached simulation readiness with 921 active trains,
 940 stations, 18,294 tracks and 54 routes. The paused clock and balance
-matched. The live audit confirmed v8 exact reuse. The changed-payload
-fallback is covered by automated tests and remains unconfirmed in game.
+matched. The live audit confirmed v8 exact reuse.
 
-Investigate the memory failure, complete the [in-game checks](in-game-release-checks.md),
-rebuild and sign the candidate with the corrected bundles and repeat installer
-CI and gameplay verification against those exact artifacts before publishing.
+The [1.8.3 memory investigation](1.8.3-memory-investigation.md) records the
+subsequent Japan V8 failure, two runtime fixes and 31 completed switches on
+the updated development bundles. The running NEC test exercised the changed
+payload restore in game. The hot reload return also passed. Full 3D road
+indexing still approached the observed heap limit.
+
+Rebuild and sign the candidate with the corrected bundles and repeat installer
+CI and [gameplay verification](in-game-release-checks.md) against those exact
+artifacts before publishing.
