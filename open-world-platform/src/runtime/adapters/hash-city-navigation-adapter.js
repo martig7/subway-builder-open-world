@@ -36,12 +36,14 @@ export async function retryLateCityRegistration({ cities, modId, document = glob
   const location = router?.state?.location;
   if (location?.pathname !== '/game') return false;
   const params = new URLSearchParams(location.search);
-  const code = params.get('city');
+  const requested = params.get('city');
+  const qualified = requested?.startsWith(`${modId}:`);
+  const code = qualified ? requested.slice(modId.length + 1) : requested;
   if (!cities.includes(code)) return false;
   const failed = () => {
     const text = document?.body?.textContent ?? '';
     return text.includes('Unable to load this game') && (text.includes('Pending save retrieval failed')
-      || text.includes(`This save needs the "${code}" city, which isn't installed.`));
+      || text.includes(`This save needs the "${requested}" city, which isn't installed.`));
   };
   if (!failed()) return false;
   if (!electron?.getPendingSaveJson) return false;
@@ -51,15 +53,20 @@ export async function retryLateCityRegistration({ cities, modId, document = glob
   if (save.cityCode !== code || (save.cityUid && ![code, `${modId}:${code}`].includes(save.cityUid))
     || router.state.location !== location || !failed()) return false;
   params.set('city', `${modId}:${code}`);
+  // A terrain window reload can already be on the qualified URL. Re-entering
+  // that URL only remounts StoreInitializer with a fresh control session.
+  if (qualified) params.set('controlSession', crypto.randomUUID());
   await router.navigate(`/game?${params}`, { replace: true });
   return true;
 }
 
-// Only watch a bare city route during cold startup. Loading may fail several
-// seconds after registration. A qualified route cannot trigger a second retry.
+// Only watch the initial URL. Loading may fail several seconds after
+// registration. Either successful retry changes the URL and ends this watch.
 export function watchNativeSaveStartup(options) {
   const hash = globalThis.location?.hash;
-  if (!hash?.startsWith('#/game?') || !options.cities.includes(new URLSearchParams(hash.slice(7)).get('city'))) return;
+  if (!hash?.startsWith('#/game?')) return;
+  const city = new URLSearchParams(hash.slice(7)).get('city');
+  if (!options.cities.some(code => city === code || city === `${options.modId}:${code}`)) return;
   let remaining = 30;
   const check = async () => {
     if (globalThis.location.hash !== hash) return;
@@ -71,7 +78,7 @@ export function watchNativeSaveStartup(options) {
     }
     if (--remaining) setTimeout(check, 1000);
   };
-  setTimeout(check, 1000);
+  void check();
 }
 
 /** Change the game route without destroying the renderer's mod registrations. */

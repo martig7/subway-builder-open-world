@@ -21,6 +21,7 @@ function selectedFile(button) {
 }
 
 export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics, beforeLoad,
+  usedTerrain = () => false, modId,
   currentCity, getRouter = findMountedRouter, report = message => globalThis.alert(message) }) {
   if (!document?.addEventListener || !electron?.loadAndSetPendingSave || !recovery?.installed) return () => {};
   let busy = false, disposed = false;
@@ -46,9 +47,20 @@ export function installInGameSaveLoad({ document = globalThis.document, electron
       if (!staged?.success || staged.cityCode !== file.cityCode) {
         throw new Error(staged?.error || 'Could not verify the selected city.');
       }
-      const params = new URLSearchParams({ city: staged.cityCode, controlSession: crypto.randomUUID() });
       beforeLoad();
       recovery.resetForLoad();
+      // In 1.8.3, remounting after terrain play can retain the previous map
+      // and its large buffers on every load. Let the game discard the window
+      // after staging the exact file. Keep checkpoint recovery suspended until
+      // the native reload request completes so it can't replace the selection.
+      const city = new URLSearchParams(location.search).get('city');
+      if (usedTerrain() && typeof electron.reloadWindow === 'function'
+          && (city === staged.cityCode || (modId && city === `${modId}:${staged.cityCode}`))) {
+        if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-terrain-reload-v2', city: staged.cityCode };
+        await electron.reloadWindow();
+        return;
+      }
+      const params = new URLSearchParams({ city: staged.cityCode, controlSession: crypto.randomUUID() });
       if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-session-remount-v2', city: staged.cityCode };
       await router.navigate(`/game?${params}`, { replace: true });
     } catch (error) {

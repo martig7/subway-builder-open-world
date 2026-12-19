@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installInGameSaveLoad, recoverNativeSaveMenu, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
 
-function inGame() {
+function inGame(terrain = false) {
   const calls = [];
   const file = { cityCode: 'NEC_A', id: 'selected.metro', autosaveId: 4 };
   const button = { textContent: 'Load', __reactFiber$test: { return: {
@@ -20,6 +20,7 @@ function inGame() {
   } };
   const router = { state: { location: { pathname: '/game' } }, navigate: path => calls.push(path) };
   const dispose = installInGameSaveLoad({ document, electron, recovery, currentCity: () => 'NEC_A',
+    usedTerrain: () => terrain, modId: 'local.nec',
     beforeLoad: () => calls.push('retire forecast'), getRouter: () => router, report: message => calls.push(message) });
   const click = () => document.listener({ target: { closest: () => button },
     preventDefault() {}, stopImmediatePropagation() {} });
@@ -33,6 +34,41 @@ test('in-game load stages the exact native file once and remounts StoreInitializ
   assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'retire forecast', 'reset', f.calls[4], 'resume']);
   f.dispose();
   assert.equal(f.document.listener, undefined);
+});
+
+test('terrain reload stages the selected file and requests a native window reload while recovery is suspended', async () => {
+  const f = inGame(true);
+  f.router.state.location.search = '?city=NEC_A&controlSession=old';
+  f.electron.reloadWindow = async () => f.calls.push('reload');
+  await Promise.all([f.click(), f.click()]);
+  assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'retire forecast', 'reset', 'reload', 'resume']);
+  f.dispose();
+});
+
+test('terrain reload never refreshes a stale city URL or a failed staging request', async () => {
+  const f = inGame(true);
+  f.router.state.location.search = '?city=NEC_B';
+  f.electron.reloadWindow = async () => f.calls.push('reload');
+  await f.click();
+  assert.match(f.calls[4], /^\/game\?city=NEC_A&controlSession=/);
+  f.router.state.location.search = '?city=NEC_A';
+  f.electron.loadAndSetPendingSave = async () => ({ success: false, error: 'missing' });
+  await f.click();
+  assert.ok(f.calls.includes('Failed to load save. missing'));
+  assert.ok(!f.calls.includes('reload'));
+  f.dispose();
+});
+
+test('after startup qualifies the route, only the same mod and city can reload the window', async () => {
+  const f = inGame(true);
+  f.electron.reloadWindow = async () => f.calls.push('reload');
+  f.router.state.location.search = '?city=local.nec%3ANEC_A';
+  await f.click();
+  assert.equal(f.calls[4], 'reload');
+  f.router.state.location.search = '?city=another.mod%3ANEC_A';
+  await f.click();
+  assert.match(f.calls[10], /^\/game\?city=NEC_A&controlSession=/);
+  f.dispose();
 });
 
 test('foreign cities, other buttons and main menu stay native', async () => {

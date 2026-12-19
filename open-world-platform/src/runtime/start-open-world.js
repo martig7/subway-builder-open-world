@@ -748,8 +748,10 @@ export function startOpenWorld({
   });
   runtime.forecastAccounting = () => demandForecast.snapshot().owned;
   diagnostics.compactDemandForecast = demandForecast.snapshot;
+  let usedTerrain = false;
   hookDisposers.push(installInGameSaveLoad({
     electron, recovery: nativeReloadRecovery, diagnostics,
+    modId: definition.identity.manifestId, usedTerrain: () => usedTerrain || !!latestMap?.getTerrain?.(),
     currentCity: () => isCurrent() && ready && ownsCurrentCity() && !navigation.pending() ? currentCityCode() : null,
     beforeLoad() {
       // Two checkpoints can share both session and World IDs. Retire the old
@@ -780,7 +782,10 @@ export function startOpenWorld({
   const roadLabelSourceGuard = createNativeRoadLabelSourceGuard({
     isEnabled: () => isCurrent() && ownsCurrentCity(),
     getState: () => game.callbacks.getState(),
-    onReport: report => { diagnostics.nativeRoadLabelSource = report; },
+    onReport: report => {
+      usedTerrain ||= report.terrain;
+      diagnostics.nativeRoadLabelSource = report;
+    },
   });
   const ownsSession = owner => owner != null && session === owner && isCurrent();
   async function recalculateCrossModeShare(reason, day = null, force = false, owner = session, isValid = () => true) {
