@@ -1,6 +1,6 @@
 import { guardRetiredMapImages } from './retired-map-images.js';
 
-const PATCH_GENERATION = 6;
+const PATCH_GENERATION = 7;
 const LEGACY_PATCH_KEY = Symbol.for('subway-builder-open-world:stable-map-layer-moves');
 const V2_PATCH_KEY = Symbol.for('subway-builder-open-world:stable-map-layer-moves:v2');
 const V3_PATCH_KEY = Symbol.for('subway-builder-open-world:stable-map-layer-moves:v3');
@@ -185,6 +185,24 @@ function stabilizeMapMoveLayerPrototype(map) {
   });
 }
 
+// 1.8 can run applyBuildingShadows on the destination Map before its
+// MapLibre style loads. Retain only the latest request for this exact style.
+const pendingShadows = new WeakMap();
+function deferBuildingShadows(map, layer, beforeId, rest) {
+  const style = map.style;
+  if (layer?.id !== 'building-shadows' || !style || style._loaded !== false
+    || typeof map.once !== 'function') return false;
+  const pending = pendingShadows.get(style);
+  pendingShadows.set(style, { layer, beforeId, rest });
+  if (!pending) map.once('style.load', () => {
+    const request = pendingShadows.get(style);
+    pendingShadows.delete(style);
+    if (map.style !== style || map._removed || !style._loaded || map.getLayer(request.layer.id)) return;
+    map.addLayer(request.layer, request.beforeId, ...request.rest);
+  });
+  return true;
+}
+
 function stabilizeMapAddLayerPrototype(map) {
   const prototype = layerMethodPrototype(map, 'addLayer');
   if (!prototype || typeof prototype.addLayer !== 'function') return;
@@ -195,6 +213,7 @@ function stabilizeMapAddLayerPrototype(map) {
     ? existingPatch.nativeAddLayer
     : prototype.addLayer;
   const wrapper = function stableMapPrototypeAddLayer(layer, beforeId, ...rest) {
+    if (deferBuildingShadows(this, layer, beforeId, rest)) return this;
     stabilizeStyleLayerOrder(this?.style);
     if (isImpossibleStyleAdd(this?.style, beforeId)) return this;
     try {
@@ -300,6 +319,7 @@ export function stabilizeMapLayerMoves(map) {
     }
   };
   const addWrapper = nativeAddLayer && function stableAddLayer(layer, beforeId, ...rest) {
+    if (deferBuildingShadows(map, layer, beforeId, rest)) return map;
     stabilizeStyleLayerOrder(map.style);
     if (isImpossibleStyleAdd(map.style, beforeId)) return map;
     try {

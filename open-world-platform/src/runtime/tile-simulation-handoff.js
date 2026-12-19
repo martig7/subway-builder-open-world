@@ -127,7 +127,7 @@ export function createTileSimulationHandoff({ simulation, schedule, now = Date.n
           } catch (error) {
             if (current(token)) {
               token.status = 'error';
-              token.error = `${error?.message ?? error} Toggle Ultra-high-speed mode to retry.`;
+              token.error = String(error?.message ?? error);
               notify();
             }
             return null;
@@ -152,7 +152,7 @@ export function createTileSimulationHandoff({ simulation, schedule, now = Date.n
   function fail(error, retryMap) {
     if (!active || !current(active)) return;
     active.status = 'error';
-    active.error = `${error?.message ?? error} Toggle Ultra-high-speed mode to retry.`;
+    active.error = String(error?.message ?? error);
     active.retryMap = retryMap;
     notify();
   }

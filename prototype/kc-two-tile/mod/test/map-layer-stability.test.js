@@ -3,6 +3,41 @@ import assert from 'node:assert/strict';
 import { stabilizeMapLayerMoves } from '../../../../open-world-platform/src/runtime/map-layer-stability.js';
 import * as mapLayerStability from '../../../../open-world-platform/src/runtime/map-layer-stability.js';
 
+test('1.8 replaces the v6 add guard and defers native shadows only for the loading style', () => {
+  const key = Symbol.for('subway-builder-open-world:stable-map-add-layer-prototype:v6');
+  const calls = [];
+  class MapFixture {
+    style = { _loaded: false };
+    getLayer() {}
+    moveLayer() {}
+    once(event, listener) { assert.equal(event, 'style.load'); this.ready = listener; }
+    addLayer(layer) {
+      if (!this.style._loaded) throw Error('Style is not done loading.');
+      calls.push(layer);
+    }
+  }
+  const proto = MapFixture.prototype;
+  const old = { generation: 6, nativeAddLayer: proto.addLayer, wrapper: () => assert.fail('stale guard') };
+  proto[key] = old;
+  proto.addLayer = old.wrapper;
+  mapLayerStability.stabilizeMapLayerClass(MapFixture);
+  assert.notEqual(proto[key], old);
+  assert.notEqual(proto.addLayer, old.wrapper);
+  const map = new MapFixture();
+  const shadow = { id: 'building-shadows' };
+  assert.throws(() => map.addLayer({ id: 'other' }), /Style is not done loading/);
+  assert.equal(map.addLayer(shadow), map);
+  map.style = { _loaded: false };
+  map.ready();
+  assert.deepEqual(calls, []);
+  map.addLayer(shadow);
+  const updated = { ...shadow, theme: 'dark' };
+  map.addLayer(updated);
+  map.style._loaded = true;
+  map.ready();
+  assert.deepEqual(calls, [updated]);
+});
+
 function fixtureMap(layerIds, { reportedLayerIds = layerIds } = {}) {
   const layers = new Set(layerIds);
   const reportedLayers = new Set(reportedLayerIds);
