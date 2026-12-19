@@ -89,7 +89,11 @@ export function createOpenWorldCityRegistration({ definition, tileCatalog }) {
       else if (existing.minZoom !== city.minZoom) existing.minZoom = city.minZoom;
     }
     refreshPilotCityBindings(api, { tileBase, catalog });
-    return { tileBase, cities: definitions.map(({ code }) => code), tileIds: definitions.map(({ tileId }) => tileId) };
+    // Subway Builder qualifies native city URLs with the installed manifest
+    // ID. A release package can have a different ID from the source world.
+    const registered = api.utils.getCities().find(city => city.code === definitions[0]?.code);
+    return { tileBase, cities: definitions.map(({ code }) => code), tileIds: definitions.map(({ tileId }) => tileId),
+      registeredModId: registered?.modId || definition.identity.manifestId };
   }
 
   return {

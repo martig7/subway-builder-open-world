@@ -144,7 +144,7 @@ export function startOpenWorld({
   const tileBase = globalThis[definition.runtime.tileBaseGlobal]
     ?? `http://127.0.0.1:${definition.runtime.tileServerPort}`;
   const registration = registerPilotCities(api, { tileBase });
-  watchNativeSaveStartup({ cities: registration.cities, modId: definition.identity.manifestId });
+  watchNativeSaveStartup({ cities: registration.cities, modId: registration.registeredModId });
   watchNativeSaveMenu();
   const dormantRuntimeKey = `__${globalStem}DormantRuntimeV1__`;
   const activeRuntimeKey = `__${globalStem}ActiveRuntimeV1__`;
@@ -751,7 +751,7 @@ export function startOpenWorld({
   let usedTerrain = false;
   hookDisposers.push(installInGameSaveLoad({
     electron, recovery: nativeReloadRecovery, diagnostics,
-    modId: definition.identity.manifestId, usedTerrain: () => usedTerrain || !!latestMap?.getTerrain?.(),
+    modId: registration.registeredModId, usedTerrain: () => usedTerrain || !!latestMap?.getTerrain?.(),
     currentCity: () => isCurrent() && ready && ownsCurrentCity() && !navigation.pending() ? currentCityCode() : null,
     beforeLoad() {
       // Two checkpoints can share both session and World IDs. Retire the old
