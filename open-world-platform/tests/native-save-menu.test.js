@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installInGameSaveLoad, recoverNativeSaveMenu, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
+import { installInGameSaveLoad, recoverNativeSaveMenu, resumeTerrainLoad, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
 
 function inGame(terrain = false) {
   const calls = [];
@@ -18,13 +18,17 @@ function inGame(terrain = false) {
   const electron = { async loadAndSetPendingSave(...args) {
     calls.push(args); return { success: true, cityCode: file.cityCode };
   } };
+  const values = new Map();
+  const storage = { setItem: (k, v) => values.set(k, v), getItem: k => values.get(k), removeItem: k => values.delete(k) };
   const router = { state: { location: { pathname: '/game' } }, navigate: path => calls.push(path) };
+  const root = { location: { hash: '#/game?city=NEC_A' }, electron, sessionStorage: storage,
+    history: { replaceState(state, title, hash) { root.location.hash = hash; } } };
   const dispose = installInGameSaveLoad({ document, electron, recovery, currentCity: () => 'NEC_A',
-    usedTerrain: () => terrain, modId: 'local.nec',
+    usedTerrain: () => terrain, modId: 'local.nec', root,
     beforeLoad: () => calls.push('retire forecast'), getRouter: () => router, report: message => calls.push(message) });
   const click = () => document.listener({ target: { closest: () => button },
     preventDefault() {}, stopImmediatePropagation() {} });
-  return { click, dispose, button, calls, file, router, electron, document };
+  return { click, dispose, button, calls, file, router, electron, document, root };
 }
 
 test('in-game load stages the exact native file once and remounts StoreInitializer', async () => {
@@ -42,6 +46,41 @@ test('terrain reload stages the selected file and requests a native window reloa
   f.electron.reloadWindow = async () => f.calls.push('reload');
   await Promise.all([f.click(), f.click()]);
   assert.deepEqual(f.calls, ['pause', ['selected.metro', 4], 'retire forecast', 'reset', 'reload', 'resume']);
+  const { root } = f;
+  assert.match(root.location.hash, /^#\/\?openWorldLoad=/);
+  f.router.state.location = { pathname: '/' };
+  let attempts = 0;
+  f.electron.getSaveCount = async () => ({ success: ++attempts > 1 });
+  const opts = { root, modId: 'local.nec', cities: ['NEC_A'], getRouter: () => f.router, wait: async () => {} };
+  assert.equal(await resumeTerrainLoad({ ...opts, modId: 'local.japan' }), false);
+  assert.deepEqual(await Promise.all([resumeTerrainLoad(opts), resumeTerrainLoad(opts)]), [true, false]);
+  assert.deepEqual(f.calls[6], ['selected.metro', 4]);
+  assert.match(f.calls[7], /^\/game\?city=NEC_A&controlSession=/);
+  f.dispose();
+});
+
+test('a rejected window reload restores the original route and forgets the selection', async () => {
+  const f = inGame(true);
+  f.router.state.location.search = '?city=NEC_A';
+  f.electron.reloadWindow = async () => { throw new Error('unavailable'); };
+  await f.click();
+  assert.equal(f.root.location.hash, '#/game?city=NEC_A');
+  assert.equal(f.root.sessionStorage.getItem('open-world.native-terrain-reload-v3'), undefined);
+  assert.ok(f.calls.includes('Failed to load save. unavailable'));
+  f.dispose();
+});
+
+test('leaving the reload menu before the save service becomes available cancels the selection', async () => {
+  const f = inGame(true);
+  f.router.state.location.search = '?city=NEC_A';
+  f.electron.reloadWindow = async () => f.calls.push('reload');
+  await f.click();
+  const { root } = f;
+  f.router.state.location = { pathname: '/' };
+  f.electron.getSaveCount = async () => { root.location.hash = '#/settings'; return { success: true }; };
+  const result = await resumeTerrainLoad({ root, modId: 'local.nec', cities: ['NEC_A'], getRouter: () => f.router, wait: async () => {} });
+  assert.equal(result, false);
+  assert.equal(f.calls.at(-1), 'resume');
   f.dispose();
 });
 
@@ -65,7 +104,7 @@ test('after startup qualifies the route, only the same mod and city can reload t
   f.router.state.location.search = '?city=local.nec%3ANEC_A';
   await f.click();
   assert.equal(f.calls[4], 'reload');
-  f.router.state.location.search = '?city=another.mod%3ANEC_A';
+  f.router.state.location = { pathname: '/game', search: '?city=another.mod%3ANEC_A' };
   await f.click();
   assert.match(f.calls[10], /^\/game\?city=NEC_A&controlSession=/);
   f.dispose();

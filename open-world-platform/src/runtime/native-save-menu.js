@@ -1,6 +1,43 @@
 import { findMountedRouter } from './adapters/hash-city-navigation-adapter.js';
 
 const key = Symbol.for('open-world.native-save-menu.v1');
+const handoffKey = 'open-world.native-terrain-reload-v3';
+
+// Start on the menu so StoreInitializer cannot consume the selection before
+// this consumer is registered. Only the new window with this one-use URL can
+// resume. Never infer a file from the most recent save or from the city alone.
+export async function resumeTerrainLoad({ modId, cities, root = globalThis,
+  getRouter = findMountedRouter, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  const hash = root.location?.hash;
+  if (!hash?.startsWith('#/?openWorldLoad=')) return false;
+  const selection = JSON.parse(root.sessionStorage.getItem(handoffKey) || 'null');
+  if (!selection || selection.modId !== modId || !cities.includes(selection.cityCode)
+      || hash !== '#/?openWorldLoad=' + selection.token) return false;
+  root.sessionStorage.removeItem(handoffKey);
+  if (!(Date.now() < selection.expires) || !selection.id) return false;
+  const { electron, document } = root;
+  for (let i = 0; i < 40; i++) {
+    await wait(250);
+    if (root.location.hash !== hash) return false;
+    const router = getRouter(document);
+    const location = router?.state?.location;
+    if (location?.pathname !== '/') continue;
+    const current = () => root.location.hash === hash && router.state.location === location;
+    if (!(await electron.getSaveCount())?.success) continue;
+    if (!current()) return false;
+    // The old game can clear pending data as it leaves the map. Restage
+    // the exact native file in this fresh window, without decoding it here.
+    const staged = await electron.loadAndSetPendingSave(selection.id, selection.autosaveId);
+    if (!current()) return false;
+    if (!staged?.success || staged.cityCode !== selection.cityCode) {
+      throw new Error(staged?.error || 'Could not verify the selected city.');
+    }
+    const params = new URLSearchParams({ city: staged.cityCode, controlSession: selection.token });
+    await router.navigate('/game?' + params, { replace: true });
+    return true;
+  }
+  throw new Error('Save loading is unavailable. Please select the file again.');
+}
 
 // The 1.8 in-game Load button decodes the entire file into the old renderer
 // and sends it back to Electron before reloading the window. Use the native
@@ -21,7 +58,7 @@ function selectedFile(button) {
 }
 
 export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics, beforeLoad,
-  usedTerrain = () => false, modId,
+  usedTerrain = () => false, modId, root = globalThis,
   currentCity, getRouter = findMountedRouter, report = message => globalThis.alert(message) }) {
   if (!document?.addEventListener || !electron?.loadAndSetPendingSave || !recovery?.installed) return () => {};
   let busy = false, disposed = false;
@@ -56,8 +93,22 @@ export function installInGameSaveLoad({ document = globalThis.document, electron
       const city = new URLSearchParams(location.search).get('city');
       if (usedTerrain() && typeof electron.reloadWindow === 'function'
           && (city === staged.cityCode || (modId && city === `${modId}:${staged.cityCode}`))) {
-        if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-terrain-reload-v2', city: staged.cityCode };
-        await electron.reloadWindow();
+        if (diagnostics) diagnostics.lastNativeLoad = { method: 'native-terrain-reload-v3', city: staged.cityCode };
+        const token = crypto.randomUUID();
+        const next = '#/?openWorldLoad=' + token;
+        const previous = root.location.hash;
+        root.sessionStorage.setItem(handoffKey, JSON.stringify({ token, modId, cityCode: staged.cityCode,
+          id: file.id, autosaveId: file.autosaveId, expires: Date.now() + 60_000 }));
+        try {
+          // Only change the startup URL. Navigating the old router here
+          // would open a second, unrelated Exit to Menu confirmation.
+          root.history.replaceState(root.history.state, '', next);
+          await electron.reloadWindow();
+        } catch (error) {
+          root.sessionStorage.removeItem(handoffKey);
+          if (root.location.hash === next) root.history.replaceState(root.history.state, '', previous);
+          throw error;
+        }
         return;
       }
       const params = new URLSearchParams({ city: staged.cityCode, controlSession: crypto.randomUUID() });

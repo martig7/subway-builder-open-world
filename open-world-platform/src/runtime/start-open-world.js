@@ -18,7 +18,7 @@ import {
   IndexedDbRecordStore,
 } from './adapters/durable-storage-adapter.js';
 import { HashCityNavigationAdapter, watchNativeSaveStartup } from './adapters/hash-city-navigation-adapter.js';
-import { installInGameSaveLoad, watchNativeSaveMenu } from './native-save-menu.js';
+import { installInGameSaveLoad, resumeTerrainLoad, watchNativeSaveMenu } from './native-save-menu.js';
 import { registerCrossDemandViewer } from './ui/cross-demand-viewer.js';
 import { registerNetworkProjectionOverlay } from './ui/network-projection-overlay.js';
 import { EmbeddedTilePackageAdapter, resolveRendererDataUrl, assertNativeDemandMemoryBudget } from './embedded-tile-package-adapter.js';
@@ -145,6 +145,8 @@ export function startOpenWorld({
     ?? `http://127.0.0.1:${definition.runtime.tileServerPort}`;
   const registration = registerPilotCities(api, { tileBase });
   watchNativeSaveStartup({ cities: registration.cities, modId: registration.registeredModId });
+  void resumeTerrainLoad({ cities: registration.cities, modId: registration.registeredModId })
+    .catch(error => globalThis.alert('Failed to load save. ' + error.message));
   watchNativeSaveMenu();
   const dormantRuntimeKey = `__${globalStem}DormantRuntimeV1__`;
   const activeRuntimeKey = `__${globalStem}ActiveRuntimeV1__`;
