@@ -113,8 +113,44 @@ JavaScript bundles matched the respective installed development bundles by
 SHA-256. All 33 unsigned candidate assets matched the generated hashes and
 byte counts, stayed below 1,900,000,000 bytes each and covered the selected
 tile IDs. The test run passed 1,551 platform and fixture tests, 21 NEC tests,
-8 Japan tests and 46 Windows native tests. Native tests used Debug to avoid
+8 Japan tests and 47 Windows native tests. Native tests used Debug to avoid
 replacing the live Release server executable.
+
+The first manually staged Windows server was a build output requiring a
+separate DLL. Use the self-contained single-file **publish** output, including
+its processing directory. The replacement packages passed the Windows
+`--release-smoke` test with an ephemeral local test certificate, including
+cancellation, rollback, resumed installation and manager verification for
+164 NEC and 47 Japan tiles. The packaged server reported 164 then 211 archives.
+Two additional starts and stops on a separate loopback port served the
+installed New York and Tokyo data, including overview land from z0 through z9.
+Setup and manager snapshots were taken from the standalone Windows build.
+No test certificate was added to the Windows trust store.
+
+## Linux CI
+
+The [published-data compatibility run](https://github.com/martig7/subway-builder-open-world/actions/runs/50527994945)
+tested the branch's manager source using the existing signed **0.7.0**
+catalog and corresponding version in the runner workspace. Both Ubuntu 24.04
+architectures installed and verified real NEC and Japan downloads, started
+the service with 59 and then 106 total packages, and tested uninstall.
+An explicit release tag must match the embedded catalog. Compatibility
+builds with a version override are excluded from installer artifact uploads.
+
+The [0.8.0 candidate run](https://github.com/martig7/subway-builder-open-world/actions/runs/50529931708)
+used the local test catalog from the Windows smoke test. Both Linux x64
+and ARM64 passed portable install and upgrade, Debian install and removal,
+fixture world installation, cancellation, server lifecycle and controls,
+desktop rendering and the update button. The signed test envelope is supplied
+only to the runner. This mode disables full downloads and omits installer
+binaries from uploaded artifacts.
+
+## Remaining publication checks
+
+The tracked Unix catalog still targets 0.7.0. The default 0.8.0 build
+rejects it. Refresh the embedded envelope with the publisher-signed 0.8.0
+catalog and repeat the full Linux test with the matching assets on both
+architectures before distributing the packages.
 
 The existing publisher certificate was unavailable on the test machine.
 Before publishing, run the [Windows release workflow](../open-world-platform/native/README.md#release)
