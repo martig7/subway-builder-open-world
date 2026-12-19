@@ -2,7 +2,7 @@ import { SHARED_TRANSIT_STATE_KEYS, hasCompleteNativeTopology } from './shared-t
 import { stripNetworkFromSnapshot } from './network-projection.js';
 import { serializeNativeReliabilityHistory, serializeNativeRiderWaitHistory } from './native-reliability-snapshot.js';
 
-export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v7';
+export const NATIVE_HANDOFF_VERIFICATION_VERSION = 'native-handoff-exact-reuse-v8';
 export const NATIVE_HANDOFF_LOAD_WAIT_VERSION = 'native-handoff-load-wait-v1';
 const OWNER = Symbol.for('open-world.native-handoff-load-observer');
 const RECOVERY_METADATA_KEY = 'openWorldNativeRecovery';
@@ -176,6 +176,7 @@ export function observeNativeTileHandoff({ getState, evidence, snapshot }) {
   const state = getState();
   state.loadSave?.[OWNER]?.dispose();
   let expected = snapshot, proof = evidence, observed = false, invalid = null, disposed = false, loading = 0;
+  let restoreReason = null;
   const listeners = new Set();
   const identity = { transitionId: evidence?.transitionId ?? null, recoveryId: evidence?.recoveryId ?? null };
   const original = state.loadSave;
@@ -184,7 +185,8 @@ export function observeNativeTileHandoff({ getState, evidence, snapshot }) {
   const controller = {
     status() {
       return { ...identity, state: disposed ? 'consumed' : invalid ? 'invalid'
-        : loading ? 'loading-exact' : observed ? 'observed' : 'armed', reason: invalid };
+        : restoreReason ? 'restore-required' : loading ? 'loading-exact' : observed ? 'observed' : 'armed',
+        reason: invalid ?? restoreReason };
     },
     waitForLoad({ isCurrent = () => true, timeoutMs = 180_000 } = {}) {
       // Native 1.7 emits onCityLoad inside loadInitialData, then retrieves and
@@ -230,6 +232,7 @@ export function observeNativeTileHandoff({ getState, evidence, snapshot }) {
       if (disposed) return fail('handoff-observer-disposed');
       try {
         if (invalid) return fail(invalid);
+        if (restoreReason) return fail(restoreReason);
         if (!observed) return fail('staged-native-load-not-observed');
         if (transitionId !== proof.transitionId || destinationCityCode !== proof.destinationCityCode
           || sourceCityCode !== proof.sourceCityCode || staged !== expected) return fail('handoff-context-mismatch');
@@ -272,12 +275,18 @@ export function observeNativeTileHandoff({ getState, evidence, snapshot }) {
         && marker.sourceCityCode === proof.sourceCityCode && marker.destinationCityCode === proof.destinationCityCode
         && save.id === proof.snapshotId && save.gameSessionId === proof.nativeSessionId
         && save.cityCode === proof.destinationCityCode;
-      if (!matches || observed) invalid = 'unexpected-native-save-load';
+      if (!matches || observed || loading) invalid = 'unexpected-native-save-load';
       else {
+        // The recovery marker proves which navigation owns onGameLoaded.
+        // A changed payload disallows reuse, but must not start a save reload
+        // inside loadSave while 1.8 is still replacing the simulation host.
         const mismatch = compareState(expected.data, save.data);
-        if (mismatch) invalid = `loader-payload-mismatch:${mismatch}`;
+        if (mismatch) restoreReason = `loader-payload-mismatch:${mismatch}`;
       }
-    } catch { invalid = 'loader-payload-verification-failed'; }
+    } catch {
+      if (matches) restoreReason = 'loader-payload-verification-failed';
+      else invalid = 'loader-identity-verification-failed';
+    }
     // Even an invalid payload still enters the native loader. Expose its
     // invalid identity immediately for manual-load cancellation, but do not
     // let conservative restore overlap any asynchronous native invocation.

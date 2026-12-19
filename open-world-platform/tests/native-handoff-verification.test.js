@@ -244,13 +244,13 @@ test('waiting observes native completion, including asynchronous loader work aft
   observer.dispose();
 });
 
-test('invalid asynchronous native payload remains observable but fallback waits for loader completion', async () => {
+test('matching tile with changed payload stays navigation-owned until the native host finishes loading', async () => {
   let finish, state = { lastInfrastructureChargeTime: 0 }, completed = false;
   const snapshot = snapshotFixture();
   const nativeDone = new Promise(resolve => { finish = resolve; });
   state.loadSave = async save => {
     state = loadNative170(state, save);
-    assert.equal(observer.status().state, 'invalid', 'manual-load hooks must see invalid identity immediately');
+    assert.equal(observer.status().state, 'restore-required', 'do not route the callback to a manual save reload');
     await nativeDone;
     return 'loaded';
   };
@@ -290,6 +290,17 @@ test('bounded timeout cannot promote a bypassed captured native function into ve
   assert.equal(result.state, 'timeout');
   assert.equal(f.consume().reason, 'staged-native-load-not-observed');
   assert.equal(f.calls, 1);
+});
+
+test('rearming replaces the previous load observer and restores the original loader on disposal', () => {
+  const f = setup();
+  const previous = f.state.loadSave;
+  const next = observeNativeTileHandoff({ getState: () => f.state, evidence: f.evidence, snapshot: f.snapshot });
+  assert.notEqual(next, f.observer);
+  assert.equal(f.observer.status().state, 'consumed');
+  assert.notEqual(f.state.loadSave, previous);
+  next.dispose();
+  assert.equal(f.state.loadSave, f.original);
 });
 
 test('invalid payload and failed native load wake waiters without accepting the proof', async () => {

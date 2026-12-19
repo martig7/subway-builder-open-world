@@ -704,7 +704,8 @@ test('an unrelated native save invalidates a pending tile handoff and keeps cach
   t.mock.method(HashCityNavigationAdapter.prototype, 'navigateTo', transition => { pending = transition; });
   t.mock.method(HashCityNavigationAdapter.prototype, 'complete', () => { pending = null; });
   t.mock.method(SubwayBuilderGameAdapter.prototype, 'nativeTileHandoffStatus', () => invalid
-    ? { state: 'invalid', transitionId: 'abandoned' } : null);
+    ? { state: 'invalid', transitionId: 'abandoned' }
+    : { state: 'restore-required', transitionId: 'abandoned', reason: 'loader-payload-mismatch:money' });
   await harness(async ({ controller, state, idle }) => {
     await controller.lifecycle.gameLoaded('save-A');
     idle.shift()(); await new Promise(resolve => setImmediate(resolve));
@@ -713,6 +714,9 @@ test('an unrelated native save invalidates a pending tile handoff and keeps cach
     await controller.cachedSimulation.setEnabled(true);
     await grid.onTileSelect('JP_KANAGAWA_MAINLAND');
     assert.notEqual(pending, null);
+    await controller.lifecycle.gameLoaded('open-world-runtime');
+    assert.notEqual(pending, null, 'a verified navigation identity still belongs to city load');
+    assert.equal(reloads.length, 0, 'do not capture a save from the replacing simulation host');
     invalid = true; state.gameSessionId = 'manual-session'; state.saveName = 'manual-save';
     state.cityCode = 'JP_TOKYO_MAINLAND';
     await controller.lifecycle.gameLoaded('manual-save');
