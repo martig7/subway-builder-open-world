@@ -46,17 +46,8 @@ var tileDirectories = Directory.EnumerateDirectories(options.TileRoot)
     .ToArray();
 if (tileDirectories.Length != options.ExpectedTiles) throw new InvalidDataException($"Expected {options.ExpectedTiles} {options.ProductName} tile packages; found {tileDirectories.Length}.");
 
-// Cross-world demand is embedded in the runnable mod. Tile downloads contain
-// only the native assets consumed from the city data directory.
-string[] cityFiles = ["demand_data.json.gz", "buildings_index.bin.gz", "roads.geojson.gz", "runways_taxiways.geojson.gz", "tiles.pmtiles"];
-using var worldDefinition = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(options.ModDist, "world-definition.json")));
-var storedRoutes = worldDefinition.RootElement.GetProperty("demand").TryGetProperty("routeGeometry", out var routeGeometry)
-    && routeGeometry.GetString() == "stored-driving-routes-v1";
-var initialTile = worldDefinition.RootElement.GetProperty("tileViews").GetProperty("initialTileId").GetString();
-IEnumerable<string> CityFilesFor(string directory) => cityFiles.Concat(!storedRoutes ? [] :
-    Path.GetFileName(directory) == initialTile
-        ? new[] { "driving-routes.idx", "driving-routes.bin", "cross-driving-routes.idx", "cross-driving-routes.bin" }
-        : new[] { "driving-routes.idx", "driving-routes.bin" });
+var layout = CityPackageLayout.Read(Path.Combine(options.ModDist, "world-definition.json"));
+IEnumerable<string> CityFilesFor(string directory) => layout.FilesFor(Path.GetFileName(directory));
 foreach (var tileDirectory in tileDirectories)
 {
     var tileId = Path.GetFileName(tileDirectory);

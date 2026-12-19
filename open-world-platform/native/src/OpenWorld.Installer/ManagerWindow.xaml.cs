@@ -136,7 +136,7 @@ public partial class ManagerWindow : Window
 
         if (verifyData)
         {
-            var result = await TileServerController.VerifyDataAsync(manifest, runtime, CancellationToken.None);
+            var result = await TileServerController.VerifyDataAsync(manifest, runtime, locations.ModRoot, CancellationToken.None);
             PackageStatusText.Text = result.Message;
         }
         UpdateButtonState();
@@ -285,7 +285,7 @@ public partial class ManagerWindow : Window
     private async void Verify_Click(object sender, RoutedEventArgs e) =>
         await ExecuteAsync("Verifying map data", async token =>
         {
-            var result = await TileServerController.VerifyDataAsync(manifest, runtime, token);
+            var result = await TileServerController.VerifyDataAsync(manifest, runtime, locations.ModRoot, token);
             PackageStatusText.Text = result.Message;
             if (result.VerifiedPackages != result.ExpectedPackages) throw new InvalidDataException(result.Message);
         }, verifyAfter: false);

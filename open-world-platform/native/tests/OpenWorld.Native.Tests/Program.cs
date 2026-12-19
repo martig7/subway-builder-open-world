@@ -29,6 +29,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("release manifest validates and resolves scoped install targets", ManifestValidation),
     ("release catalog selects independently installable worlds", ReleaseCatalogValidation),
     ("release manifest accepts an allowlisted multi-tile map part", MapPartManifestValidation),
+    ("manager checks native tile data and stored routes without embedded demand files", CityPackageFiles),
     ("release manifest rejects an unsafe destination", UnsafeDestination),
     ("release asset verification checks length and SHA-256", AssetVerification),
     ("byte sizes are shown in binary units", ByteSizeFormatting),
@@ -191,6 +192,11 @@ static async Task ReleaseServiceSmoke(ReleaseManifest manifest, InstallLocations
                 Equal(manifest.Product.Version, response.Headers.GetValues("X-PMTiles-Server-Build").Single());
                 using var health = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(deadline.Token));
                 Equal(expectedTiles, health.RootElement.GetProperty("archives").GetInt32());
+                var local = manifest with { Product = manifest.Product with { TileServerPort = port } };
+                var verification = await TileServerController.VerifyDataAsync(local,
+                    TileServerRuntimePaths.FromLocations(locations), locations.ModRoot, deadline.Token);
+                Equal(manifest.TileIds.Count, verification.VerifiedPackages);
+                Console.WriteLine($"PASS manager verification: {verification.Message}");
                 Console.WriteLine($"PASS packaged tile-server health: {expectedTiles} archives, build {manifest.Product.Version}");
                 break;
             }
@@ -209,6 +215,19 @@ static async Task ReleaseServiceSmoke(ReleaseManifest manifest, InstallLocations
         await process.WaitForExitAsync();
         await Task.WhenAll(output, errors);
     }
+}
+
+static Task CityPackageFiles()
+{
+    var native = new CityPackageLayout(false, null);
+    var stored = new CityPackageLayout(true, "NEC_A");
+    string[] files = ["demand_data.json.gz", "buildings_index.bin.gz", "roads.geojson.gz",
+        "runways_taxiways.geojson.gz", "tiles.pmtiles"];
+    Equal(true, native.FilesFor("NEC_A").SequenceEqual(files));
+    string[] routes = [.. files, "driving-routes.idx", "driving-routes.bin"];
+    Equal(true, stored.FilesFor("NEC_B").SequenceEqual(routes));
+    Equal(true, stored.FilesFor("NEC_A").SequenceEqual([.. routes, "cross-driving-routes.idx", "cross-driving-routes.bin"]));
+    return Task.CompletedTask;
 }
 
 static Task ManifestValidation()

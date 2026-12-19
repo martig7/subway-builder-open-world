@@ -41,16 +41,6 @@ internal sealed record TileServerRuntimePaths(
 internal static class TileServerController
 {
     public const string ExpectedVersion = "native-pmtiles-directory-v4";
-    private static readonly string[] RequiredPackageFiles =
-    [
-        "demand_data.json.gz",
-        "buildings_index.bin.gz",
-        "roads.geojson.gz",
-        "runways_taxiways.geojson.gz",
-        "cross_commutes.json",
-        "cross_demand.json.gz",
-        "tiles.pmtiles"
-    ];
 
     public static async Task<TileServerStatus> GetStatusAsync(
         ReleaseManifest manifest,
@@ -195,15 +185,18 @@ internal static class TileServerController
     public static async Task<DataVerificationResult> VerifyDataAsync(
         ReleaseManifest manifest,
         TileServerRuntimePaths runtime,
+        string modRoot,
         CancellationToken cancellationToken)
     {
         var tileIds = manifest.TileIds;
+        var definition = Path.Combine(modRoot, "world-definition.json");
+        var layout = File.Exists(definition) ? CityPackageLayout.Read(definition) : new CityPackageLayout(false, null);
         var verified = 0;
         foreach (var tileId in tileIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var directory = Path.Combine(runtime.DataRoot, tileId);
-            if (RequiredPackageFiles.All(name => File.Exists(Path.Combine(directory, name)) && new FileInfo(Path.Combine(directory, name)).Length > 0))
+            if (layout.FilesFor(tileId).All(name => File.Exists(Path.Combine(directory, name)) && new FileInfo(Path.Combine(directory, name)).Length > 0))
                 verified++;
         }
 
