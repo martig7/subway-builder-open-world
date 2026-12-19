@@ -44,7 +44,7 @@ prevent that failure on its own.
 
 The in-game fix uses the native main-menu file staging operation and a
 fresh native session key. The diagnostic marker is
-`lastNativeLoad.method === 'native-session-remount-v1'`. It applies to the
+`lastNativeLoad.method === 'native-session-remount-v2'`. It applies to the
 English Load button on recognized save rows for the current city. Other
 cities, unrecognized layouts, and other languages retain the original
 game handler. Repeat this test when the game changes its save UI.
@@ -58,7 +58,7 @@ game handler. Repeat this test when the game changes its save UI.
    the native session key changed and wait for startup-simulation-ready.
 4. Compare the loaded state to the file, then repeat without restarting.
 
-Both consecutive installed-build cycles passed. The two reloads reached
+Both consecutive same-checkpoint cycles passed on the first remount build. The two reloads reached
 simulation readiness in approximately 136 seconds each, including demand
 preparation. The highest sampled renderer memory reading during the test
 was 2,684 MiB. Ten-second samples can miss short peaks. The checks covered
@@ -66,6 +66,30 @@ train IDs, routes, speed, stop index and operating time, network IDs, owned
 fleet, clock, balance, lifetime ridership and both financial histories.
 The comparison allowed the added World ID binding matching the save session.
 All 956 trains accrued operating time in a subsequent 31-second Ultrafast run.
+
+### Different checkpoints in one session
+
+The original 980-train save is at 29,962.5 seconds with 125,196 lifetime
+riders and $74,831,130,975.17. On the first remount build, switching from
+this earlier save to the manual checkpoint caused the old demand forecast
+to account for the intervening time again. That added 60,798 riders and
+$49,797,804.50. The revised build retires the forecast before changing
+the native clock and preserves fractional seconds.
+
+On c04427e, two consecutive west/east round trips at 980 trains followed by
+in-game loads of the 956-train checkpoint passed. The original file was
+reloaded between cycles. Both checkpoints matched their respective files
+at simulation readiness, including the fractional clock and both financial
+histories. The later loads took approximately 138 and 146 seconds. The
+highest sampled renderer memory reading was 3,235 MiB. At readiness after
+each forward load it was 2,177 and 2,130 MiB respectively. The final
+Ultrafast run advanced 1,824 seconds in about 31 seconds (59x), with
+operating time recorded for all 956 starting trains.
+
+**Separate limitation.** Calling `SubwayBuilderAPI.reloadMods()` a second
+time during the long-running development session exhausted memory before
+selecting a save. Restart Subway Builder after updating the mod files.
+The final two cycles ran in a fresh renderer without hot-swapping code.
 
 ## Maps
 
@@ -88,7 +112,7 @@ The NEC development ID is local.nec-corridor-open-world. Both release
 JavaScript bundles matched the respective installed development bundles by
 SHA-256. All 33 unsigned candidate assets matched the generated hashes and
 byte counts, stayed below 1,900,000,000 bytes each and covered the selected
-tile IDs. The test run passed 1,550 platform and fixture tests, 21 NEC tests,
+tile IDs. The test run passed 1,551 platform and fixture tests, 21 NEC tests,
 8 Japan tests and 46 Windows native tests. Native tests used Debug to avoid
 replacing the live Release server executable.
 
