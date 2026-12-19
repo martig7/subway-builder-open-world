@@ -74,6 +74,11 @@ function sample() {
 }
 
 async function readGame() {
+  const url = await gameDebuggerUrl();
+  return readDiagnostics(url);
+}
+
+export async function gameDebuggerUrl() {
   const port = (await readFile(join(process.env.APPDATA, 'metro-maker4', 'DevToolsActivePort'), 'utf8')).split(/\r?\n/)[0];
   if (!/^\d+$/.test(port)) throw Error('Invalid local debugging port');
   const pages = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(5000) }).then(r => r.json());
@@ -81,6 +86,10 @@ async function readGame() {
   if (game.length !== 1) throw Error('Expected exactly one Subway Builder renderer');
   const url = new URL(game[0].webSocketDebuggerUrl);
   if (url.origin !== `ws://127.0.0.1:${port}`) throw Error('Unexpected debugger endpoint');
+  return url;
+}
+
+function readDiagnostics(url) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     const timer = setTimeout(() => { reject(Error('Renderer unresponsive')); socket.close(); }, 15000);

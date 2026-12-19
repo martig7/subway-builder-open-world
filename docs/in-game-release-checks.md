@@ -5,6 +5,32 @@ Record the game build, candidate commit, installed and packaged bundle SHA-256
 values, enabled mods, fixture, tile sequence, timing and outcome for each run.
 Installer CI covers package installation and server health. Record gameplay separately.
 
+## Capture memory across workers
+
+Start the game with loopback debugging and file logging. Before loading the
+fixture, run this in a separate terminal from the repository root. Use a new
+output filename for each cold launch. Stop with Ctrl+C after the last autosave.
+
+```powershell
+node tools/monitor-game-memory.mjs > .analysis/game-memory-01.ndjson
+```
+
+The monitor samples the main renderer and its dedicated workers every 500 ms.
+Each line includes a UTC time, totals in bytes and individual heap readings.
+Record peak used and allocated heap from complete samples (`missing` is empty).
+Used heap fits inside allocated heap. Report backing storage separately.
+These approximate sums across workers measure pressure, not a shared limit
+or the process's total memory. A missing reply can hide the peak during a stall.
+Compare the same city, zoom, camera pitch and simulation phase on successive
+returns. Capture at least one uninterrupted run without forcing garbage collection.
+
+The monitor exits with an error if the renderer disconnects, including on a
+normal game exit. Correlate the last readings with the game log, process memory,
+available system memory and the exact operation. Preserve the first warning or
+crash before restarting. For a V8 out-of-memory message, identify the largest
+workers as well as the main heap. Rerun with 3D roads visible and with them
+hidden. Check that switching visibility restores both road geometry and labels.
+
 ## Check a route
 
 1. Start a fresh game process with local debugging enabled on loopback and both
