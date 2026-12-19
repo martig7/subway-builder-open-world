@@ -1,4 +1,4 @@
-export const NATIVE_ROAD_LABEL_SOURCE_VERSION = 'native-road-label-source-v4';
+export const NATIVE_ROAD_LABEL_SOURCE_VERSION = 'native-road-label-source-v5';
 const PATCH = '__openWorldNativeRoadLabelSource';
 const SOURCE_PATCH = '__openWorldNativeRoadLabelData';
 
@@ -57,7 +57,7 @@ function roadBounds(features) {
   return boxes;
 }
 
-function terrainView(map, previous) {
+function roadView(map, previous) {
   const bounds = map.getBounds?.(), zoom = map.getZoom?.();
   if (!bounds || !Number.isFinite(zoom)) return null;
   const w = bounds.getWest(), e = bounds.getEast(), s = bounds.getSouth(), n = bounds.getNorth();
@@ -71,9 +71,13 @@ function terrainView(map, previous) {
   return { w: w - dx, e: e + dx, s: s - dy, n: n + dy, level };
 }
 
-function terrainRoads(map, input, view) {
+function visibleRoads(map, input, view, terrain) {
   const minimum = new Map(DRAPED.map(id => [id.slice('roads-draped-'.length), map.getLayer(id)?.minzoom ?? 0]));
   const labels = map.getLayer('road-labels')?.minzoom ?? 0;
+  // A new tile opens flat before terrain appears. At overview zoom there
+  // are no labels, and building even a temporary city-wide index can exhaust
+  // the renderer while the simulation is still preparing the destination.
+  if (!terrain && view.level < labels) return { ...input, features: [] };
   const boxes = roadBounds(input.features);
   const features = [];
   for (let i = 0; i < input.features.length; i++) {
@@ -81,7 +85,9 @@ function terrainRoads(map, input, view) {
     if (boxes[offset] > view.e || boxes[offset + 2] < view.w
         || boxes[offset + 1] > view.n || boxes[offset + 3] < view.s) continue;
     const feature = input.features[i];
-    if (view.level < labels && view.level < minimum.get(feature.properties?.roadClass)) continue;
+    if (terrain) {
+      if (view.level < labels && view.level < minimum.get(feature.properties?.roadClass)) continue;
+    } else if (!String(feature.properties?.name ?? '').length) continue;
     features.push(feature);
   }
   return { ...input, features };
@@ -119,10 +125,11 @@ export function createNativeRoadLabelSourceGuard({ isEnabled, getState, onReport
           input = state.roadsGeojson;
         }
         if (!knownLayers(map, url)) return data;
-        const result = view ? terrainRoads(map, input, view) : compactRoadLabelData(input);
+        const terrain = url && drapedVisible(map);
+        const result = view ? visibleRoads(map, input, view, terrain) : compactRoadLabelData(input);
         if (result !== input) {
           const report = { version: NATIVE_ROAD_LABEL_SOURCE_VERSION,
-            inputFeatures: input.features.length, labelFeatures: result.features.length, terrain: !!view };
+            inputFeatures: input.features.length, labelFeatures: result.features.length, terrain };
           for (const entry of active) entry.onReport(report);
         }
         return result === input ? data : result;
@@ -139,13 +146,13 @@ export function createNativeRoadLabelSourceGuard({ isEnabled, getState, onReport
         let url = null, draped = false, view = null;
         const detach = () => {
           if (url) map.off('styledata', sync);
-          if (draped) map.off('moveend', move);
+          if (url && map.getBounds && map.getZoom) map.off('moveend', move);
           url = null;
           draped = false;
           view = null;
         };
         function move() {
-          if (!url || !draped || map._removed || source._removed) return;
+          if (!url || map._removed || source._removed) return;
           // Disabling the last mod must not freeze roads at the old viewport.
           // A replacement generation detaches this hook before taking over.
           if (!owners.size) {
@@ -154,29 +161,26 @@ export function createNativeRoadLabelSourceGuard({ isEnabled, getState, onReport
             nativeSetData.call(source, original);
             return;
           }
-          const next = terrainView(map, view);
+          const next = roadView(map, view);
           if (next === view) return;
           view = next;
           nativeSetData.call(source, compact(map, url, view));
-        }
-        function setMode(visible) {
-          if (draped) map.off('moveend', move);
-          draped = visible;
-          view = visible ? terrainView(map) : null;
-          if (visible) map.on('moveend', move);
         }
         function sync() {
           if (!url || map._removed || source._removed) return;
           const visible = drapedVisible(map);
           if (visible === draped) return;
-          setMode(visible);
+          draped = visible;
+          view = roadView(map);
           nativeSetData.call(source, compact(map, url, view));
         }
         function track(data) {
           detach();
           if (typeof data === 'string' && map.on && map.off && owners.size) {
             url = data;
-            setMode(drapedVisible(map));
+            draped = drapedVisible(map);
+            view = roadView(map);
+            if (map.getBounds && map.getZoom) map.on('moveend', move);
             map.on('styledata', sync);
           }
         }
@@ -204,7 +208,8 @@ export function createNativeRoadLabelSourceGuard({ isEnabled, getState, onReport
       }
       const wrapper = function addNativeRoadLabelSource(id, specification, ...args) {
         const selected = id === 'roads-source' && specification?.type === 'geojson';
-        const data = selected ? compact(this, specification.data, drapedVisible(this) ? terrainView(this) : null) : null;
+        const data = selected ? compact(this, specification.data,
+          typeof specification.data === 'string' ? roadView(this) : null) : null;
         const input = selected && data !== specification.data ? { ...specification, data } : specification;
         const result = nativeAddSource.call(this, id, input, ...args);
         if (selected) wrapSource(this, specification.data);

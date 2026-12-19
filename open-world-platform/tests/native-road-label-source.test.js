@@ -145,10 +145,16 @@ test('terrain keeps crossing and unnamed roads, refreshes on pan and zoom, and r
   assert.deepEqual(source._data.features, []);
   layer.layout.visibility = 'none';
   events.styledata();
+  assert.deepEqual(source._data.features, []);
+  zoom = 16;
+  events.moveend();
   assert.deepEqual(source._data.features, [far]);
-  assert.equal(events.moveend, undefined);
+  x = 139.5;
+  events.moveend();
+  assert.deepEqual(source._data.features, []);
   layer.layout.visibility = 'visible';
   events.styledata();
+  assert.deepEqual(source._data.features, [crossing]);
   source.setData('unknown');
   assert.equal(source._data, 'unknown');
   source.setData('roads');
@@ -180,7 +186,7 @@ test('replaces the previous patch generation and native wrapper, then restores t
   const Map = fixture(), map = new Map(), native = Map.prototype.addSource;
   let disposed = false;
   const oldWrapper = function (...args) { return native.apply(this, args); };
-  const previous = { version: 'native-road-label-source-v3', wrapper: oldWrapper,
+  const previous = { version: 'native-road-label-source-v4', wrapper: oldWrapper,
     dispose() { disposed = true; Map.prototype.addSource = native; delete Map.prototype.__openWorldNativeRoadLabelSource; } };
   Map.prototype.addSource = oldWrapper;
   Map.prototype.__openWorldNativeRoadLabelSource = previous;
