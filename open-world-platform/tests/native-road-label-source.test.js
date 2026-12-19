@@ -112,6 +112,55 @@ test('1.8 flat labels use matching named roads and terrain restores the full nat
   guard.dispose();
 });
 
+test('terrain keeps crossing and unnamed roads, refreshes on pan and zoom, and releases listeners', () => {
+  const Map = fixture(), map = new Map();
+  const layer = { id: 'roads-draped-minor', source: 'roads-source', minzoom: 14, layout: { visibility: 'visible' } };
+  map.layers.push(layer, { id: 'road-labels', type: 'symbol', source: 'roads-source', minzoom: 15.75 });
+  const events = {};
+  map.on = (name, fn) => { events[name] = fn; };
+  map.off = (name, fn) => { if (events[name] === fn) delete events[name]; };
+  map.getLayer = id => map.layers.find(l => l.id === id);
+  map.getLayoutProperty = id => map.getLayer(id).layout.visibility;
+  let x = 139.5, zoom = 16;
+  map.getZoom = () => zoom;
+  map.getBounds = () => ({ getWest: () => x - .01, getEast: () => x + .01,
+    getSouth: () => 35.49, getNorth: () => 35.51 });
+  const crossing = road(1), far = road(2, 'B');
+  crossing.properties.roadClass = far.properties.roadClass = 'minor';
+  far.geometry.coordinates = [[141, 35], [142, 36]];
+  const state = { roadsGeojsonUrl: 'roads', roadsGeojson: collection(crossing, far) };
+  const guard = createNativeRoadLabelSourceGuard({ isEnabled: () => true, getState: () => state });
+  guard.attach(map);
+  map.addSource('roads-source', { type: 'geojson', data: 'roads' });
+  const source = map.getSource('roads-source');
+  assert.deepEqual(source._data.features, [crossing]);
+  x += .001;
+  events.moveend();
+  assert.equal(map.loads.length, 1);
+  x = 141.5;
+  events.moveend();
+  assert.deepEqual(source._data.features, [far]);
+  zoom = 10;
+  events.moveend();
+  assert.deepEqual(source._data.features, []);
+  layer.layout.visibility = 'none';
+  events.styledata();
+  assert.deepEqual(source._data.features, [far]);
+  assert.equal(events.moveend, undefined);
+  layer.layout.visibility = 'visible';
+  events.styledata();
+  source.setData('unknown');
+  assert.equal(source._data, 'unknown');
+  source.setData('roads');
+  guard.dispose();
+  events.moveend();
+  assert.equal(source._data, 'roads');
+  assert.deepEqual(events, {});
+  source.onRemove();
+  assert.deepEqual(events, {});
+  assert.equal(state.roadsGeojson.features.length, 2);
+});
+
 test('drops the filtered array only after native source removal', () => {
   const Map = fixture(), map = new Map();
   const guard = createNativeRoadLabelSourceGuard({ isEnabled: () => true });
@@ -131,7 +180,7 @@ test('replaces the previous patch generation and native wrapper, then restores t
   const Map = fixture(), map = new Map(), native = Map.prototype.addSource;
   let disposed = false;
   const oldWrapper = function (...args) { return native.apply(this, args); };
-  const previous = { version: 'native-road-label-source-v2', wrapper: oldWrapper,
+  const previous = { version: 'native-road-label-source-v3', wrapper: oldWrapper,
     dispose() { disposed = true; Map.prototype.addSource = native; delete Map.prototype.__openWorldNativeRoadLabelSource; } };
   Map.prototype.addSource = oldWrapper;
   Map.prototype.__openWorldNativeRoadLabelSource = previous;
