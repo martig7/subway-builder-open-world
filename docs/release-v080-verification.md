@@ -1,9 +1,9 @@
 # Open World 0.8.0 release verification
 
-**Publication on hold.** The signed draft predates the tile-switch fix in
-`3daf642`. The original stress run recorded a cancelled westbound transfer
-that recovered through the save loader. Subsequent east–west passes did not
-explain the cancellation or cover the diagonal switch reported later.
+**Signed draft, 20 December 2026 UTC.** The current 0.8.0 packages include
+the diagonal transfer fix and the subsequent 3D road, routing and save
+menu changes. The [final package checks](#signed-080-packages) supersede
+earlier candidate results below. Publication remains manual.
 
 Subway Builder 1.8.3 on Windows was tested with Northeast Corridor and Japan
 enabled together. Improved Schematics was also enabled. The game ran at
@@ -150,7 +150,7 @@ desktop rendering and the update button. The signed test envelope is supplied
 only to the runner. This mode disables full downloads and omits installer
 binaries from uploaded artifacts.
 
-## Remaining publication checks
+## Earlier release candidate
 
 The [signed draft installation run](https://github.com/martig7/subway-builder-open-world/actions/runs/50531960257)
 passed on Windows, Linux x64 and Linux ARM64 with 211 archives. The run
@@ -169,6 +169,31 @@ the updated development bundles. The running NEC test exercised the changed
 payload restore in game. The hot reload return also passed. Full 3D road
 indexing still approached the observed heap limit.
 
-Rebuild and sign the candidate with the corrected bundles and repeat installer
-CI and [gameplay verification](in-game-release-checks.md) against those exact
-artifacts before publishing.
+## Signed 0.8.0 packages
+
+The release catalog at `f6d1c5e` covers runtime `4617384`. The Windows
+setup and server carry timestamped signatures from the same self-signed
+0.8.0 publisher, thumbprint `07842C89FCB784948E25ADB30E1B97122E925A5F`.
+The catalog signature and signed SHA-256 list covering 49 files verified
+locally. All 51 draft asset digests matched GitHub, including the checksum
+list and its signature. The 29 map archives were unchanged.
+
+* [Linux builds and Windows regression](https://github.com/martig7/subway-builder-open-world/actions/runs/50559316266)
+  produced the Debian and portable packages for x64 and ARM64.
+  [Mac manager builds](https://github.com/martig7/subway-builder-open-world/actions/runs/50559318516)
+  passed on both architectures. The checksum signature does not establish
+  Apple notarization or system trust for the Windows publisher.
+* [Signed draft installation](https://github.com/martig7/subway-builder-open-world/actions/runs/50573789895)
+  passed all six jobs. Windows checked the setup publisher and timestamp,
+  launch snapshot, cancellation, resume, manager verification and packaged
+  server health. Both Ubuntu 24.04 architectures installed the matching
+  Debian package and verified real NEC and Japan installs, hashes, service
+  health and uninstall isolation. Each platform reported 164 then 211 archives.
+  An earlier draft run rejected a temporary tag mismatch on Linux. The final run
+  used the restored `v0.8.0` tag and downloaded the updated files from scratch.
+* Installer CI does not run Subway Builder. The separate
+  [Windows gameplay checks](1.8.3-memory-investigation.md#signed-080-terrain-runs)
+  used installed consumer scripts whose SHA-256 hashes matched the scripts
+  in the respective signed release packages. The development NEC manifest
+  uses `local.nec-corridor-open-world`. The packaged ID is
+  `northeast-corridor-open-world`. Japan uses `local.japan-open-world` in both.

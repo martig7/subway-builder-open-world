@@ -48,6 +48,8 @@ hidden. Check that switching visibility restores both road geometry and labels.
 node tools/check-tile-run.mjs NEC_CP00_RP00 NEC_CM01_RM01 NEC_CP00_RP00
 node tools/check-tile-run.mjs NEC_CP00_RP00 NEC_CM01_RP00 NEC_CP00_RP00
 node tools/check-tile-run.mjs JP_TOKYO_MAINLAND JP_KANAGAWA_MAINLAND JP_TOKYO_MAINLAND
+node tools/check-tile-run.mjs NEC_CP00_RP00 NEC_CM01_RM01 NEC_CP00_RP00 NEC_CM01_RP00 NEC_CP00_RP00
+node tools/check-tile-run.mjs JP_TOKYO_MAINLAND JP_KANAGAWA_MAINLAND JP_TOKYO_MAINLAND JP_PREF_12 JP_TOKYO_MAINLAND
 ```
 
 4. Save the command output. It reads the current renderer's bounded event history.
@@ -62,6 +64,47 @@ node tools/check-tile-run.mjs JP_TOKYO_MAINLAND JP_KANAGAWA_MAINLAND JP_TOKYO_MA
    Continue for at least one autosave interval after readiness. Record peak and
    settled memory and any memory warning, renderer replacement or return to menu.
    A passing route audit alone cannot establish memory stability or save fidelity.
+
+## Exercise terrain and older saves
+
+1. Back up the files before automatic rotation. Record the current terrain
+   preference and camera. Enable 3D roads, tilt to 40° over a dense area and
+   zoom to 16.5. The button alone cannot prove terrain is active. Check the
+   actual map from the game console after it settles.
+
+```js
+(() => {
+  const map = SubwayBuilderAPI.utils.getMap();
+  const features = map.queryRenderedFeatures();
+  const count = pattern => features.filter(f => pattern.test(f.layer.id)).length;
+  return {
+    windowStart: performance.timeOrigin,
+    pitch: map.getPitch(), zoom: map.getZoom(), terrain: !!map.getTerrain(),
+    minor: map.getLayoutProperty('roads-draped-minor', 'visibility'),
+    roads: count(/^roads-draped-/), labels: count(/^road-labels$/), land: count(/land/i),
+    routing: globalThis.__openWorldNativeCommuteWorkerBudget__?.snapshot()
+  };
+})()
+```
+
+2. Require terrain, visible draped roads and street labels at the dense
+   street-level position. Pan a few blocks, zoom out through 13 and 10.5 to
+   8, and return. Check for land at overview zoom. Compare flat and tilted
+   views. Repeat the four-leg routes above, restoring pitch as soon as each
+   destination map allows it and checking again at simulation readiness.
+   Sample during preparation and after the last switch without forcing GC.
+3. Use a fixture where at least ten newer saves belong to other tiles.
+   Confirm the older file appears in the in-game list after a reload as
+   well as on the main menu. Select it twice for NEC and five times for
+   Japan. Each same-city terrain load should change the window start time
+   once and return to the chosen file with no extra confirmation or
+   startup error. Compare with the file after every load. Include a load
+   after running Ultrafast. Check the browser log for V8 allocation errors
+   even if recovery reopens a playable map.
+4. Verify idle routing workers retire and new batches complete. For
+   1.8.3, the `native-commute-worker-budget-v4` diagnostic should show at
+   most three busy workers. Record missing worker samples separately.
+   Restore the original game settings and paused save when finished.
 
 ## Vary the test
 
