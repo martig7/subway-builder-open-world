@@ -1,6 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installInGameSaveLoad, recoverNativeSaveMenu, resumeTerrainLoad, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
+import { installInGameSaveLoad, recoverNativeSaveMenu, refreshTileSaveList, resumeTerrainLoad, watchNativeSaveMenu } from '../src/runtime/native-save-menu.js';
+
+test('escape menu finds older Tokyo saves below an NEC-only cache and preserves newer rows', async () => {
+  const recent = Array.from({ length: 10 }, (_, i) => ({ id: String(i), cityCode: 'NEC_A' }));
+  const older = { id: 'tokyo.metro', cityCode: 'JP_TOKYO' };
+  const view = { saves: recent, isLoadingSaves: false, setSaves(update) { view.saves = update(view.saves); } };
+  const input = { __reactFiber$test: { return: { memoizedProps: view } } };
+  const options = { document: { querySelectorAll: () => [input] }, currentCity: () => 'JP_TOKYO', wait: async () => {},
+    electron: { getSaveCount: async () => ({ success: true, count: 12 }),
+      getSavesPaginated: async (offset, limit) => {
+        assert.deepEqual([offset, limit], [0, 12]);
+        return { success: true, saves: [...recent, { id: 'other', cityCode: 'NEC_B' }, older] };
+      } } };
+  await refreshTileSaveList(options);
+  await refreshTileSaveList(options);
+  assert.deepEqual(view.saves, [...recent, older]);
+  view.saves = recent;
+  const latest = [{ id: 'new', cityCode: 'JP_TOKYO' }];
+  options.electron.getSavesPaginated = async () => {
+    view.saves = latest;
+    return { success: true, saves: [older] };
+  };
+  await refreshTileSaveList(options);
+  assert.equal(view.saves, latest);
+});
 
 function inGame(terrain = false) {
   const calls = [];

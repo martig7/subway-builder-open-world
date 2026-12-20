@@ -43,18 +43,65 @@ export async function resumeTerrainLoad({ modId, cities, root = globalThis,
 // and sends it back to Electron before reloading the window. Use the native
 // main-menu staging operation and StoreInitializer's fresh session key instead.
 // Match the actual save row, never a label or list position alone.
-function selectedFile(button) {
+function currentFiber(button) {
   const key = Object.keys(button).find(k => k.startsWith('__reactFiber$'));
   let fiber = button[key], root = fiber;
   while (root?.return) root = root.return;
   // React can reuse the DOM button for a different save after pagination.
   if (root?.stateNode?.current && root.stateNode.current !== root) fiber = fiber.alternate;
-  for (let node = fiber; node; node = node.return) {
+  return fiber;
+}
+
+function selectedFile(button) {
+  for (let node = currentFiber(button); node; node = node.return) {
     const props = node.memoizedProps;
     if (props?.save && typeof props.onLoad === 'function' && typeof props.onExport === 'function') {
       return props.save;
     }
   }
+}
+
+// The escape menu filters a cache of 10–20 recent saves by city. On a
+// multi-tile railway every cached file can belong to another tile. Ask the
+// same header API as Load/Save and leave filtering and actions to SaveMenu.
+function inEscapeMenu(target) {
+  if (!target) return false;
+  for (let node = currentFiber(target); node; node = node.return) {
+    if (node.type?.name === 'SaveMenu') return false;
+    if (node.type?.name === 'EscapeMenu') return true;
+  }
+  return false;
+}
+
+export async function refreshTileSaveList({ document, electron, currentCity,
+  wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  const city = currentCity();
+  if (!city || !electron.getSaveCount || !electron.getSavesPaginated) return;
+  const menu = () => {
+    for (const input of document.querySelectorAll('input[type="text"]')) {
+      for (let node = currentFiber(input); node; node = node.return) {
+        const props = node.memoizedProps;
+        if (Array.isArray(props?.saves) && typeof props.setSaves === 'function'
+            && 'isLoadingSaves' in props) return props;
+      }
+    }
+  };
+  await wait(150);
+  let view = menu();
+  for (let i = 0; view?.isLoadingSaves && i < 20; i++) {
+    await wait(200);
+    view = menu();
+  }
+  if (!view || view.isLoadingSaves || currentCity() !== city) return;
+  const initial = view.saves;
+  const current = () => currentCity() === city && menu()?.saves === initial;
+  const result = await electron.getSaveCount();
+  if (!current() || !result?.success || !Number.isInteger(result.count) || result.count <= initial.length) return;
+  const headers = await electron.getSavesPaginated(0, result.count);
+  if (!current() || !headers?.success || !Array.isArray(headers.saves)) return;
+  const known = new Set(initial.map(save => save.id));
+  const missing = headers.saves.filter(save => save.cityCode === city && save.id && !known.has(save.id));
+  if (missing.length) view.setSaves(rows => rows === initial ? rows.concat(missing) : rows);
 }
 
 export function installInGameSaveLoad({ document = globalThis.document, electron, recovery, diagnostics, beforeLoad,
@@ -63,6 +110,10 @@ export function installInGameSaveLoad({ document = globalThis.document, electron
   if (!document?.addEventListener || !electron?.loadAndSetPendingSave || !recovery?.installed) return () => {};
   let busy = false, disposed = false;
   async function load(event) {
+    if (!event.defaultPrevented && inEscapeMenu(event.target)) {
+      void refreshTileSaveList({ document, electron, currentCity: () => !disposed && currentCity() })
+        .catch(error => console.warn('Open World save list refresh failed', error));
+    }
     const button = event.target?.closest?.('button');
     if (event.defaultPrevented || !button || button.disabled || button.textContent.trim().toLowerCase() !== 'load') return;
     const file = selectedFile(button);
