@@ -6,8 +6,9 @@ test('escape menu finds older Tokyo saves below an NEC-only cache and preserves 
   const recent = Array.from({ length: 10 }, (_, i) => ({ id: String(i), cityCode: 'NEC_A' }));
   const older = { id: 'tokyo.metro', cityCode: 'JP_TOKYO' };
   const view = { saves: recent, isLoadingSaves: false, setSaves(update) { view.saves = update(view.saves); } };
-  const input = { __reactFiber$test: { return: { memoizedProps: view } } };
-  const options = { document: { querySelectorAll: () => [input] }, currentCity: () => 'JP_TOKYO', wait: async () => {},
+  const input = { type: 'text', __reactFiber$test: { return: { memoizedProps: view } } };
+  const options = { document: { querySelectorAll: selector => selector === 'input' ? [input] : [] },
+    currentCity: () => 'JP_TOKYO', wait: async () => {},
     electron: { getSaveCount: async () => ({ success: true, count: 12 }),
       getSavesPaginated: async (offset, limit) => {
         assert.deepEqual([offset, limit], [0, 12]);

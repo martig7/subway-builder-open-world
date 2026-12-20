@@ -78,7 +78,9 @@ export async function refreshTileSaveList({ document, electron, currentCity,
   const city = currentCity();
   if (!city || !electron.getSaveCount || !electron.getSavesPaginated) return;
   const menu = () => {
-    for (const input of document.querySelectorAll('input[type="text"]')) {
+    // The game's save-name field has an implicit text type in 1.8.3.
+    for (const input of document.querySelectorAll('input')) {
+      if (input.type !== 'text') continue;
       for (let node = currentFiber(input); node; node = node.return) {
         const props = node.memoizedProps;
         if (Array.isArray(props?.saves) && typeof props.setSaves === 'function'
